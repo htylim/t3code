@@ -22,7 +22,7 @@ import { ThreadDetailsControl } from "./chat/ThreadDetailsControl";
 
 interface WorkspacePickerRequest {
   readonly threadRef: ScopedThreadRef;
-  readonly position: { readonly x: number; readonly y: number };
+  readonly position?: { readonly x: number; readonly y: number };
   /** Return keyboard users to their trigger without refocusing pointer-opened pills. */
   readonly returnFocus?: HTMLElement | false | undefined;
 }

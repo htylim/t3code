@@ -29,8 +29,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService
       const layerConfig = ConfigProvider.layer(
         ConfigProvider.fromUnknown({
           ...(preference === undefined ? {} : { T3CODE_TELEMETRY_ENABLED: preference }),
-          T3CODE_POSTHOG_KEY: "phc_test_key",
-          T3CODE_POSTHOG_HOST: "http://localhost",
+          T3CODE_TELEMETRY_KEY: "phc_test_key",
+          T3CODE_TELEMETRY_HOST: "http://localhost",
         }),
       );
       const layerBatchServer = HttpServer.serve(
@@ -55,8 +55,9 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService
       yield* Effect.gen(function* () {
         yield* Layer.launch(layerBatchServer).pipe(Effect.forkScoped);
         const analytics = yield* AnalyticsService.AnalyticsService;
-        yield* analytics.record("test.disabled", { index: 1 });
-        yield* analytics.recordOwners([{ source: "openai", ownerId: "test-owner" }], "server");
+        assert.isFalse(yield* analytics.record("test.disabled", { index: 1 }));
+        assert.isFalse(yield* analytics.record("test.anonymous", {}, { anonymous: true }));
+        yield* analytics.recordOwners([{ source: "connect", ownerId: "test-owner" }], "server");
         yield* analytics.flush;
       }).pipe(Effect.provide(layerRuntime));
 

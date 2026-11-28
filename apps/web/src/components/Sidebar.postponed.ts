@@ -3,15 +3,15 @@ import { m, type MessageResolver } from "../i18n/messages";
 import type { ContextMenuItem } from "@t3tools/contracts";
 
 /** Add parking actions with the sibling settlement label's wording and actionable counts. */
-export function withPostponedThreadMenu(
-  menu: readonly ContextMenuItem<string>[],
+export function withPostponedThreadMenu<ActionId extends string>(
+  menu: readonly ContextMenuItem<ActionId>[],
   selection: {
     readonly postponedCount: number;
     readonly activeCount: number;
     readonly bulk?: boolean;
   },
   resolve: MessageResolver = m,
-): ContextMenuItem<string>[] {
+): ContextMenuItem<ActionId | "postpone" | "move-to-active">[] {
   const settlementLabel = menu.find(
     (entry) => entry.id === "settle" || entry.id === "unsettle",
   )?.label;
@@ -20,7 +20,7 @@ export function withPostponedThreadMenu(
     settlementLabel?.replace(/^(?:Un-)?settle/i, "").replace(/\s*\(\d+\)$/, "") ??
     defaultLabelSuffix;
   const unpostponeVerb = settlementLabel?.startsWith("Un-Settle") ? "Un-Postpone" : "Un-postpone";
-  const actions: ContextMenuItem<string>[] = [];
+  const actions: ContextMenuItem<ActionId | "postpone" | "move-to-active">[] = [];
   if (selection.activeCount > 0) {
     actions.push({
       id: "postpone",
@@ -49,7 +49,7 @@ export function withPostponedThreadMenu(
       ...(selection.bulk ? {} : { icon: "arrow-up" }),
     });
   }
-  const combinedMenu = [...menu];
+  const combinedMenu: ContextMenuItem<ActionId | "postpone" | "move-to-active">[] = [...menu];
   const insertionIndex = combinedMenu.findIndex(
     (entry) =>
       entry.id === "settle" ||

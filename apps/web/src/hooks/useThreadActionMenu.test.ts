@@ -27,6 +27,7 @@ const state = vi.hoisted(() => ({
   settledOverride: null as "settled" | null,
   worktreePath: null as string | null,
   requestWorktreeEdit: vi.fn<(request: unknown) => void>(),
+  latestRun: null as { readonly status: string; readonly completedAt: string | null } | null,
   completed: deferred<void>(),
   show: vi.fn<
     (
@@ -62,6 +63,7 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("../state/session", () => ({
   readEnvironmentScope: (environmentId: string, scope: string) =>
     scope === AuthOrchestrationOperateScope && state.granted.has(environmentId),
+  readEnvironmentScopeDenied: (environmentId: string) => !state.granted.has(environmentId),
 }));
 vi.mock("../state/entities", () => ({
   readEnvironmentServerConfigLoaded: () => true,
@@ -74,7 +76,7 @@ vi.mock("../state/entities", () => ({
     branch: "main",
     worktreePath: state.worktreePath,
     runtime: null,
-    latestRun: null,
+    latestRun: state.latestRun,
     settledOverride: state.settledOverride,
   }),
   useProjects: () => [{ id: "project", environmentId: "secondary" }],
@@ -181,6 +183,7 @@ const createMenu = (options: { readonly onFind?: (threadRef: typeof target) => v
 beforeEach(() => {
   state.granted = new Set(["primary"]);
   state.effects = [];
+  state.latestRun = null;
   state.completed = deferred<void>();
   state.show.mockReset().mockResolvedValue(null);
   state.settledOverride = null;
@@ -230,7 +233,6 @@ describe("named-worktree menu", () => {
     await state.completed.promise;
     expect(state.requestWorktreeEdit).toHaveBeenCalledWith({
       threadRef: target,
-      position,
     });
     expect(state.effects).toEqual(["edit-workspace"]);
   });
@@ -263,5 +265,19 @@ describe("thread menu permissions", () => {
     expect(items[0]?.disabled).not.toBe(true);
     expect(state.effects).toEqual(["find"]);
     expect(onFind).toHaveBeenCalledExactlyOnceWith(target);
+  });
+});
+
+describe("thread menu mark unread", () => {
+  it.each([
+    ["completed", true],
+    ["interrupted", false],
+    ["cancelled", false],
+  ] as const)("a %s latest run offers Mark unread: %s", (status, offered) => {
+    // A stopped run never shows Done, so marking it unread would change nothing.
+    state.latestRun = { status, completedAt: "2026-01-01T00:00:00.000Z" };
+    createMenu().openMenu(position);
+    const items = state.show.mock.calls[0]![0];
+    expect(items.some((item) => item.id === "mark-unread")).toBe(offered);
   });
 });

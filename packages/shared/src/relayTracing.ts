@@ -66,20 +66,7 @@ export const withLocalTracing = <A, E, R>(effect: Effect.Effect<A, E, R>): Effec
     ),
   );
 
-// Error messages can carry machine names (environment labels) and paths, so
-// relay spans export only the error name and its stack frames.
-function traceFrames(error: Error): Array<string> {
-  const lines = (error.stack ?? "").split("\n");
-  const headerLines = error.message.split("\n").length;
-  const frames = lines.slice(0, headerLines).join("\n").endsWith(error.message)
-    ? lines.slice(headerLines)
-    : lines;
-  const effectFrameIndex = frames.findIndex((line) =>
-    /(?:Generator\.next|~effect\/Effect)/.test(line),
-  );
-  return effectFrameIndex < 0 ? frames : frames.slice(0, effectFrameIndex);
-}
-
+// Relay exports keep error types. Messages and stacks can contain customer data.
 function traceSafeError(value: unknown, seen = new WeakSet<object>()): Error {
   const name =
     typeof value === "object" && value !== null && "name" in value && typeof value.name === "string"
@@ -96,10 +83,7 @@ function traceSafeError(value: unknown, seen = new WeakSet<object>()): Error {
 
   const error = new Error(name, cause ? { cause } : undefined);
   error.name = name;
-  error.stack = [name, ...(value instanceof Error ? traceFrames(value) : [])].join("\n");
-  if (cause) {
-    error.stack = `${error.stack}\nCaused by: ${cause.stack}`;
-  }
+  error.stack = cause ? `${name}\nCaused by: ${cause.stack}` : name;
   return error;
 }
 
@@ -122,16 +106,30 @@ function traceSafeExit(exit: Exit.Exit<unknown, unknown>): Exit.Exit<unknown, un
   );
 }
 
+// Relay-traced requests can target a user's machine, including over LAN or Tailscale.
+const REQUEST_ADDRESS_ATTRIBUTES = new Set([
+  "url.full",
+  "url.query",
+  "server.address",
+  "server.port",
+]);
+
 export function nonInterferingTracer(delegate: Tracer.Tracer): Tracer.Tracer {
   return Tracer.make({
     span(options) {
       const span = delegate.span(options);
       const end = span.end.bind(span);
+      const attribute = span.attribute.bind(span);
       span.end = (endTime, exit) => {
         try {
           end(endTime, traceSafeExit(exit));
         } catch {}
       };
+      span.attribute = (key, value) => {
+        if (!REQUEST_ADDRESS_ATTRIBUTES.has(key)) attribute(key, value);
+      };
+      // Effect adds raw logs to span events.
+      span.event = () => {};
       return span;
     },
     ...(delegate.context ? { context: delegate.context } : {}),

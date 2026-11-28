@@ -10,7 +10,8 @@ export class AnalyticsService extends Context.Service<
     readonly record: (
       event: string,
       properties?: Readonly<Record<string, unknown>>,
-    ) => Effect.Effect<void>;
+      options?: { readonly anonymous?: boolean },
+    ) => Effect.Effect<boolean>;
 
     readonly flush: Effect.Effect<void>;
 
@@ -23,12 +24,11 @@ export class AnalyticsService extends Context.Service<
 >()("t3/telemetry/AnalyticsService") {}
 
 /** This fork disables product analytics without reading identities or starting an exporter. */
-const make = Effect.succeed(
+export const layer = Layer.succeed(
+  AnalyticsService,
   AnalyticsService.of({
-    record: () => Effect.void,
+    record: Effect.fn("AnalyticsService.record")(() => Effect.succeed(false)),
     flush: Effect.void,
-    recordOwners: () => Effect.void,
+    recordOwners: Effect.fn("AnalyticsService.recordOwners")(() => Effect.void),
   }),
 );
-
-export const layer = Layer.effect(AnalyticsService, make);
