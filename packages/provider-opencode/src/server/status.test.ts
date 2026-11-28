@@ -634,6 +634,11 @@ it.layer(layerTest)("checkOpenCodeProviderStatus", (it) => {
         "gpt-5.4": { id: "gpt-5.4", name: "GPT-5.4", variants: {} },
       };
       const ready = yield* checkProvider(settings);
+      NodeAssert.deepEqual(ready.supportedRuntimeModes, [
+        "approval-required",
+        "auto-accept-edits",
+        "full-access",
+      ]);
       NodeAssert.equal(ready.status, "ready");
       NodeAssert.equal(ready.auth.status, "authenticated");
       NodeAssert.deepEqual(
@@ -940,7 +945,6 @@ it.layer(layerTest)("checkOpenCodeProviderStatus", (it) => {
       NodeAssert.deepEqual(snapshot.supportedRuntimeModes, [
         "approval-required",
         "auto-accept-edits",
-        "auto",
         "full-access",
       ]);
       NodeAssert.equal(snapshot.showInteractionModeToggle, true);
@@ -1170,7 +1174,6 @@ it.layer(layerTest)("checkOpenCodeProviderStatus with configured server URL", (i
       NodeAssert.deepEqual(snapshot.supportedRuntimeModes, [
         "approval-required",
         "auto-accept-edits",
-        "auto",
         "full-access",
       ]);
       NodeAssert.equal(runtimeMock.state.sdkClientInputs.length, 0);
