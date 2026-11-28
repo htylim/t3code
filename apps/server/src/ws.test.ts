@@ -910,7 +910,9 @@ const layerUnusedConfigRpcServices = Layer.mergeAll(
   Layer.mock(SourceControlDiscovery.SourceControlDiscovery)({}),
   Layer.mock(SourceControlRepositoryService.SourceControlRepositoryService)({}),
   Layer.mock(SourceControlSignIn.SourceControlSignIn)({}),
-  Layer.mock(StorageCleanup.StorageCleanup)({}),
+  Layer.mock(StorageCleanup.StorageCleanup)({
+    trackWorktreeRemoval: (_path, removal) => removal,
+  }),
   Layer.mock(ForkWorktreeMeasurements.ForkWorktreeMeasurements)({}),
   Layer.mock(DatabaseStorage.DatabaseStorage)({}),
   Layer.mock(TerminalManager.TerminalManager)({}),

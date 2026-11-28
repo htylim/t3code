@@ -1,5 +1,37 @@
 # Fork journal
 
+## 2026-11-27 - Integrate upstream workflow and client updates
+
+- Upstream baseline `dd941b9c3b58`, target `09418562d601`, fork source `48eced50fa0b`.
+  Preserve upstream migration sources and registry byte-for-byte. Shared release branches
+  remain unchanged until the local candidate is accepted.
+- Keep physical worktree names, colors, grouping, directory rename, family cleanup policies,
+  account usage exclusions, Postponed, quote comments and parent destinations, keyboard actions,
+  multiple desktop windows, and Fork packaging. Extend upstream's live checkout cache with
+  detached checkout metadata. Keep branch occupancy stamps separate from physical checkout
+  stamps so detached checkouts do not change the branch picker's meaning.
+- Adopt upstream's shared sidebar hover cards, triage permissions, settings navigation,
+  immediate draft creation and deferred workspace defaults, layout-command permissions,
+  cleanup protections, native paste handling, and desktop header cleanup. Keep explicit branch
+  choices during task-folder setup. Remove the obsolete delayed-draft race guard.
+- Adapt visualization links and copying to upstream's Words renderer. Code examples and
+  existing links remain literal; displayed links retain original source positions. Keep
+  analytics and relay tracing disabled, including anonymous feedback delivery. Feedback reports
+  remain local. Upstream's random installation identity and safe trace filtering are retained.
+- Verification uses copied stopped-thread state and a disposable Git project, with automatic
+  cleanup Off. All affected package typechecks, lint, formatting, unused-code checks, and locale
+  checks pass. Focused regressions cover worktree policies, task-folder cancellation, shortcut
+  routing, telemetry suppression, and Markdown copying. The broad changed-file batch needs more
+  than its default 15-minute command budget; per-test limits are unchanged.
+- Live checks cover directory rename without a branch rename, grouped rows, Postpone and
+  Settle/Undo restoration, saved quote comments, Ask in parent with an existing draft, light/dark
+  settings, narrow chat, streaming measurements, and account exclusions in Cost and Tokens.
+  Personal Luna at low effort completes a turn, and Stop terminates a real background command
+  after its reply. Original captures and transcripts stay outside source. Some baseline UI
+  captures are missing or partial and are labeled in the comparison. Native mobile and
+  remote/tunnel operation require separate verification; the optional iOS math asset download
+  was unavailable from GitHub's asset host.
+
 ## Open multiple desktop windows
 
 - Upstream baseline: `dd941b9c3b58`; checkout before this change: `c24b98d76d`.

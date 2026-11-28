@@ -1815,7 +1815,7 @@ it.effect("prefers the provider-switch handoff item when a dispatch also consume
       messageId: MessageId.make("merge-back-switch-dispatch"),
       text: "Continue on Claude",
       attachments: [],
-      modelSelection: forkCases[1]!.modelSelection,
+      modelSelection: forkCases.find((entry) => entry.driver === "claudeAgent")!.modelSelection,
       dispatchMode: { type: "start_immediately" },
       createdBy: "user",
       creationSource: "web",
