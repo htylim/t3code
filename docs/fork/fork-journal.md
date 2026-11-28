@@ -23,6 +23,10 @@
   checks pass. Focused regressions cover worktree policies, task-folder cancellation, shortcut
   routing, telemetry suppression, and Markdown copying. The broad changed-file batch needs more
   than its default 15-minute command budget; per-test limits are unchanged.
+- The selected 196-file run passed 5,074 tests and exposed two stale checks. Record the actual
+  62,600-byte tool list without changing model-facing text. Relay-export tests enforce the fork's
+  hard-off policy, while the existing tracer test retains private-address and log filtering
+  assertions. Both corrected files pass their seven tests. Repeat checks for these final changes.
 - Live checks cover directory rename without a branch rename, grouped rows, Postpone and
   Settle/Undo restoration, saved quote comments, Ask in parent with an existing draft, light/dark
   settings, narrow chat, streaming measurements, and account exclusions in Cost and Tokens.
