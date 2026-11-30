@@ -60,10 +60,10 @@ outcome, current implementation, affected entry points, baseline result, focused
 captures, live result, and remaining limits. Include non-UI behavior such as background command
 stopping, cleanup, storage, desktop identity, Connect configuration, and signature verification.
 
-Reconcile the journal against the actual fork diff. Historical verification entries are not
-instructions to restore obsolete code. When a maintained feature lacks its reason, record that
-reason in the new journal entry. Infer it from recorded decisions, tests, and behavior. Ask only when
-a material product decision remains ambiguous after that investigation.
+Reconcile the journal's feature registry against the actual fork diff. The merge log is not an
+instruction to restore code that upstream replaced. When a maintained feature lacks its reason, add
+that reason to its registry section. Infer it from recorded decisions, tests, and behavior. Ask only
+when a material product decision remains ambiguous after that investigation.
 
 ## 3. Decide replacements by intent
 
@@ -201,9 +201,10 @@ the reason and obtain explicit permission before retrying it.
 
 ## 7. Prepare the evidence and update documentation
 
-Update maintained feature intent and operating guidance in place. Remove documentation for deleted
-fork implementations outside the journal. Add a concise journal entry at the bottom of the journal
-with the upstream baseline/target, fork source, adaptations, tests, live checks, and limits. Keep
+Update maintained feature intent and operating guidance in place. In the journal, edit the
+registry sections of adapted features, delete the sections of features upstream replaced, and add
+one merge-log line with the target, commit count, and what upstream took over. Put the upstream
+baseline/target, fork source, tests, live checks, and limits in the merge commit message. Keep
 temporary matrices, logs, screenshots, and build notes outside the repository.
 
 Provide a browsable before/after comparison and exact test output. Label repeated screenshots,

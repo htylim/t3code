@@ -289,10 +289,11 @@ Finder does not retain these environment variables. Keep all test installations 
 
 ## Record downstream drift
 
-Update `fork-journal.md` when a change creates or changes a maintained difference from upstream.
-Record the reason, scope, upstream baseline, and verification. The journal is chronological: add new
-entries at the bottom. When a fork feature is removed or replaced by upstream, add an entry that says
-so, and remove its documentation and merge instructions outside the journal.
+Keep `fork-journal.md` current. When a change creates or changes a maintained difference from
+upstream, edit that feature's registry section in place, or add a section for a new feature. Record
+what it does, why the fork needs it, and its merge notes. When a fork feature is removed or replaced
+by upstream, delete its section and its documentation elsewhere. Put verification in the commit
+message, not in the journal. Git preserves the history.
 
 ## License and distribution
 
