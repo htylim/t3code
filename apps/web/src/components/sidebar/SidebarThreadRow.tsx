@@ -2112,12 +2112,15 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
 
   if (workspaceRow) {
     const cardLayout = splitWorkspaceCardLayout(props.layout);
+    // The time takes the status slot at the line's end, as on a single card's top line; badges stay
+    // beside the title, where they remain clickable while hover actions replace the slot.
+    const threadItemTokens = cardLayout.thread.filter((token) => token.id !== "time");
     const titleIndex = Math.max(
       0,
-      cardLayout.thread.findIndex((token) => token.id === "title"),
+      threadItemTokens.findIndex((token) => token.id === "title"),
     );
-    const threadLeadTokens = cardLayout.thread.slice(0, titleIndex + 1);
-    const threadMetaTokens = cardLayout.thread.slice(titleIndex + 1);
+    const showsTime = cardLayout.thread.some((token) => token.id === "time");
+    const slotNode = snoozeWakeLabel ?? statusNode ?? (showsTime ? activityTime : null);
     // A line whose items are all empty for this card folds away, as on a single card.
     const sharedLines = (lines: SidebarWorkspaceCardLayoutLines) =>
       lines.filter((tokens) =>
@@ -2237,30 +2240,34 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           }
         >
           <div className="relative z-10 flex h-9 min-w-0 items-center gap-1.5 px-(--sidebar-row-content-inset)">
-            {draftIndicator}
-            {renderLine("middle", threadLeadTokens)}
-            {pinIndicator}
-            {hostPressureIcon}
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
+              {draftIndicator}
+              {renderLine("middle", threadItemTokens.slice(0, titleIndex + 1))}
+              {pinIndicator}
+              {hostPressureIcon}
+              {renderLine("middle", threadItemTokens.slice(titleIndex + 1))}
+            </div>
             {sortable?.isDragging ? (
               dragDestination
             ) : (
               <span
                 className={cn(
                   "group/sidebar-status-slot relative ml-auto flex h-5 shrink-0 items-stretch justify-end text-xs",
+                  slotNode !== null && "min-w-8",
                   props.sweepAction !== null && "hidden",
                   jumpHintLabel && JUMP_HINT_SLOT_CLASS_NAME,
                 )}
               >
-                {/* The whole metadata cluster gives way to the row's actions on hover. */}
                 <span
                   className={cn(
-                    "flex items-center gap-1.5 self-center tabular-nums text-secondary-label",
-                    threadHasHoverActions &&
-                      "group-has-[:focus-visible]/sidebar-status-slot:pointer-events-none group-has-[:focus-visible]/sidebar-status-slot:absolute group-has-[:focus-visible]/sidebar-status-slot:right-0 group-has-[:focus-visible]/sidebar-status-slot:opacity-0 group-any-hover/sidebar-row:pointer-events-none group-any-hover/sidebar-row:absolute group-any-hover/sidebar-row:right-0 group-any-hover/sidebar-row:opacity-0",
+                    isWokeStatus && !pendingSync
+                      ? "pointer-events-auto"
+                      : "pointer-events-none group-has-[:focus-visible]/sidebar-status-slot:absolute group-has-[:focus-visible]/sidebar-status-slot:right-0 group-has-[:focus-visible]/sidebar-status-slot:opacity-0 group-any-hover/sidebar-row:absolute group-any-hover/sidebar-row:right-0 group-any-hover/sidebar-row:opacity-0",
+                    "flex items-center self-center tabular-nums text-secondary-label [&_svg]:size-3.5",
                     snoozeMenuOpen && "pointer-events-none absolute right-0 opacity-0",
                   )}
                 >
-                  {renderLine("middle", threadMetaTokens)}
+                  {slotNode}
                 </span>
                 {threadHasHoverActions ? (
                   <span
