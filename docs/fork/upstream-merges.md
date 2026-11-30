@@ -61,8 +61,8 @@ captures, live result, and remaining limits. Include non-UI behavior such as bac
 stopping, cleanup, storage, desktop identity, Connect configuration, and signature verification.
 
 Reconcile the journal against the actual fork diff. Historical verification entries are not
-instructions to restore obsolete code. When a maintained feature lacks its reason, add that reason
-to its existing journal entry. Infer it from recorded decisions, tests, and behavior. Ask only when
+instructions to restore obsolete code. When a maintained feature lacks its reason, record that
+reason in the new journal entry. Infer it from recorded decisions, tests, and behavior. Ask only when
 a material product decision remains ambiguous after that investigation.
 
 ## 3. Decide replacements by intent
@@ -202,9 +202,9 @@ the reason and obtain explicit permission before retrying it.
 ## 7. Prepare the evidence and update documentation
 
 Update maintained feature intent and operating guidance in place. Remove documentation for deleted
-fork implementations. Add a concise journal entry with the upstream baseline/target, fork source,
-adaptations, tests, live checks, and limits. Keep temporary matrices, logs, screenshots, and build
-notes outside the repository.
+fork implementations outside the journal. Add a concise journal entry at the bottom of the journal
+with the upstream baseline/target, fork source, adaptations, tests, live checks, and limits. Keep
+temporary matrices, logs, screenshots, and build notes outside the repository.
 
 Provide a browsable before/after comparison and exact test output. Label repeated screenshots,
 after-only states, invalid captures, tests covered only by automation, and workflows not exercised.

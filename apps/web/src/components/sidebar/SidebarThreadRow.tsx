@@ -2168,7 +2168,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       showWorkspaceSnooze && onSnoozeWorkspaceCard ? (
         <SnoozeMenuButton
           environmentId={thread.environmentId}
-          label={gt("Snooze workspace card")}
+          label={gt("Snooze group")}
           open={workspaceSnoozeMenuOpen}
           onOpenChange={setWorkspaceSnoozeMenuOpen}
           onSnooze={(preset) => onSnoozeWorkspaceCard(threadRef, preset)}

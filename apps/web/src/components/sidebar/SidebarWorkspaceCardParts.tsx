@@ -39,7 +39,7 @@ export function SidebarPostponeButton(props: { label: string; onPostpone: () => 
           className={ACTION_BUTTON_CLASS_NAME}
         />
       }
-      label={<T>Postpone: snooze until woken</T>}
+      label={<T>Snooze indefinitely</T>}
     >
       <ArrowDownIcon aria-hidden className="size-3.5" />
     </SharedTooltipTrigger>
