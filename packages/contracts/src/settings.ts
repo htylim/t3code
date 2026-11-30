@@ -511,7 +511,11 @@ export const ClientSettingsSchema = Schema.Struct({
   ),
   forkGroupSidebarWorkspaces: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   // Fork: Snoozed threads render as full cards (grouped by workspace) instead of compact rows.
-  forkFullSnoozedCards: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  forkFullSnoozedCards: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  // Fork: indefinitely snoozed (postponed) threads show ∞ where a wake time would be.
+  forkShowIndefiniteSnoozeMark: Schema.Boolean.pipe(
+    Schema.withDecodingDefault(Effect.succeed(false)),
+  ),
   forkDefaultWorkspaceColor: WorkspaceColorChoice.pipe(
     Schema.withDecodingDefault(Effect.succeed("#808080" as const)),
   ),
@@ -2216,6 +2220,7 @@ export const ClientSettingsPatch = Schema.Struct({
   environmentIdentificationMode: Schema.optionalKey(EnvironmentIdentificationMode),
   forkGroupSidebarWorkspaces: Schema.optionalKey(Schema.Boolean),
   forkFullSnoozedCards: Schema.optionalKey(Schema.Boolean),
+  forkShowIndefiniteSnoozeMark: Schema.optionalKey(Schema.Boolean),
   forkDefaultWorkspaceColor: Schema.optionalKey(WorkspaceColorChoice),
   forkWorkspaceFallbackColor: Schema.optionalKey(WorkspaceColorHex),
   forkColorPickerPrompts: Schema.optionalKey(

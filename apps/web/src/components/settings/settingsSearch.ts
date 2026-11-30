@@ -482,6 +482,13 @@ export const SETTINGS_SEARCH_ITEMS = [
     forkOnly: true,
   },
   {
+    id: "fork-indefinite-snooze-mark",
+    title: msg("Show ∞ on postponed threads"),
+    to: "/settings/fork",
+    searchTerms: ["snooze indefinitely postpone infinity symbol clock wake time"],
+    forkOnly: true,
+  },
+  {
     id: "fork-default-workspace-color",
     title: msg("Default Workspace Color"),
     to: "/settings/fork",

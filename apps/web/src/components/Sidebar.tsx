@@ -42,6 +42,7 @@ import {
   canSnooze,
   effectiveSnoozed,
   INDEFINITE_SNOOZE_UNTIL,
+  isIndefiniteSnooze,
   threadWokeAt,
 } from "@t3tools/client-runtime/state/thread-settled";
 import {
@@ -2172,6 +2173,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     }
   }, [cancelThreadDrag, dragState, sidebarListItems]);
   const forkUiChanges = useClientSettings((settings) => settings.forkUiChanges);
+  // Fork: an indefinite snooze has no wake time, so it shows nothing unless ∞ is chosen.
+  const showIndefiniteSnoozeMark = useClientSettings(
+    (settings) => settings.forkShowIndefiniteSnoozeMark,
+  );
   const shelfTrayEdges = forkUiChanges
     ? sidebarShelfTrayEdges(sidebarListItems, settledShelfExpanded && hiddenSettledCount > 0)
     : NO_SHELF_TRAY_EDGES;
@@ -3894,7 +3899,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           }
                           sweepAction={actionSweep?.keys.has(threadKey) ? actionSweep.action : null}
                           snoozeWakeLabelText={
-                            section === "snoozed" && thread.snoozedUntil != null
+                            section === "snoozed" &&
+                            thread.snoozedUntil != null &&
+                            (showIndefiniteSnoozeMark || !isIndefiniteSnooze(thread.snoozedUntil))
                               ? snoozeWakeLabel(
                                   thread.snoozedUntil,
                                   { now: new Date().toISOString() },

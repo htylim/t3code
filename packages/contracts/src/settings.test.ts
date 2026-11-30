@@ -576,15 +576,16 @@ describe.each(["forkGroupSidebarWorkspaces", "forkUiChanges", "forkUseH3Workspac
   },
 );
 
-describe("ClientSettings forkFullSnoozedCards", () => {
-  it("keeps Snoozed compact for older saved settings", () => {
-    expect(decodeClientSettings({}).forkFullSnoozedCards).toBe(false);
+describe.each([
+  { settingKey: "forkFullSnoozedCards", defaultValue: true },
+  { settingKey: "forkShowIndefiniteSnoozeMark", defaultValue: false },
+] as const)("ClientSettings $settingKey", ({ settingKey, defaultValue }) => {
+  it("uses the fork default for older saved settings", () => {
+    expect(decodeClientSettings({})[settingKey]).toBe(defaultValue);
   });
 
   it.each([true, false])("preserves the preference %s", (enabled) => {
-    expect(decodeClientSettings({ forkFullSnoozedCards: enabled }).forkFullSnoozedCards).toBe(
-      enabled,
-    );
+    expect(decodeClientSettings({ [settingKey]: enabled })[settingKey]).toBe(enabled);
   });
 });
 

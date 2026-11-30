@@ -22,6 +22,9 @@ export function ForkSettings() {
     (settings) => settings.forkGroupSidebarWorkspaces,
   );
   const forkFullSnoozedCards = useClientSettings((settings) => settings.forkFullSnoozedCards);
+  const forkShowIndefiniteSnoozeMark = useClientSettings(
+    (settings) => settings.forkShowIndefiniteSnoozeMark,
+  );
   const forkUseH3WorkspacePicker = useClientSettings(
     (settings) => settings.forkUseH3WorkspacePicker,
   );
@@ -134,6 +137,35 @@ export function ForkSettings() {
               checked={forkFullSnoozedCards}
               onCheckedChange={(checked) =>
                 persistClientSettingsPatch({ forkFullSnoozedCards: checked })
+              }
+            />
+          }
+        />
+        <SettingsRow
+          {...searchableSetting("fork-indefinite-snooze-mark")}
+          description={gt(
+            "Show ∞ where a wake time would be on threads snoozed until woken, such as postponed threads. Turn off to show nothing there. Saved on this device.",
+          )}
+          resetAction={
+            forkShowIndefiniteSnoozeMark !==
+            DEFAULT_CLIENT_SETTINGS.forkShowIndefiniteSnoozeMark ? (
+              <SettingResetButton
+                ariaLabel={gt("indefinite snooze mark")}
+                onClick={() =>
+                  persistClientSettingsPatch({
+                    forkShowIndefiniteSnoozeMark:
+                      DEFAULT_CLIENT_SETTINGS.forkShowIndefiniteSnoozeMark,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <Switch
+              aria-label={gt("Show ∞ on postponed threads")}
+              checked={forkShowIndefiniteSnoozeMark}
+              onCheckedChange={(checked) =>
+                persistClientSettingsPatch({ forkShowIndefiniteSnoozeMark: checked })
               }
             />
           }

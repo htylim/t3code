@@ -73,10 +73,9 @@ progress do not move them. Drag within the active list to arrange your work.
 
 In the fork's web and desktop app, **Settings → Fork → Group threads by workspace** combines
 threads in the same project and workspace into a shared sidebar card. Grouping is on by default
-and applies separately within Pinned, Active, and Working. Snoozed and Settled show one compact
-row per thread, with the worktree name beside the title. Turn on **Settings → Fork → Full cards
-in Snoozed** to show Snoozed threads as full cards, grouped like Active. Project-folder mode uses
-its own grouping.
+and applies separately within Pinned, Active, Working, and Snoozed. Settled shows one compact row
+per thread, with the worktree name beside the title. Turn off **Settings → Fork → Full cards in
+Snoozed** to show Snoozed the same compact way. Project-folder mode uses its own grouping.
 
 A workspace card follows your **Sidebar thread rows** layout. Items every thread shares (project
 icon and name, worktree name, environment, branch) appear once, on the card's top and bottom
@@ -156,5 +155,6 @@ Ask a quick side question about a thread without polluting its history. A side c
 In the fork's web and desktop sidebar, **Postpone** is a one-click **Snooze → Indefinitely**.
 Use the down arrow on an active thread or workspace card, or right-click and choose
 **Postpone thread** (several selected threads work too). Postponed threads wait in **Snoozed**
-with ∞ until you choose **Wake thread**, and wake early on approvals, questions, errors, or new
-messages, like any snoozed thread.
+until you choose **Wake thread**, and wake early on approvals, questions, errors, or new
+messages, like any snoozed thread. They show no wake time; turn on **Settings → Fork → Show ∞ on
+postponed threads** to mark them with ∞.
