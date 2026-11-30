@@ -93,6 +93,9 @@ Use these established intents when assessing overlaps:
 - Worktree controls identify the physical checkout, group its threads, and allow manual management,
   including directory rename and removal. Git performance or cleanup fixes do not replace them.
 - Native thread tags do not replace worktree names or colors. Do not revive retired fork tags.
+- Workspace cards extend upstream's customizable thread rows; keep them on its layout model
+  rather than a parallel card. Postpone is Snooze → Indefinitely; do not revive a Postponed
+  section or store.
 - Shared sidebar, citation, browser, and desktop files can change without replacing fork behavior.
   Retain upstream accessibility, rendering optimizations, authorization, and failure handling.
 

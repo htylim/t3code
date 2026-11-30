@@ -485,6 +485,49 @@ describe("resolveThreadStatusPill", () => {
     },
   };
 
+  it.each([
+    ["connecting", "connecting", "Connecting"],
+    ["reconnecting", "reconnecting", "Reconnecting"],
+    ["offline", "offline", "Offline"],
+    ["error", "offline", "Offline"],
+    ["unsupported", "offline", "Offline"],
+    ["available", "offline", "Offline"],
+    ["connected", "working", "Working"],
+    [undefined, "working", "Working"],
+  ] as const)(
+    "presents cached running work with connection phase %s",
+    (connectionPhase, status, label) => {
+      const thread = { ...baseThread, connectionPhase };
+      expect(resolveSidebarThreadStatus(thread)).toBe(status);
+      expect(resolveThreadStatusPill({ thread })).toMatchObject({
+        label,
+        pulse: status === "working",
+      });
+      expect(thread.runtime.status).toBe("running");
+    },
+  );
+
+  it("keeps cached requests and terminal outcomes when the connection is lost", () => {
+    const thread = { ...baseThread, connectionPhase: "reconnecting" as const };
+    expect(
+      resolveThreadStatusPill({ thread: { ...thread, hasPendingApprovals: true } })?.label,
+    ).toBe("Pending Approval");
+    expect(
+      resolveThreadStatusPill({ thread: { ...thread, hasPendingUserInput: true } })?.label,
+    ).toBe("Awaiting Input");
+    for (const status of ["failed", "completed", "cancelled", "interrupted", "idle"] as const) {
+      const online = {
+        ...baseThread,
+        runtime: { ...baseThread.runtime, status, activeRunId: null },
+      };
+      const disconnected = { ...online, connectionPhase: "reconnecting" as const };
+      expect(resolveSidebarThreadStatus(disconnected)).toBe(resolveSidebarThreadStatus(online));
+      expect(resolveThreadStatusPill({ thread: disconnected })).toEqual(
+        resolveThreadStatusPill({ thread: online }),
+      );
+    }
+  });
+
   it("shows an active thread wait without a pulse and resumes Working when it ends", () => {
     const blocked = { ...baseThread, blockedOnThreadWait: true };
     expect(resolveSidebarThreadStatus(blocked)).toBe("waiting");
@@ -1792,12 +1835,10 @@ describe("sidebarShelfTrayEdges", () => {
     marker("active-placeholder"),
     row("a1", "active"),
     marker("working-header"),
-    row("w1", "working"),
-    marker("postponed-header"),
-    row("o1", "postponed"),
-    row("o2", "postponed"),
-    row("o3", "postponed"),
     marker("snoozed-header"),
+    row("o1", "snoozed"),
+    row("o2", "snoozed"),
+    row("o3", "snoozed"),
     marker("settled-header"),
     marker("settled-placeholder"),
     row("s1", "settled"),
@@ -1805,13 +1846,11 @@ describe("sidebarShelfTrayEdges", () => {
 
   it("starts each tray at its shelf header and closes it before the next header", () => {
     expect(Object.fromEntries(sidebarShelfTrayEdges(items, false))).toEqual({
-      [sidebarMarkerId("working-header")]: "top",
-      w1: "bottom",
-      [sidebarMarkerId("postponed-header")]: "top",
+      [sidebarMarkerId("working-header")]: "single",
+      [sidebarMarkerId("snoozed-header")]: "top",
       o1: "middle",
       o2: "middle",
       o3: "bottom",
-      [sidebarMarkerId("snoozed-header")]: "single",
       [sidebarMarkerId("settled-header")]: "top",
       s1: "bottom",
     });

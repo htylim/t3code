@@ -10,10 +10,6 @@ const ICON_PATHS: Record<string, ReadonlyArray<{ tag: string; attrs: Record<stri
     { tag: "path", attrs: { d: "M12 5v14" } },
     { tag: "path", attrs: { d: "m19 12-7 7-7-7" } },
   ],
-  "arrow-up": [
-    { tag: "path", attrs: { d: "M12 19V5" } },
-    { tag: "path", attrs: { d: "m5 12 7-7 7 7" } },
-  ],
   archive: [
     { tag: "rect", attrs: { width: "20", height: "5", x: "2", y: "3", rx: "1" } },
     { tag: "path", attrs: { d: "M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" } },
@@ -34,11 +30,6 @@ const ICON_PATHS: Record<string, ReadonlyArray<{ tag: string; attrs: Record<stri
     { tag: "path", attrs: { d: "M12 6v6l4 2" } },
     { tag: "circle", attrs: { cx: "12", cy: "12", r: "10" } },
   ],
-  pause: [
-    { tag: "rect", attrs: { x: "6", y: "4", width: "4", height: "16", rx: "1" } },
-    { tag: "rect", attrs: { x: "14", y: "4", width: "4", height: "16", rx: "1" } },
-  ],
-  play: [{ tag: "polygon", attrs: { points: "6 3 20 12 6 21 6 3" } }],
   pencil: [
     {
       tag: "path",

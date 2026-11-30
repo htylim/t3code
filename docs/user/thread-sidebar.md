@@ -34,7 +34,7 @@ Threads don't require a project. Pick **No project** (or press `mod+alt+n` on we
 
 - **Resize or hide** (web/desktop): Drag the sidebar's right edge past its minimum width to hide it; hover the left window edge and click or drag the handle to bring it back.
 - **Drop files onto a thread** (web/desktop): Drag files from your computer onto any thread row to open it and attach them to its composer.
-- **Pin and reorder**: Pin a thread from its menu or drag threads between **Pinned**, **Active**, and **Settled** (or drag out of **Snoozed** to wake). On mobile, use **Arrange threads** or **Move up / Move down** in the thread menu. Custom order syncs across devices (requires an up-to-date server).
+- **Pin and reorder**: Pin a thread from its menu (on web and desktop, also from the pin button that appears when you hover or focus its card), or drag threads between **Pinned**, **Active**, and **Settled** (or drag out of **Snoozed** to wake). On mobile, use **Arrange threads** or **Move up / Move down** in the thread menu. Custom order syncs across devices (requires an up-to-date server).
 - **Undo** (web/desktop): Unpinning, settling, snoozing, archiving, or discarding a draft shows a 5-second **Undo** toast (`mod+z`).
 - **Titles**: Choose **Regenerate title** from a thread's menu, or customize title style in **Settings → Threads → Text generation → Thread title instructions** (global or per-project).
 
@@ -73,16 +73,21 @@ progress do not move them. Drag within the active list to arrange your work.
 
 In the fork's web and desktop app, **Settings → Fork → Group threads by workspace** combines
 threads in the same project and workspace into a shared sidebar card. Grouping is on by default
-and applies separately within Pinned, Active, Working, Postponed, and Snoozed. Settled keeps its
+and applies separately within Pinned, Active, Working, and Snoozed. Settled keeps its
 usual list. Project-folder mode uses its own grouping.
 
-Each thread keeps its own selection, status, and actions. Right-click a workspace card's header
-or branch footer to select all threads in that card and open their bulk actions menu. This replaces
+A workspace card follows your **Sidebar thread rows** layout. Items every thread shares (project
+icon and name, worktree name, environment, branch) appear once, on the card's top and bottom
+lines. Each thread gets its own line with its title, status or time, links, and provider.
+**Worktree name** is a row item like the others: move or hide it in the layout editor.
+
+Each thread keeps its own selection, status, and actions. Right-click a workspace card's top or
+bottom line to select all threads in that card and open their bulk actions menu. This replaces
 any previous selection. Moving a thread to another workspace regroups it automatically. Turning grouping off restores separate cards and your saved order.
 This preference stays on the current device.
 
-Hover a workspace card's header to snooze or settle every thread in that card. These controls
-also work in Postponed. Hover a thread's row to act on that thread alone.
+Hover a workspace card's top line to postpone, snooze, or settle every thread in that card.
+Hover a thread's line to act on that thread alone.
 
 ### Group threads by project (beta)
 
@@ -108,7 +113,7 @@ Enable **Settings → Labs → Boring sidebar (group by project)** on web/deskto
 
 ### Snooze options
 
-Customize presets in **Settings → Threads → Snooze options** (durations like `3 hours` or times like `9:00 PM tomorrow`), or pick **Snooze → Custom…** for an exact date/time or duration. Choose **Wake thread** to bring a thread back early.
+Customize presets in **Settings → Threads → Snooze options** (durations like `3 hours` or times like `9:00 PM tomorrow`), or pick **Snooze → Custom…** for an exact date/time or duration. **Snooze → Indefinitely** keeps a thread snoozed until you wake it (it still wakes early on approvals, questions, errors, or new messages). Choose **Wake thread** to bring a thread back early.
 
 ## Link a pull request
 
@@ -144,17 +149,10 @@ Ask a quick side question about a thread without polluting its history. A side c
 - **Bring results back**: Click **Add to chat** in the side chat, or `@`-mention its title in the parent composer (not readable by external OpenCode servers).
 - **Lifecycle**: Closing an unused side chat deletes it. Deleting or archiving the parent thread deletes or archives its side chats.
 
-## Postpone without a timer
+## Postpone
 
-In the fork's web and desktop sidebar, right-click an active thread and choose **Postpone thread**.
-You can postpone several selected threads together. Postponed threads keep their normal cards
-and stay in their own section until you choose **Un-postpone thread** or send a new message.
-Use the return arrow on a postponed card to restore it.
-Settle, Snooze, and Pin remain available and move the thread out of Postponed. Cmd/Ctrl+W settles it and opens
-a new thread when the terminal and right panel are closed. Undo after Settle or Snooze returns
-it to Postponed.
-Agent completion, failure, and requests for attention do not move them back automatically.
-
-The section starts collapsed and remembers whether you expand or collapse it. Postponement
-and the section preference persist in the current browser or desktop profile. They do not
-sync to other devices. This section is available in the current sidebar, not the legacy layout.
+In the fork's web and desktop sidebar, **Postpone** is a one-click **Snooze → Indefinitely**.
+Use the down arrow on an active thread or workspace card, or right-click and choose
+**Postpone thread** (several selected threads work too). Postponed threads wait in **Snoozed**
+with ∞ until you choose **Wake thread**, and wake early on approvals, questions, errors, or new
+messages, like any snoozed thread.

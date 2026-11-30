@@ -5,11 +5,12 @@ import { formatSidebarRecency, type SidebarRecency } from "../Sidebar.presentati
 export function SidebarThreadRecency(props: { recency: SidebarRecency }) {
   const nowMinute = useNowMinute();
   const { timestamp, description } = props.recency;
-  if (timestamp === null) return null;
+  const label = formatSidebarRecency(props.recency, Date.parse(`${nowMinute}:00.000Z`));
+  if (timestamp === null || label === null) return null;
   const isoTimestamp = new Date(timestamp).toISOString();
   return (
     <time dateTime={isoTimestamp} aria-label={`${description}: ${isoTimestamp}`}>
-      {formatSidebarRecency(props.recency, Date.parse(`${nowMinute}:00.000Z`))}
+      {label}
     </time>
   );
 }

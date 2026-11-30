@@ -170,7 +170,7 @@
 ## 2026-11-15 - Put sidebar shelves on tinted trays
 
 - Upstream baseline: `0200dcf2423c1b954c9ebca092d112426009c04d`.
-- With Fork UI Changes on, Working, Postponed, Snoozed, and Settled sit on full-width
+- With Fork UI Changes on, Working, Snoozed, and Settled sit on full-width
   trays that touch, with upper corners that match the thread selection radius.
   The tint continues through the footer to the bottom of the window.
   A soft upward shadow and a 1px top highlight keep the first tray raised above Active.
@@ -887,66 +887,23 @@
 
 - Reason: Show which threads share a physical checkout and let users manage that workspace as a group without merging thread state.
 
-- Upstream baseline: `da7c4f234db3`.
-- The current web and desktop sidebar groups threads with the same environment, physical
-  project, and workspace inside each section except Settled. Singletons retain their existing
-  layout. Workspace changes regroup threads automatically. A shared card has one project and
-  workspace header, one branch footer, and individual rows with their own metadata and actions.
-  Hover replaces a grouped row's metadata with its actions. Selection keeps the existing gestures.
-  Right-clicking a workspace card's shared header or footer replaces the selection with that
-  card's current threads and opens the existing bulk actions menu. Other cards and sections
-  remain outside the selection; a thread row retains its normal context menu.
-  Header hover reveals Snooze and Settle controls for every thread in the card, including
-  Postponed cards. Grouped rows retain the same Settle label as individual cards. Header actions
-  reuse bulk snooze and settle handling for navigation, Undo, and failures.
-  Postponed thread cards, grouped rows, and workspace headers show a leftmost up-arrow
-  Un-postpone action. Workspace headers use the individual thread action for each current
-  card member so underlying snooze or settlement clears first.
-  Active thread cards, grouped thread rows, and workspace headers show a leftmost down-arrow
-  Postpone hover action. Workspace headers postpone only their current active members.
-  These actions recheck section and permission, preserve unrelated selections, and reuse
-  existing postponement and forward navigation. Other sections do not show the new action.
-  Right-click menus use the same down and up arrows wherever Postpone and Un-postpone
-  already have icons. Bulk menus and native desktop menus retain their existing icon policy.
-  Grouping mode adds four pixels between cards to distinguish cards of different heights while
-  keeping each card's thread rows joined. Workspace cards and individual cards have no border.
-- Settings > Fork > Group threads by workspace controls the behavior and defaults on. The
-  preference stays on the device. Turning it off restores separate cards and the saved order.
-  Fork settings, navigation, and search are also available in development builds so the
-  controls can be tested before packaging. Mobile and the legacy sidebar keep their layouts.
-- Grouping is a client presentation change. A small sidebar helper owns workspace identity and
-  ordering. Threads remain direct list children with the existing handlers for selection, drag,
-  file drops, rename, and actions. No thread, workspace, or server state is merged.
-- Verification: 424 focused grouping, sidebar, settings, and contracts tests passed. Targeted
-  lint, web/mobile/desktop/contracts typechecks, and the production web build passed. The
-  authorized browser pass used an isolated copy of stopped-thread data. Verified workspace
-  split/rejoin, toggle persistence across reload, hover metadata replacement, range selection
-  across single cards and grouped rows, draft styling and discard, drag reorder, pin/unpin,
-  postpone/un-postpone, snooze/wake, and unchanged Settled rows. Working used restored
-  browser-only status fixtures with one and two threads, without starting agents. Light and
-  dark layouts had no horizontal overflow at the sidebar's minimum width. The real Fork
-  settings, navigation, and settings search passed in the ordinary development app, including
-  toggling workspace grouping both ways. Focused settings tests, lint, and the web typecheck
-  also passed after making these controls available in development.
-  Screenshots and a short drag recording were retained outside the repository. No product
-  defect was found in these flows. Native desktop and mobile UI were not exercised. The
-  isolated dev instance remains available for inspection. The card context menu addition
-  passed 48 focused membership, selection, and postponed tests, targeted lint, and the web
-  typecheck. The browser pass verified header/footer bulk menus, replacement of an outside
-  selection, and unchanged individual thread menus without running bulk actions. Header hover
-  actions passed 197 focused tests, targeted lint, and the web typecheck. Browser checks on three
-  disposable fixture threads verified group Snooze and Settle in Active and Postponed, visible
-  row Settle labels, and an untouched thread in another workspace. Live data and installed builds
-  were not changed.
-  The header Un-postpone addition passed 23 focused grouping, postponed-menu, and restoration
-  tests, targeted lint, and the web typecheck. An isolated Browser-panel pass verified the
-  Un-postpone hover icon, restoration of all three epic-12 threads, an unrelated thread staying
-  postponed, unchanged chat navigation, and persistence after reload. The narrow sidebar had
-  no horizontal overflow. No provider turn was sent.
-  The Postpone hover addition passed focused grouping and postponement tests, the Sidebar
-  React Compiler check, targeted lint, and the web typecheck. An isolated Browser-panel pass
-  verified individual cards, grouped rows, whole-card postponement, the Postpone tooltip,
-  restoration, forward navigation, and an untouched thread in another workspace.
+- Current design (rebuilt 2026-11-29 on upstream `92ef2e3774a5`'s customizable thread rows):
+  a workspace card is upstream's card layout split in three. Items every member shares
+  (project icon and name, worktree name, environment, branch) render once on the card's top and
+  bottom lines; every other item (title, status/time, terminals, subagents, PR, issues, provider)
+  renders on each thread's own line. `splitWorkspaceCardLayout` owns that split. The worktree
+  pill is the `worktree` row item in the shared layout model, placed after the project name by
+  default; mobile hides it like terminals. Slim Snoozed/Settled rows prefix the title with the
+  pill when the layout shows it. The layout editor's preview groups sample threads the same way.
+- The sidebar groups threads with the same environment, physical project, and workspace inside
+  each section except Settled. Singletons keep upstream's card. Threads stay direct list children,
+  so selection, drag, file drops, rename, and per-thread actions are unchanged. The first member
+  draws the card's top line, the last its bottom line. Right-clicking either selects the card's
+  current threads and opens the bulk menu. Hovering the top line offers Postpone (Active only),
+  Snooze, and Settle for the whole card; hovering a thread line swaps its metadata for that
+  thread's actions, including Wake in Snoozed.
+- Settings > Fork > Group threads by workspace controls the behavior and defaults on, per device.
+  Grouping is a client presentation change; no thread, workspace, or server state is merged.
 
 ## 2026-10-17 - Worktree labels, named directories, and local colors
 
@@ -1352,45 +1309,6 @@ Stop recovery, inline HTML rendering, and right-panel shortcuts. These do not re
 usage exclusion, workspace-picker busy classification, server-side Stop targeting and late Codex
 terminal handles, visualization-marker parsing, or side chats. Those fork implementations remain.
 Upstream's new panel-menu command remains configurable; the fork's side-chat shortcut keeps Mod+T.
-
-## 2026-10-06 - Postpone threads without a timer
-
-- Reason: Park a thread until the user resumes it, without choosing a wake time or marking the work finished.
-
-- Upstream baseline: `efecd3cf8b`.
-- The current web and desktop sidebar has a Postponed section with normal thread cards,
-  single and bulk Postpone thread and Un-postpone thread actions, and a remembered collapse state.
-  Parking menu labels follow the sibling Settle/Un-settle wording, with separate bulk action counts.
-  Postponing active cards is available through their menus. Postponed cards retain Settle and Snooze
-  actions and have a rightmost return-arrow action to un-postpone,
-  using the same icon as Un-settle.
-  Postponed cards and grouped rows can be dragged into a composer to insert a thread-link chip.
-  These drags leave postponement intact and cannot move or reorder threads within the sidebar.
-  Verification passed 225 focused sidebar tests, targeted lint, and the web typecheck. An
-  isolated Browser-panel pass verified grouped and individual postponed sources, correct chip
-  links, unchanged active-thread dragging, and no sidebar move after a cancelled reference drop.
-  No provider turn was sent.
-  Successful lifecycle actions clear postponement through the shared thread-action hook, including
-  Cmd+W and header menus. Settle remains available after automatic server settlement, and Undo
-  restores the original postponement snapshot after Settle, Snooze, or Unpin.
-  Opening a thread shows a composer notice. A new user message restores it automatically,
-  including sends from side chats. Completion, failure, and attention requests leave it postponed.
-- A separate client preference stores environment-scoped thread keys and the last user-message
-  timestamp. It persists across restarts in that browser or desktop profile, without syncing to
-  other devices. No database migration, wire contract, provider adapter, or server changes.
-  The legacy sidebar and native mobile have no new section.
-- Merge-sensitive changes are limited to the sidebar's classification, menus, card rendering,
-  navigation and drag boundaries; the shared header menu; and narrow composer and layout hooks.
-  The web context-menu fallback includes pause and play icons for the parking actions.
-  Storage, restoration, menu additions, and the composer notice live in separate fork modules.
-- Verification: 419 focused storage, restoration, action, permission, menu, sidebar and keybinding
-  tests passed. Web typecheck, formatting and diff checks passed. Targeted lint has no errors;
-  existing large UI files report warnings.
-  An isolated dev-server Browser panel pass confirmed the menu labels, hover actions, direct
-  postpone/un-postpone round trip, matching overlay positions, and Cmd+W moving the thread to Settled and
-  opening a draft. The Browser host disconnected before hover-settle, Snooze, and Undo could be
-  confirmed. Native-client
-  verification was not performed.
 
 ## 2026-10-05 - Exclude individual Claude and Codex accounts from usage
 

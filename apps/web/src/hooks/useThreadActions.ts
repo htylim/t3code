@@ -26,7 +26,6 @@ import { useRouter } from "@tanstack/react-router";
 
 import { getFallbackThreadIdAfterDelete, pinOrderKeyBetween } from "../components/Sidebar.logic";
 import { useComposerDraftStore } from "../composerDraftStore";
-import { usePostponedThreadStore, type PostponedThreadRecord } from "../postponedThreadStore";
 import { environmentSession, readEnvironmentScope } from "../state/session";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentServerConfigsAtom } from "../state/server";
@@ -394,12 +393,8 @@ export function useThreadActions() {
     const currentRouteParams = router.state.matches[router.state.matches.length - 1]?.params ?? {};
     return resolveThreadRouteRef(currentRouteParams);
   };
-  const unarchiveThread = async (
-    target: ScopedThreadRef,
-    opts: {
-      navigate?: boolean;
-    } = {},
-  ) => {
+
+  const unarchiveThread = async (target: ScopedThreadRef, opts: { navigate?: boolean } = {}) => {
     ThreadUndo.invalidate("archive", scopedThreadKey(target));
     const result = await unarchiveThreadMutation({
       environmentId: target.environmentId,
@@ -419,12 +414,8 @@ export function useThreadActions() {
     }
     return result;
   };
-  const archiveThread = async (
-    target: ScopedThreadRef,
-    opts: {
-      onArchived?: () => void;
-    } = {},
-  ) => {
+
+  const archiveThread = async (target: ScopedThreadRef, opts: { onArchived?: () => void } = {}) => {
     const resolved = resolveThreadTarget(target);
     if (!resolved) return AsyncResult.success(undefined);
     const { thread, threadRef } = resolved;
@@ -482,9 +473,7 @@ export function useThreadActions() {
 
   const deleteThread = async (
     target: ScopedThreadRef,
-    opts: {
-      deletedThreadKeys?: ReadonlySet<string>;
-    } = {},
+    opts: { deletedThreadKeys?: ReadonlySet<string> } = {},
   ) => {
     const permissionFailure = threadOperationFailure(target);
     if (permissionFailure) return permissionFailure;
@@ -767,9 +756,8 @@ export function useThreadActions() {
       );
     }
     ThreadUndo.invalidate("settle", scopedThreadKey(target));
-    // reason "user" pins the thread active: auto-settle (PR merged /
-    // inactivity) stays suppressed until real activity clears the pin.
-    const result = await unsettleThreadMutation({
+    // reason "user" pins active until real activity, suppressing auto-settle.
+    return unsettleThreadMutation({
       environmentId: target.environmentId,
       input: {
         threadId: target.threadId,
@@ -777,10 +765,6 @@ export function useThreadActions() {
         ...(restoreUnsettledAt === undefined ? {} : { restoreUnsettledAt }),
       },
     });
-    if (result._tag === "Success") {
-      usePostponedThreadStore.getState().restore([scopedThreadKey(target)]);
-    }
-    return result;
   };
 
   const setThreadAutoSettle = async (target: ScopedThreadRef, enabled: boolean) => {
@@ -816,17 +800,13 @@ export function useThreadActions() {
     // Pinning clears snooze, so older Settled or Snoozed undos would fight this pin.
     ThreadUndo.invalidate("settle", scopedThreadKey(target));
     ThreadUndo.invalidate("snooze", scopedThreadKey(target));
-    const result = await pinThreadMutation({
+    return pinThreadMutation({
       environmentId: target.environmentId,
       input: {
         threadId: target.threadId,
         ...(orderKey !== undefined ? { orderKey } : {}),
       },
     });
-    if (result._tag === "Success") {
-      usePostponedThreadStore.getState().restore([scopedThreadKey(target)]);
-    }
-    return result;
   };
 
   const pinThread = async (target: ScopedThreadRef, opts: { orderKey?: string } = {}) => {
@@ -847,22 +827,17 @@ export function useThreadActions() {
       );
     }
     const thread = readThreadShell(target);
-    const threadKey = scopedThreadKey(target);
-    const postponedRecord = usePostponedThreadStore.getState().byThreadKey[threadKey];
     const undoPlan = ThreadUndo.planThreadUndo("unpin", thread);
     const action = ThreadUndo.begin("pin", scopedThreadKey(target));
     const result = await unpinThreadMutation({
       environmentId: target.environmentId,
       input: { threadId: target.threadId },
     });
-    if (result._tag === "Success") {
-      usePostponedThreadStore.getState().restore([threadKey]);
-    }
     if (result._tag === "Success" && action.isCurrent()) {
       showThreadUndoNotice({
         action: "Unpinned",
         claim: action,
-        undo: () => runUndoPlan(target, undoPlan, postponedRecord),
+        undo: () => runUndoPlan(target, undoPlan),
         failureTitle: m(msg("Failed to undo unpin")),
       });
     } else {
@@ -885,8 +860,6 @@ export function useThreadActions() {
     const resolved = resolveThreadTarget(target);
     const nowIso = new Date().toISOString();
     const wokeAt = resolved ? threadWokeAt(resolved.thread, { now: nowIso }) : null;
-    const threadKey = scopedThreadKey(target);
-    const postponedRecord = usePostponedThreadStore.getState().byThreadKey[threadKey];
     const undoPlan = ThreadUndo.planThreadUndo("settle", resolved?.thread);
     // An older unpin/snooze Undo would re-pin or re-snooze, and the server
     // treats either as a promotion that un-settles; settling supersedes them.
@@ -904,11 +877,10 @@ export function useThreadActions() {
     if (wokeAt !== null) {
       markThreadVisited(scopedThreadKey(target), wokeAt);
     }
-    usePostponedThreadStore.getState().restore([threadKey]);
     showThreadUndoNotice({
       action: "Settled",
       claim: action,
-      undo: () => runUndoPlan(target, undoPlan, postponedRecord),
+      undo: () => runUndoPlan(target, undoPlan),
       failureTitle: m(msg("Failed to undo settle")),
     });
     return result;
@@ -980,14 +952,10 @@ export function useThreadActions() {
       );
     }
     ThreadUndo.invalidate("snooze", scopedThreadKey(target));
-    const result = await unsnoozeThreadMutation({
+    return unsnoozeThreadMutation({
       environmentId: target.environmentId,
       input: { threadId: target.threadId, reason: "user" },
     });
-    if (result._tag === "Success") {
-      usePostponedThreadStore.getState().restore([scopedThreadKey(target)]);
-    }
-    return result;
   };
 
   const snoozeThread = async (target: ScopedThreadRef, snoozedUntil: string) => {
@@ -1012,9 +980,7 @@ export function useThreadActions() {
         ),
       );
     }
-    const threadKey = scopedThreadKey(target);
-    const postponedRecord = usePostponedThreadStore.getState().byThreadKey[threadKey];
-    const action = ThreadUndo.begin("snooze", threadKey);
+    const action = ThreadUndo.begin("snooze", scopedThreadKey(target));
     const result = await snoozeThreadMutation({
       environmentId: target.environmentId,
       input: { threadId: target.threadId, snoozedUntil },
@@ -1023,25 +989,18 @@ export function useThreadActions() {
       action.finish();
       return result;
     }
-    // Snooze hides the row, so keep its confirmation in the sidebar.
-    usePostponedThreadStore.getState().restore([threadKey]);
     showThreadUndoNotice({
       action: "Snoozed",
       claim: action,
-      undo: () => runUndoPlan(target, ThreadUndo.planThreadUndo("snooze"), postponedRecord),
+      undo: () => runUndoPlan(target, ThreadUndo.planThreadUndo("snooze")),
       failureTitle: m(msg("Failed to wake thread")),
     });
     return result;
   };
 
-  /** Restore postponement only after every server-side Undo step succeeds. */
-  const runUndoPlan = async (
-    target: ScopedThreadRef,
-    plan: ThreadUndo.ThreadUndoPlan,
-    postponedRecord?: PostponedThreadRecord,
-  ) => {
+  const runUndoPlan = (target: ScopedThreadRef, plan: ThreadUndo.ThreadUndoPlan) => {
     let cancelledOnDevice = false;
-    const undoResult = await ThreadUndo.executeThreadUndo(
+    return ThreadUndo.executeThreadUndo(
       plan,
       async (step) => {
         if (
@@ -1072,10 +1031,6 @@ export function useThreadActions() {
       },
       (result) => result._tag === "Success",
     );
-    if (undoResult._tag === "Success" && postponedRecord) {
-      usePostponedThreadStore.getState().reinstate(scopedThreadKey(target), postponedRecord);
-    }
-    return undoResult;
   };
 
   const confirmAndDeleteThread = async (target: ScopedThreadRef, knownTitle?: string) => {

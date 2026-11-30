@@ -6,12 +6,11 @@ import {
 } from "@t3tools/contracts";
 import { AsyncResult } from "effect/reactivity";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { INDEFINITE_SNOOZE_UNTIL } from "@t3tools/client-runtime/state/thread-settled";
 
 import type { ThreadActionMenuId } from "../components/threadActionMenu.logic";
-import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { usePostponedThreadStore } from "../postponedThreadStore";
 
-type ForkThreadActionMenuId = ThreadActionMenuId | "postpone" | "move-to-active";
+type ForkThreadActionMenuId = ThreadActionMenuId | "postpone";
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -25,6 +24,7 @@ const state = vi.hoisted(() => ({
   granted: new Set<string>(),
   effects: [] as string[],
   settledOverride: null as "settled" | null,
+  actionArgs: [] as ReadonlyArray<unknown>[],
   worktreePath: null as string | null,
   requestWorktreeEdit: vi.fn<(request: unknown) => void>(),
   latestRun: null as { readonly status: string; readonly completedAt: string | null } | null,
@@ -156,7 +156,8 @@ vi.mock("./useThreadActions", () => ({
         "deleteThread",
       ].map((action) => [
         action,
-        async () => {
+        async (...args: ReadonlyArray<unknown>) => {
+          state.actionArgs.push(args);
           recordEffect(action === "markThreadUnread" ? "mark-unread" : action);
           return AsyncResult.success(undefined);
         },
@@ -189,27 +190,25 @@ beforeEach(() => {
   state.settledOverride = null;
   state.worktreePath = null;
   state.requestWorktreeEdit.mockReset();
-  usePostponedThreadStore.setState({ byThreadKey: {} });
+  state.actionArgs = [];
 });
 
-describe("postponed thread menu", () => {
-  it("offers Settle and Snooze even after the server automatically settles postponed work", async () => {
+describe("postpone menu item", () => {
+  it("snoozes the thread until it is woken, from just before Snooze", async () => {
     state.granted.add("secondary");
-    state.settledOverride = "settled";
-    usePostponedThreadStore.getState().reinstate(scopedThreadKey(target), {
-      latestUserMessageAt: null,
-    });
-    state.show.mockResolvedValue("settle");
+    state.show.mockResolvedValue("postpone");
     createMenu().openMenu(position);
-    const actions = state.show.mock.calls[0]![0];
-    expect(actions.find((action) => action.id === "move-to-active")?.label).toBe(
-      "Un-postpone thread",
-    );
-    expect(actions.find((action) => action.id === "settle")?.disabled).not.toBe(true);
-    expect(actions.find((action) => action.id === "snooze")).toBeDefined();
-    expect(actions.find((action) => action.id === "unsettle")).toBeUndefined();
+    const ids = state.show.mock.calls[0]![0].map((action) => action.id);
+    expect(ids.indexOf("postpone")).toBe(ids.indexOf("snooze") - 1);
     await state.completed.promise;
-    expect(state.effects).toEqual(["settleThread"]);
+    expect(state.effects).toEqual(["snoozeThread"]);
+    expect(state.actionArgs[0]).toEqual([target, INDEFINITE_SNOOZE_UNTIL]);
+  });
+
+  it("is not offered for a settled thread", () => {
+    state.settledOverride = "settled";
+    createMenu().openMenu(position);
+    expect(state.show.mock.calls[0]![0].some((action) => action.id === "postpone")).toBe(false);
   });
 });
 

@@ -4,7 +4,9 @@ import {
   groupSidebarWorkspaceThreads,
   sidebarWorkspaceCardThreadKeys,
   sidebarWorkspaceRowPositions,
+  splitWorkspaceCardLayout,
 } from "./Sidebar.workspaceGrouping";
+import { DEFAULT_SIDEBAR_ROW_LAYOUT, resolveSidebarRowLayout } from "./sidebar/sidebarRowLayout";
 
 /** Build only the identity and workspace fields used by the presentation grouping. */
 function thread(id: string, worktreePath: string | null = "/work/feature") {
@@ -21,16 +23,16 @@ describe("sidebar workspace cards", () => {
   it("selects only current members of the clicked card in visible order", () => {
     const first = thread("first");
     const second = thread("second");
-    const postponed = thread("postponed");
+    const snoozed = thread("snoozed");
     const otherWorkspace = thread("other-workspace", null);
     const otherProject = { ...thread("other-project"), projectId: ProjectId.make("other") };
     const remote = { ...thread("remote"), environmentId: EnvironmentId.make("remote") };
-    const threads = [first, postponed, otherWorkspace, second, otherProject, remote];
+    const threads = [first, snoozed, otherWorkspace, second, otherProject, remote];
     const threadsByKey = new Map(threads.map((entry) => [entry.id, entry]));
     const sectionsByThreadKey = new Map<string, string>(
       threads.map((entry) => [entry.id, "active"]),
     );
-    sectionsByThreadKey.set(postponed.id, "postponed");
+    sectionsByThreadKey.set(snoozed.id, "snoozed");
     expect(
       sidebarWorkspaceCardThreadKeys({ threadKey: first.id, threadsByKey, sectionsByThreadKey }),
     ).toEqual([first.id, second.id]);
@@ -134,26 +136,26 @@ describe("sidebar workspace cards", () => {
 
   it("frames matching rows independently inside each section and keeps singleton cards intact", () => {
     const active = [thread("first"), thread("second"), thread("third")];
-    const postponed = [thread("postponed-first"), thread("postponed-second")];
+    const working = [thread("working-first"), thread("working-second")];
     const snoozedSingleton = [thread("snoozed")];
     expect(
-      Object.fromEntries(sidebarWorkspaceRowPositions([active, postponed, snoozedSingleton], true)),
+      Object.fromEntries(sidebarWorkspaceRowPositions([active, working, snoozedSingleton], true)),
     ).toMatchObject({
       "local:first": { position: "first", count: 3 },
       "local:second": { position: "middle", count: 3 },
       "local:third": { position: "last", count: 3 },
-      "local:postponed-first": { position: "first", count: 2 },
-      "local:postponed-second": { position: "last", count: 2 },
+      "local:working-first": { position: "first", count: 2 },
+      "local:working-second": { position: "last", count: 2 },
     });
-    const positions = sidebarWorkspaceRowPositions([active, postponed], true);
+    const positions = sidebarWorkspaceRowPositions([active, working], true);
     expect(positions.get("local:first")?.threadKeys).toEqual([
       "local:first",
       "local:second",
       "local:third",
     ]);
-    expect(positions.get("local:postponed-first")?.threadKeys).toEqual([
-      "local:postponed-first",
-      "local:postponed-second",
+    expect(positions.get("local:working-first")?.threadKeys).toEqual([
+      "local:working-first",
+      "local:working-second",
     ]);
   });
 
@@ -186,5 +188,66 @@ describe("sidebar workspace cards", () => {
       true,
     );
     expect(positions.get("local:local-last")).toMatchObject({ branch: null });
+  });
+});
+
+describe("splitWorkspaceCardLayout", () => {
+  const ids = (tokens: ReadonlyArray<{ readonly id: string }>) => tokens.map((token) => token.id);
+
+  it("draws shared items once and each thread's own items on its line", () => {
+    const card = splitWorkspaceCardLayout(DEFAULT_SIDEBAR_ROW_LAYOUT);
+    expect(card.header.map(ids)).toEqual([["projectIcon", "projectName", "worktree"]]);
+    expect(ids(card.thread)).toEqual([
+      "title",
+      "time",
+      "terminals",
+      "subagents",
+      "pullRequest",
+      "issues",
+      "agents",
+    ]);
+    expect(card.footer.map(ids)).toEqual([["environment"]]);
+  });
+
+  it("moves shared items on the title's line into the header", () => {
+    const layout = resolveSidebarRowLayout({
+      top: ["time"],
+      middle: ["projectIcon", "title", "branch:compact"],
+      bottom: ["agents"],
+      hidden: ["projectName", "worktree", "environment"],
+    });
+    const card = splitWorkspaceCardLayout(layout);
+    expect(card.header.map(ids)).toEqual([["projectIcon", "branch"]]);
+    expect(ids(card.thread)).toEqual([
+      "title",
+      "time",
+      "agents",
+      "terminals",
+      "subagents",
+      "pullRequest",
+      "issues",
+    ]);
+    expect(card.footer).toEqual([]);
+  });
+
+  it("starts a header for a title on the top line and keeps later lines as the footer", () => {
+    const layout = resolveSidebarRowLayout({
+      top: ["projectIcon", "title", "spacer", "time"],
+      middle: [],
+      bottom: ["environment", "spacer", "branch"],
+      hidden: ["projectName", "worktree"],
+    });
+    const card = splitWorkspaceCardLayout(layout);
+    expect(card.header.map(ids)).toEqual([["projectIcon"]]);
+    expect(ids(card.thread)).toEqual([
+      "title",
+      "time",
+      "terminals",
+      "subagents",
+      "pullRequest",
+      "issues",
+      "agents",
+    ]);
+    expect(card.footer.map(ids)).toEqual([["environment", "spacer", "branch"]]);
   });
 });

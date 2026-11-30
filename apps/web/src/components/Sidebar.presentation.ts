@@ -11,7 +11,10 @@ import {
   sortPinnedThreadsByOrderKey,
   toSortableTimestamp,
 } from "@t3tools/client-runtime/state/thread-sort";
+import { INDEFINITE_SNOOZE_UNTIL } from "@t3tools/client-runtime/state/thread-settled";
 import { formatRelativeElapsed } from "../timestampFormat";
+
+const INDEFINITE_SNOOZE_MS = Date.parse(INDEFINITE_SNOOZE_UNTIL);
 
 const recencyBrand = Symbol("SidebarRecency");
 
@@ -133,7 +136,8 @@ export function presentSidebarThreadSection(
 /** Format the sorted row's clock without accepting another timestamp from the renderer. */
 export function formatSidebarRecency(recency: SidebarRecency, nowMs: number): string | null {
   const timestamp = recency.timestamp;
-  if (timestamp === null) return null;
+  // An indefinite snooze never wakes, so it has no age to show.
+  if (timestamp === null || timestamp >= INDEFINITE_SNOOZE_MS) return null;
   const { value } = formatRelativeElapsed(Math.abs(nowMs - timestamp));
   if (value === "just now") return "now";
   return timestamp > nowMs ? `in ${value}` : value;

@@ -12,7 +12,11 @@ import {
   settlePromise,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import { canSnooze, effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
+import {
+  canSnooze,
+  effectiveSnoozed,
+  INDEFINITE_SNOOZE_UNTIL,
+} from "@t3tools/client-runtime/state/thread-settled";
 import {
   AuthOrchestrationOperateScope,
   type ScopedThreadRef,
@@ -30,9 +34,7 @@ import {
   isThreadTriageAction,
   threadActionRequiresOperate,
 } from "../components/threadActionMenu.logic";
-import { withPostponedThreadMenu } from "../components/Sidebar.postponed";
-import { isThreadSettledForActions, usePostponedThreadStore } from "../postponedThreadStore";
-import { useMovePostponedThreadToActive } from "./useMovePostponedThreadToActive";
+import { withPostponeThreadMenu } from "../components/Sidebar.postpone";
 import { titleRegenerationToast } from "../components/threadTitleRegenerationToast";
 
 import { stackedThreadToast, toastManager } from "../components/ui/toast";
@@ -111,8 +113,6 @@ export function useThreadActionMenu(input: {
   const confirmThreadDelete = useClientSettings((s) => s.confirmThreadDelete);
   const confirmThreadArchive = useClientSettings((s) => s.confirmThreadArchive);
   const timestampFormat = useClientSettings((s) => s.timestampFormat);
-  const legacySidebarEnabled = false;
-  const movePostponedToActive = useMovePostponedThreadToActive();
   const { copyToClipboard: copyPathToClipboard } = useCopyToClipboard<{ path: string }>({
     onError: (error) => failureToast(m(msg("Failed to copy path")), error),
   });
@@ -138,8 +138,6 @@ export function useThreadActionMenu(input: {
         project.environmentId === thread.environmentId && project.id === thread.projectId,
     );
     const worktreeProjectCwd = threadProject?.workspaceRoot ?? projectCwd;
-    const isPostponed =
-      usePostponedThreadStore.getState().byThreadKey[scopedThreadKey(threadRef)] !== undefined;
     const now = new Date();
     const configLoaded = readEnvironmentServerConfigLoaded(threadRef.environmentId);
     const supports = {
@@ -165,11 +163,9 @@ export function useThreadActionMenu(input: {
       branch: thread.branch ?? null,
       projectFilter: null,
       isPinned: thread.pinnedAt != null,
-      isSettled:
-        supports.settlement && isThreadSettledForActions(thread.settledOverride, isPostponed),
+      isSettled: supports.settlement && thread.settledOverride === "settled",
       autoSettleEnabled: thread.autoSettleDisabledAt == null,
-      isSnoozed:
-        !isPostponed && supports.snooze && effectiveSnoozed(thread, { now: now.toISOString() }),
+      isSnoozed: supports.snooze && effectiveSnoozed(thread, { now: now.toISOString() }),
       canSnoozeNow: canSnooze(thread, { now: now.toISOString() }),
       isRegeneratingTitle,
       isRunning: !threadRuntimeCanArchive(thread.runtime),
@@ -179,13 +175,12 @@ export function useThreadActionMenu(input: {
       canShareWithGuest,
       canTurnIntoProject: canTurnThreadIntoProject(threadRef),
     });
-    const menuItems = withPostponedThreadMenu(items, {
-      postponedCount: isPostponed ? 1 : 0,
-      activeCount:
-        !legacySidebarEnabled &&
-        !isPostponed &&
+    const menuItems = withPostponeThreadMenu(items, {
+      postponableCount:
+        supports.snooze &&
         thread.settledOverride !== "settled" &&
-        !effectiveSnoozed(thread, { now: now.toISOString() })
+        !effectiveSnoozed(thread, { now: now.toISOString() }) &&
+        canSnooze(thread, { now: now.toISOString() })
           ? 1
           : 0,
     });
@@ -209,11 +204,10 @@ export function useThreadActionMenu(input: {
         return;
       }
       if (action === "postpone") {
-        usePostponedThreadStore.getState().postpone([thread]);
-        return;
-      }
-      if (action === "move-to-active") {
-        await movePostponedToActive(threadRef);
+        const result = await snoozeThread(threadRef, INDEFINITE_SNOOZE_UNTIL);
+        if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+          failureToast(m(msg("Failed to snooze thread")), squashAtomCommandFailure(result));
+        }
         return;
       }
       if (action.startsWith("snooze:")) {

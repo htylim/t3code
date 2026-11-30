@@ -943,6 +943,7 @@ export const BranchToolbar = memo(function BranchToolbar({
             {showGitControls ? (
               <BranchToolbarBranchSelector
                 displayMode="panel"
+                forceNewWorktree={forceNewWorktree}
                 className="w-full"
                 environmentId={environmentId}
                 threadId={threadId}

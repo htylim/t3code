@@ -1,4 +1,3 @@
-import { isThreadSettledForActions, usePostponedThreadStore } from "../../postponedThreadStore";
 import { useNewThreadHandler } from "../../hooks/useHandleNewThread";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
@@ -32,6 +31,7 @@ import {
 } from "@t3tools/contracts";
 import {
   effectiveSnoozed,
+  isIndefiniteSnooze,
   snoozeWakeLabel,
   threadWokeAt,
 } from "@t3tools/client-runtime/state/thread-settled";
@@ -249,12 +249,8 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
     lastVisitedAt: activeThreadLastVisitedAt,
     latestRunCompletedAt: activeLatestRun?.completedAt ?? null,
   });
-  const activeThreadPostponed = usePostponedThreadStore(
-    (state) => activeThreadKey !== null && state.byThreadKey[activeThreadKey] !== undefined,
-  );
   const activeThreadSettled =
-    serverConfigLoaded &&
-    isThreadSettledForActions(activeThreadShell?.settledOverride, activeThreadPostponed);
+    serverConfigLoaded && activeThreadShell?.settledOverride === "settled";
   const unsettleThreadMutation = useOrchestrationCommand(
     threadEnvironment.unsettle,
     { reportFailure: false },
@@ -280,9 +276,6 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
           description: thrownErrorMessage(error, m) ?? m(msg("An error occurred.")),
         }),
       );
-    }
-    if (result._tag === "Success") {
-      usePostponedThreadStore.getState().restore([threadKey]);
     }
     setUnsettlingThreadKey((current) => (current === threadKey ? null : current));
   };
@@ -326,9 +319,6 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
           description: thrownErrorMessage(error, m) ?? m(msg("An error occurred.")),
         }),
       );
-    }
-    if (result._tag === "Success") {
-      usePostponedThreadStore.getState().restore([threadKey]);
     }
     setUnsnoozingThreadKey((current) => (current === threadKey ? null : current));
   };
@@ -669,7 +659,9 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
   // Same rounding as the sidebar's snoozed shelf, so both read the same hour.
   const snoozeNow = `${nowMinute}:00.000Z`;
   const snoozeWake =
-    snoozedUntil && Date.parse(snoozedUntil) > Date.parse(snoozeNow)
+    snoozedUntil &&
+    !isIndefiniteSnooze(snoozedUntil) &&
+    Date.parse(snoozedUntil) > Date.parse(snoozeNow)
       ? snoozeWakeLabel(snoozedUntil, { now: snoozeNow }, messages)
       : null;
   const threadStatusLine = activeThreadSnoozed ? (

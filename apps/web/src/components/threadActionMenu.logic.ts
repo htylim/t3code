@@ -6,7 +6,6 @@ import { m, type MessageResolver } from "../i18n/messages";
 
 export type ThreadActionMenuId =
   | "postpone"
-  | "move-to-active"
   | "notify-me"
   | "find"
   | "new-thread-on-branch"
@@ -145,7 +144,6 @@ export function threadActionRequiresOperate(action: string): boolean {
     "notify-me",
     "find",
     "new-thread-on-branch",
-    "postpone",
     "project-settings",
     "mark-unread",
     "share-guest",
@@ -173,6 +171,7 @@ export function isThreadTriageAction(action: string): boolean {
     action === "unsettle" ||
     action === "snooze" ||
     action === "unsnooze" ||
+    action === "postpone" ||
     action.startsWith("snooze:")
   );
 }

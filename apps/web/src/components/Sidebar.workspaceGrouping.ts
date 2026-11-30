@@ -1,5 +1,11 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
+import {
+  withoutStraySpacers,
+  type SidebarRowItemId,
+  type SidebarRowLayout,
+  type SidebarRowToken,
+} from "./sidebar/sidebarRowLayout";
 
 type WorkspaceThread = Pick<
   EnvironmentThreadShell,
@@ -85,4 +91,60 @@ export function sidebarWorkspaceRowPositions<Thread extends WorkspaceThread>(
     }
   }
   return positions;
+}
+
+/** Row items that every thread in a workspace card shares, so the card draws them once. */
+const WORKSPACE_CARD_SHARED_ITEMS: ReadonlySet<SidebarRowItemId> = new Set<SidebarRowItemId>([
+  "projectIcon",
+  "projectName",
+  "worktree",
+  "environment",
+  "branch",
+]);
+
+/** A workspace card's layout: `header` and `footer` lines draw once, `thread` on every thread. */
+export interface SidebarWorkspaceCardLayout {
+  readonly header: ReadonlyArray<ReadonlyArray<SidebarRowToken>>;
+  readonly thread: ReadonlyArray<SidebarRowToken>;
+  readonly footer: ReadonlyArray<ReadonlyArray<SidebarRowToken>>;
+}
+
+/**
+ * Split a row layout for a workspace card. Shared items keep their lines: lines above the title's
+ * become the header (with the title line's shared items), lines below become the footer. Every
+ * other item moves to each thread's line, so a thread keeps its own status, links, and provider.
+ */
+export function splitWorkspaceCardLayout(layout: SidebarRowLayout): SidebarWorkspaceCardLayout {
+  const lines = ["top", "middle", "bottom"] as const;
+  const titleIndex = Math.max(
+    0,
+    lines.findIndex((line) => layout[line].some((token) => token.id === "title")),
+  );
+  const isShared = (token: SidebarRowToken) => WORKSPACE_CARD_SHARED_ITEMS.has(token.id);
+  const sharedLine = (tokens: ReadonlyArray<SidebarRowToken>) =>
+    withoutStraySpacers(tokens.filter((token) => token.id === "spacer" || isShared(token)));
+  const threadItems = (tokens: ReadonlyArray<SidebarRowToken>) =>
+    tokens.filter((token) => token.id !== "spacer" && !isShared(token));
+  const hasItems = (tokens: ReadonlyArray<SidebarRowToken>) =>
+    tokens.some((token) => token.id !== "spacer");
+
+  const titleLineTokens = layout[lines[titleIndex]!];
+  const header = lines.slice(0, titleIndex).map((line) => sharedLine(layout[line]));
+  const titleLineShared = titleLineTokens.filter(isShared);
+  if (titleLineShared.length > 0) {
+    const lastHeaderLine = header.pop() ?? [];
+    header.push([...lastHeaderLine, ...titleLineShared]);
+  }
+  const otherLines = lines.filter((_line, index) => index !== titleIndex);
+  return {
+    header: header.filter(hasItems),
+    thread: [
+      ...threadItems(titleLineTokens),
+      ...otherLines.flatMap((line) => threadItems(layout[line])),
+    ],
+    footer: lines
+      .slice(titleIndex + 1)
+      .map((line) => sharedLine(layout[line]))
+      .filter(hasItems),
+  };
 }

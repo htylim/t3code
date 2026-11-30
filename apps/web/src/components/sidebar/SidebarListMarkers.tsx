@@ -116,7 +116,7 @@ export function SidebarDragBoundary(props: {
 
 /** Render a sidebar shelf toggle using the device's Fork interface preference. */
 export function SidebarSectionHeader(props: {
-  marker: "working-header" | "postponed-header" | "snoozed-header" | "settled-header";
+  marker: "working-header" | "snoozed-header" | "settled-header";
   label: string;
   /** A muted trailing count. */
   count: number;
