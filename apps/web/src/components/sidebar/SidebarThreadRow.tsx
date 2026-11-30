@@ -1557,7 +1557,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         className="min-w-0 shrink"
       />
     );
-  // In a snoozed workspace card, each thread's line shows when it wakes, as Snoozed rows do.
+  // A Snoozed card or card line shows when its thread wakes, as compact Snoozed rows do.
   const snoozeWakeLabel =
     variantAction === "unsnooze" && props.snoozeWakeLabelText !== null ? (
       <span className="inline-flex items-center gap-1 text-info-foreground">
@@ -1712,7 +1712,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         return (
           // Inline, the status shrinks last rather than spilling, and its icon matches the line's text.
           <span className="min-w-0 shrink-[0.01] truncate text-secondary-label text-xs tabular-nums [&_svg]:size-3.5">
-            {(workspaceRow ? snoozeWakeLabel : null) ?? statusNode ?? activityTime}
+            {snoozeWakeLabel ?? statusNode ?? activityTime}
           </span>
         );
       case "title":
@@ -1822,12 +1822,34 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     (titleWraps && !titleGrows ? 20 : 0);
   const shows = (id: SidebarRowItemId) => !props.layout.hidden.some((token) => token.id === id);
 
-  // Postpone, draft discard, Snooze, and Settle replace the time or status on hover.
+  // Fork: full cards and workspace card lines in Snoozed wake their thread from the hover actions.
+  const wakeButton =
+    variantAction === "unsnooze" && props.snoozeSupported && canTriageThread ? (
+      <SharedTooltipTrigger
+        render={
+          <button
+            type="button"
+            aria-label={gt("Wake thread now")}
+            onClick={handleUnsnoozeClick}
+            onPointerDown={handleActionPointerDown}
+            className="inline-flex cursor-pointer items-center rounded-md px-1.5 text-muted-foreground hover:text-foreground"
+          />
+        }
+        label={<T>Wake thread now</T>}
+      >
+        <AlarmClockOffIcon className="size-3.5" />
+      </SharedTooltipTrigger>
+    ) : null;
+  // Postpone, Wake, draft discard, Snooze, and Settle replace the time or status on hover.
   const hasHoverActions =
-    (canTriageThread && props.settlementSupported) || showSnoozeButton || hasUnsentDraft;
+    (canTriageThread && props.settlementSupported) ||
+    showSnoozeButton ||
+    hasUnsentDraft ||
+    wakeButton !== null;
   const hoverActions = (
     <>
       {postponeButton}
+      {wakeButton}
       {hasUnsentDraft ? (
         <SharedTooltipTrigger
           render={
@@ -2148,24 +2170,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           timestampFormat={props.timestampFormat}
         />
       ) : null;
-    const wakeButton =
-      variantAction === "unsnooze" && props.snoozeSupported && canTriageThread ? (
-        <SharedTooltipTrigger
-          render={
-            <button
-              type="button"
-              aria-label={gt("Wake thread now")}
-              onClick={handleUnsnoozeClick}
-              onPointerDown={handleActionPointerDown}
-              className="inline-flex cursor-pointer items-center rounded-md px-1.5 text-muted-foreground hover:text-foreground"
-            />
-          }
-          label={<T>Wake thread now</T>}
-        >
-          <AlarmClockOffIcon className="size-3.5" />
-        </SharedTooltipTrigger>
-      ) : null;
-    const threadHasHoverActions = hasHoverActions || wakeButton !== null;
     // Heights of the header (28px, then 20px per extra line), thread line (36px), and footer
     // lines (24px each), so content-visibility reserves the right space before a row paints.
     const groupedRowHeight =
@@ -2269,14 +2273,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 >
                   {slotNode}
                 </span>
-                {threadHasHoverActions ? (
+                {hasHoverActions ? (
                   <span
                     className={cn(
                       "pointer-events-none absolute inset-y-0 right-0 flex items-stretch opacity-0 has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:static has-[:focus-visible]:opacity-100 group-any-hover/sidebar-row:pointer-events-auto group-any-hover/sidebar-row:static group-any-hover/sidebar-row:opacity-100",
                       snoozeMenuOpen && "pointer-events-auto static opacity-100",
                     )}
                   >
-                    {wakeButton}
                     {hoverActions}
                   </span>
                 ) : null}
@@ -2391,11 +2394,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     snoozeMenuOpen && "pointer-events-none absolute right-0 opacity-0",
                   )}
                 >
-                  {statusInSlot && statusNode !== null
-                    ? statusNode
-                    : timeInStatusSlot
-                      ? activityTime
-                      : null}
+                  {statusInSlot && snoozeWakeLabel !== null
+                    ? snoozeWakeLabel
+                    : statusInSlot && statusNode !== null
+                      ? statusNode
+                      : timeInStatusSlot
+                        ? activityTime
+                        : null}
                 </span>
                 {hasHoverActions ? (
                   <span

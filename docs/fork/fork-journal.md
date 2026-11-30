@@ -12,7 +12,9 @@
   ignored; those threads return to Active.
 - Rebuild workspace cards on upstream's customizable thread rows (see the 2026-10-17 entry).
   The worktree pill becomes the `worktree` row item; a saved layout that never mentions a new item
-  places it after its default neighbor, ahead of a trailing time. Keep shelf trays: upstream theme
+  places it after the item it directly follows by default, ahead of a trailing time. The default
+  bottom line shows the branch instead of the environment, and Snoozed is compact unless the new
+  Full cards in Snoozed option is on. Keep shelf trays: upstream theme
   CSS can only target `data-` hooks, and upstream exposes none for shelf rows.
 - Account usage exclusions now compose with upstream's usage access: only enabled, allowed
   accounts are read, and a configured default instance is no longer rescanned from the default
@@ -921,6 +923,10 @@
   pill is the `worktree` row item in the shared layout model, placed after the project name by
   default; mobile hides it like terminals. Slim Snoozed/Settled rows prefix the title with the
   pill when the layout shows it. The layout editor's preview groups sample threads the same way.
+  The fork's default layout ends a card with the branch and hides the environment.
+- Snoozed shows compact rows like Settled by default. Settings > Fork > Full cards in Snoozed
+  (device-local, off by default) shows full cards there, grouped like Active, with the wake time
+  in the status slot and Wake among the hover actions.
 - The sidebar groups threads with the same environment, physical project, and workspace inside
   each section except Settled. Singletons keep upstream's card. Threads stay direct list children,
   so selection, drag, file drops, rename, and per-thread actions are unchanged. The first member

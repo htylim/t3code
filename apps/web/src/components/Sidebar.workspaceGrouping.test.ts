@@ -206,7 +206,7 @@ describe("splitWorkspaceCardLayout", () => {
       "issues",
       "agents",
     ]);
-    expect(card.footer.map(ids)).toEqual([["environment"]]);
+    expect(card.footer.map(ids)).toEqual([["branch"]]);
   });
 
   it("moves shared items on the title's line into the header", () => {

@@ -21,6 +21,7 @@ export function ForkSettings() {
   const forkGroupSidebarWorkspaces = useClientSettings(
     (settings) => settings.forkGroupSidebarWorkspaces,
   );
+  const forkFullSnoozedCards = useClientSettings((settings) => settings.forkFullSnoozedCards);
   const forkUseH3WorkspacePicker = useClientSettings(
     (settings) => settings.forkUseH3WorkspacePicker,
   );
@@ -106,6 +107,33 @@ export function ForkSettings() {
               checked={forkGroupSidebarWorkspaces}
               onCheckedChange={(checked) =>
                 persistClientSettingsPatch({ forkGroupSidebarWorkspaces: checked })
+              }
+            />
+          }
+        />
+        <SettingsRow
+          {...searchableSetting("fork-full-snoozed-cards")}
+          description={gt(
+            "Show Snoozed threads as full cards, grouped by workspace like Active. Turn off for one compact row per thread, like Settled. Saved on this device.",
+          )}
+          resetAction={
+            forkFullSnoozedCards !== DEFAULT_CLIENT_SETTINGS.forkFullSnoozedCards ? (
+              <SettingResetButton
+                ariaLabel={gt("Snoozed cards")}
+                onClick={() =>
+                  persistClientSettingsPatch({
+                    forkFullSnoozedCards: DEFAULT_CLIENT_SETTINGS.forkFullSnoozedCards,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <Switch
+              aria-label={gt("Full cards in Snoozed")}
+              checked={forkFullSnoozedCards}
+              onCheckedChange={(checked) =>
+                persistClientSettingsPatch({ forkFullSnoozedCards: checked })
               }
             />
           }

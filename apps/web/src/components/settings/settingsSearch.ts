@@ -475,6 +475,13 @@ export const SETTINGS_SEARCH_ITEMS = [
     forkOnly: true,
   },
   {
+    id: "fork-full-snoozed-cards",
+    title: msg("Full cards in Snoozed"),
+    to: "/settings/fork",
+    searchTerms: ["sidebar snoozed compact full cards workspace grouping rows"],
+    forkOnly: true,
+  },
+  {
     id: "fork-default-workspace-color",
     title: msg("Default Workspace Color"),
     to: "/settings/fork",

@@ -510,6 +510,8 @@ export const ClientSettingsSchema = Schema.Struct({
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_ENVIRONMENT_IDENTIFICATION_MODE)),
   ),
   forkGroupSidebarWorkspaces: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  // Fork: Snoozed threads render as full cards (grouped by workspace) instead of compact rows.
+  forkFullSnoozedCards: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   forkDefaultWorkspaceColor: WorkspaceColorChoice.pipe(
     Schema.withDecodingDefault(Effect.succeed("#808080" as const)),
   ),
@@ -2213,6 +2215,7 @@ export const ClientSettingsPatch = Schema.Struct({
   diffLayout: Schema.optionalKey(DiffLayout),
   environmentIdentificationMode: Schema.optionalKey(EnvironmentIdentificationMode),
   forkGroupSidebarWorkspaces: Schema.optionalKey(Schema.Boolean),
+  forkFullSnoozedCards: Schema.optionalKey(Schema.Boolean),
   forkDefaultWorkspaceColor: Schema.optionalKey(WorkspaceColorChoice),
   forkWorkspaceFallbackColor: Schema.optionalKey(WorkspaceColorHex),
   forkColorPickerPrompts: Schema.optionalKey(

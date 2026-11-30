@@ -81,16 +81,9 @@ type DefaultStoredLayout = Readonly<Record<SidebarRowLine, ReadonlyArray<string>
 const DEFAULT_STORED_LAYOUT: DefaultStoredLayout = {
   top: ["projectIcon", "projectName", "worktree", "spacer", "time"],
   middle: ["title"],
-  bottom: [
-    "environment:wide",
-    "spacer",
-    "terminals",
-    "subagents",
-    "pullRequest",
-    "issues",
-    "agents",
-  ],
-  hidden: ["branch:wide"],
+  // Fork: the branch, not the environment, ends a card by default.
+  bottom: ["branch:wide", "spacer", "terminals", "subagents", "pullRequest", "issues", "agents"],
+  hidden: ["environment:wide"],
 };
 
 const ITEM_IDS = new Set<string>(SIDEBAR_ROW_ITEMS.map((item) => item.id));
@@ -158,12 +151,16 @@ export function resolveSidebarRowLayout(
     let previousId: string | null = null;
     for (const value of defaults[line]) {
       const token = parseToken(value);
-      if (token === null || token.id === "spacer") continue;
+      if (token === null) continue;
+      if (token.id === "spacer") {
+        previousId = null;
+        continue;
+      }
       const missing = !placed.has(token.id);
       place(line, token);
-      // Fork: a new item lands right after the item it follows by default when that item shares
-      // its line, and otherwise ahead of a time ending the line, so it never displaces the time
-      // from the status slot.
+      // Fork: a new item lands right after the item it directly follows by default when that item
+      // shares its line, and otherwise ahead of a time ending the line, so it never displaces the
+      // time from the status slot.
       const tokens = layout[line];
       if (missing && line !== "hidden" && tokens.at(-1)?.id === token.id) {
         const afterIndex = tokens.findIndex((candidate) => candidate.id === previousId);

@@ -576,6 +576,18 @@ describe.each(["forkGroupSidebarWorkspaces", "forkUiChanges", "forkUseH3Workspac
   },
 );
 
+describe("ClientSettings forkFullSnoozedCards", () => {
+  it("keeps Snoozed compact for older saved settings", () => {
+    expect(decodeClientSettings({}).forkFullSnoozedCards).toBe(false);
+  });
+
+  it.each([true, false])("preserves the preference %s", (enabled) => {
+    expect(decodeClientSettings({ forkFullSnoozedCards: enabled }).forkFullSnoozedCards).toBe(
+      enabled,
+    );
+  });
+});
+
 describe("ClientSettings workspace colors", () => {
   it.each(["#123456", "#ABCDEF", "#808080", "random", "auto"])(
     "round-trips the default workspace color %s",

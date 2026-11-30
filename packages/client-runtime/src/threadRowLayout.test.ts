@@ -159,8 +159,9 @@ describe("item forms", () => {
     const layout = resolveSidebarRowLayout({});
     expect(storedSidebarRowLayout(layout)).toEqual({});
     const stored = storedSidebarRowLayout(setSidebarRowTokenForm(layout, "environment", "compact"));
-    expect(stored.bottom?.[0]).toBe("environment:compact");
-    expect(resolveSidebarRowLayout(stored).bottom[0]?.form).toBe("compact");
+    // Fork: the default hides Environment, so its saved form lives on the hidden line.
+    expect(stored.hidden?.[0]).toBe("environment:compact");
+    expect(resolveSidebarRowLayout(stored).hidden[0]?.form).toBe("compact");
   });
 });
 

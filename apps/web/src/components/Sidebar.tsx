@@ -488,6 +488,9 @@ function useSidebarThreads(input: {
   } = input;
   const groupWorkspaces =
     useClientSettings((settings) => settings.forkGroupSidebarWorkspaces) && folderGroups === null;
+  // Fork: Snoozed shows compact rows, like Settled, unless full cards are chosen.
+  const fullSnoozedCards = useClientSettings((settings) => settings.forkFullSnoozedCards);
+  const groupSnoozedWorkspaces = groupWorkspaces && fullSnoozedCards;
   const shelfRouteThreadKey = routeRowThreadKey === departingThreadKey ? null : routeRowThreadKey;
   // Folders already separate the work, so boring mode has no Working shelf.
   const workingShelfEnabled =
@@ -544,7 +547,10 @@ function useSidebarThreads(input: {
     pinnedThreads: groupSidebarWorkspaceThreads(partition.pinnedThreads, groupWorkspaces).flat(),
     activeThreads: groupSidebarWorkspaceThreads(partition.activeThreads, groupWorkspaces).flat(),
     workingThreads: groupSidebarWorkspaceThreads(partition.workingThreads, groupWorkspaces).flat(),
-    snoozedThreads: groupSidebarWorkspaceThreads(partition.snoozedThreads, groupWorkspaces).flat(),
+    snoozedThreads: groupSidebarWorkspaceThreads(
+      partition.snoozedThreads,
+      groupSnoozedWorkspaces,
+    ).flat(),
   };
   // Older settled threads load in pages; the shelf lists them only as far as they are loaded.
   const olderSettledShelf = useOlderSettledShelf({
@@ -631,8 +637,14 @@ function useSidebarThreads(input: {
     activeThreads,
     workingThreads,
     snoozedThreads,
+    fullSnoozedCards,
     workspaceRowByThreadKey: sidebarWorkspaceRowPositions(
-      [pinnedThreads, activeThreads, visibleWorkingThreads, visibleSnoozedThreads],
+      [
+        pinnedThreads,
+        activeThreads,
+        visibleWorkingThreads,
+        ...(groupSnoozedWorkspaces ? [visibleSnoozedThreads] : []),
+      ],
       groupWorkspaces,
     ),
     threads,
@@ -1437,6 +1449,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     visibleWorkingThreads,
     orderedThreadKeys,
     groupWorkspaces,
+    fullSnoozedCards,
     workspaceRowByThreadKey,
     presentationByThreadKey,
     threadByKey,
@@ -3811,7 +3824,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         scopeThreadRef(thread.environmentId, thread.id),
                       );
                       const isCard =
-                        section === "active" || section === "pinned" || section === "working";
+                        section === "active" ||
+                        section === "pinned" ||
+                        section === "working" ||
+                        (section === "snoozed" && fullSnoozedCards);
                       const rowVariant = folderRow
                         ? folderRowsMultiline
                           ? "folder-multiline"

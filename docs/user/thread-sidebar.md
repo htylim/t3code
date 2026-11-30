@@ -73,8 +73,10 @@ progress do not move them. Drag within the active list to arrange your work.
 
 In the fork's web and desktop app, **Settings → Fork → Group threads by workspace** combines
 threads in the same project and workspace into a shared sidebar card. Grouping is on by default
-and applies separately within Pinned, Active, Working, and Snoozed. Settled keeps its
-usual list. Project-folder mode uses its own grouping.
+and applies separately within Pinned, Active, and Working. Snoozed and Settled show one compact
+row per thread, with the worktree name beside the title. Turn on **Settings → Fork → Full cards
+in Snoozed** to show Snoozed threads as full cards, grouped like Active. Project-folder mode uses
+its own grouping.
 
 A workspace card follows your **Sidebar thread rows** layout. Items every thread shares (project
 icon and name, worktree name, environment, branch) appear once, on the card's top and bottom

@@ -228,6 +228,63 @@ it("shows the same recency that positions reactivated threads and their workspac
   });
 });
 
+// Fork: Snoozed rows stay compact like Settled unless full cards are chosen.
+it.each([
+  { fullSnoozedCards: false, testId: "sidebar-row-slim" },
+  { fullSnoozedCards: true, testId: "sidebar-row-grouped" },
+])(
+  "shows snoozed threads in one worktree as $testId rows",
+  async ({ fullSnoozedCards, testId }) => {
+    using stack = new DisposableStack();
+    const previousSettings = getClientSettings();
+    stack.defer(() => __setClientSettingsForTests(previousSettings));
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      forkGroupSidebarWorkspaces: true,
+      forkFullSnoozedCards: fullSnoozedCards,
+    });
+    const workspaceProject = project("snoozed");
+    const first = makeThreadFixture({
+      id: ThreadId.make("snoozed-first"),
+      environmentId: workspaceProject.environmentId,
+      projectId: workspaceProject.id,
+      title: "First snoozed thread",
+      worktreePath: "/projects/snoozed/shared",
+      snoozedAt: "2026-01-01T00:00:00.000Z",
+      snoozedUntil: "9999-12-31T23:59:59.000Z",
+    });
+    const second = { ...first, id: ThreadId.make("snoozed-second"), title: "Second snoozed" };
+    vi.mocked(useServerConfigs).mockReturnValue(
+      new Map([
+        [
+          workspaceProject.environmentId,
+          { environment: { capabilities: {} } } as unknown as EnvironmentServerConfig,
+        ],
+      ]),
+    );
+    stack.defer(() => vi.mocked(useServerConfigs).mockReset());
+    vi.mocked(useProjects).mockReturnValue([workspaceProject]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([first, second]);
+    stack.defer(() => vi.mocked(useQuietThreadShells).mockReset());
+    await using screen = await render(
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>,
+    );
+    let shelf: HTMLButtonElement | undefined;
+    await vi.waitFor(() => {
+      shelf = Array.from(screen.container.querySelectorAll("button")).find((button) =>
+        button.textContent?.startsWith("Snoozed"),
+      );
+      expect(shelf).toBeDefined();
+    });
+    if (shelf?.getAttribute("aria-expanded") !== "true") shelf?.click();
+    await vi.waitFor(() => {
+      expect(screen.container.querySelectorAll(`[data-testid="${testId}"]`)).toHaveLength(2);
+    });
+  },
+);
+
 // regression: #41549 a grouped project's folder New thread went to the primary copy
 describe("sidebar project folder new thread", () => {
   it("starts in the copy of the viewed thread, as the new-thread shortcut does", async () => {
@@ -834,7 +891,8 @@ describe("sidebar thread card layout", () => {
   const RUNNING_TERMINALS = ["term-1"];
   // Heights per thread state, in the order above, including the li's py-0.5.
   it.each([
-    { name: "default", layout: {}, heights: [82, 82, 82, 82, 82] },
+    // Fork: with Environment hidden by default, the branchless "plain" card's bottom line folds.
+    { name: "default", layout: {}, heights: [64, 82, 82, 82, 82] },
     {
       name: "title beside the project icon",
       layout: {
@@ -842,7 +900,8 @@ describe("sidebar thread card layout", () => {
         middle: ["projectName"],
         bottom: ["branch", "spacer", "terminals", "pullRequest", "issues", "agents"],
       },
-      heights: [82, 82, 82, 82, 82],
+      // Fork: with Environment hidden by default, the branchless "plain" card's bottom line folds.
+      heights: [64, 82, 82, 82, 82],
     },
     {
       name: "everything on one line",
@@ -934,8 +993,9 @@ describe("sidebar thread card layout", () => {
       // Under Fit, only the long title takes a second line; the hint stays at one line.
       name: "title wrapping onto two lines",
       layout: { middle: ["title:wrap"] },
-      heights: [82, 102, 82, 82, 82],
-      reserved: [82, 82, 82, 82, 82],
+      // Fork: with Environment hidden by default, the branchless "plain" card's bottom line folds.
+      heights: [64, 102, 82, 82, 82],
+      reserved: [64, 82, 82, 82, 82],
     },
     {
       // Same height reserves the second line on every card.
@@ -963,7 +1023,8 @@ describe("sidebar thread card layout", () => {
         bottom: ["branch", "spacer", "terminals", "pullRequest", "issues", "agents"],
         hidden: ["time"],
       },
-      heights: [82, 82, 82, 82, 82],
+      // Fork: with Environment hidden by default, the branchless "plain" card's bottom line folds.
+      heights: [64, 82, 82, 82, 82],
     },
     {
       // A time that ends the top line sits in the status slot, even after agents fold into it.
@@ -1007,7 +1068,8 @@ describe("sidebar thread card layout", () => {
     {
       name: "two environments, default layout",
       layout: {},
-      heights: [82, 82, 82, 82, 82],
+      // Fork: with Environment hidden by default, the branchless "plain" card's bottom line folds.
+      heights: [64, 82, 82, 82, 82],
       environments: 2,
     },
     {
