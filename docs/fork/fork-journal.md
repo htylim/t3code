@@ -1,5 +1,31 @@
 # Fork journal
 
+## 2026-11-29 - Integrate upstream thread rows and indefinite snooze
+
+- Upstream baseline `09418562d601`, target `92ef2e3774a5` (591 commits), fork source
+  `0ecaee634e58`. Upstream migrations and registry match the target byte-for-byte; shared
+  release branches stay unchanged until the local candidate is accepted.
+- Retire Postponed for upstream's Snooze → Indefinitely. The down-arrow hover action, workspace
+  header action, and single/bulk **Postpone** menu items snooze until woken, so threads wait in
+  Snoozed with ∞ and wake on upstream's rules. The local store, shelf, composer notice,
+  auto-restore, and Undo special cases are removed. Existing local postponement records are
+  ignored; those threads return to Active.
+- Rebuild workspace cards on upstream's customizable thread rows (see the 2026-10-17 entry).
+  The worktree pill becomes the `worktree` row item; a saved layout that never mentions a new item
+  places it after its default neighbor, ahead of a trailing time. Keep shelf trays: upstream theme
+  CSS can only target `data-` hooks, and upstream exposes none for shelf rows.
+- Account usage exclusions now compose with upstream's usage access: only enabled, allowed
+  accounts are read, and a configured default instance is no longer rescanned from the default
+  home. Keep worktree cleanup progress over upstream's terminal metadata and scratch cleanup.
+- Verification: baseline focused suites passed 338 tests. After the merge, focused sidebar,
+  grouping, postpone, menu, layout, usage, cleanup, and ChatView suites pass, and the
+  changed-file check passes format, lint, unused code, typecheck, and React Compiler. Live checks
+  on copied stopped threads and a disposable repository cover single, grouped, mixed-section,
+  snoozed, and settled cards; Postpone (row, card, menus) with ∞ and ⌘Z Undo; Wake; hiding the
+  Worktree name item; grouping off/on; directory rename; light/dark; and a 256px sidebar.
+  Limits: new strings stay English like other fork copy; native mobile, remote/tunnel, and
+  real-provider turns were not exercised.
+
 ## 2026-11-27 - Integrate upstream workflow and client updates
 
 - Upstream baseline `dd941b9c3b58`, target `09418562d601`, fork source `48eced50fa0b`.
