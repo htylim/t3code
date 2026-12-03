@@ -32,7 +32,6 @@ import { CSS } from "@dnd-kit/utilities";
 import {
   canSnooze,
   hasQueuedTurnStart,
-  INDEFINITE_SNOOZE_UNTIL,
   QUEUED_TURN_START_GRACE_MS,
 } from "@t3tools/client-runtime/state/thread-settled";
 import {
@@ -377,8 +376,7 @@ function SidebarThreadTooltip({
           ) : null
         }
       >
-        {presentation?.recency.timestamp != null &&
-        presentation.recency.timestamp < Date.parse(INDEFINITE_SNOOZE_UNTIL) ? (
+        {presentation?.recency.timestamp != null ? (
           <div className="text-foreground/75">
             {m(presentation.recency.description)}:{" "}
             {new Date(presentation.recency.timestamp).toLocaleString()}
@@ -1557,12 +1555,16 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         className="min-w-0 shrink"
       />
     );
-  // A Snoozed card or card line shows when its thread wakes, as compact Snoozed rows do.
-  const snoozeWakeLabel =
+  // A Snoozed row shows when it wakes, then its age styled as on an Active row.
+  const snoozeWakeAndAge =
     variantAction === "unsnooze" && props.snoozeWakeLabelText !== null ? (
-      <span className="inline-flex items-center gap-1 text-info-foreground">
-        <AlarmClockIcon aria-hidden className="size-3" />
-        {props.snoozeWakeLabelText}
+      <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-1 text-info-foreground">
+          {/* The clock tells a wake time from an age at a glance. */}
+          <AlarmClockIcon aria-hidden className="size-3" />
+          {props.snoozeWakeLabelText}
+        </span>
+        {activityTime}
       </span>
     ) : null;
   const runningSubagents = thread.pendingBackgroundTasks.filter(
@@ -1712,7 +1714,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         return (
           // Inline, the status shrinks last rather than spilling, and its icon matches the line's text.
           <span className="min-w-0 shrink-[0.01] truncate text-secondary-label text-xs tabular-nums [&_svg]:size-3.5">
-            {snoozeWakeLabel ?? statusNode ?? activityTime}
+            {snoozeWakeAndAge ?? statusNode ?? activityTime}
           </span>
         );
       case "title":
@@ -2008,12 +2010,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     <span className="text-xs">
                       <PendingSyncLabel />
                     </span>
-                  ) : variantAction === "unsnooze" && props.snoozeWakeLabelText !== null ? (
-                    <span className="inline-flex items-center gap-1 text-xs text-info-foreground tabular-nums">
-                      {/* The clock tells a wake time from an age at a glance. */}
-                      <AlarmClockIcon aria-hidden className="size-3" />
-                      {props.snoozeWakeLabelText}
-                    </span>
+                  ) : snoozeWakeAndAge !== null ? (
+                    <span className="text-xs">{snoozeWakeAndAge}</span>
                   ) : (inFolder ? isWokeStatus : isWoke) ? (
                     <SharedTooltipTrigger
                       holdPositionOnExit
@@ -2049,7 +2047,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     </span>
                   ) : (
                     <span className="text-xs">
-                      {/* Fork: the section's own clock, which shows nothing for an indefinite snooze. */}
+                      {/* Fork: the section's own clock. */}
                       {props.presentation ? (
                         activityTime
                       ) : (
@@ -2147,7 +2145,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       threadItemTokens.findIndex((token) => token.id === "title"),
     );
     const showsTime = cardLayout.thread.some((token) => token.id === "time");
-    const slotNode = snoozeWakeLabel ?? statusNode ?? (showsTime ? activityTime : null);
+    const slotNode = snoozeWakeAndAge ?? statusNode ?? (showsTime ? activityTime : null);
     // A line whose items are all empty for this card folds away, as on a single card.
     const sharedLines = (lines: SidebarWorkspaceCardLayoutLines) =>
       lines.filter((tokens) =>
@@ -2399,8 +2397,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     snoozeMenuOpen && "pointer-events-none absolute right-0 opacity-0",
                   )}
                 >
-                  {statusInSlot && snoozeWakeLabel !== null
-                    ? snoozeWakeLabel
+                  {statusInSlot && snoozeWakeAndAge !== null
+                    ? snoozeWakeAndAge
                     : statusInSlot && statusNode !== null
                       ? statusNode
                       : timeInStatusSlot

@@ -37,7 +37,7 @@ describe("sidebar thread presentation", () => {
     { kind: "active", expected: "10m" },
     { kind: "pinned", expected: "9h" },
     { kind: "settled", expected: "5m" },
-    { kind: "snoozed", expected: "in 20m" },
+    { kind: "snoozed", expected: "10m" },
   ] satisfies ReadonlyArray<SidebarThreadOrder & { readonly expected: string }>)(
     "$kind displays its ordering clock despite newer user-role messages",
     (scenario) => {
@@ -101,20 +101,20 @@ describe("sidebar thread presentation", () => {
     expect(pinned.map((presentation) => presentation.thread.id)).toEqual([older.id, newer.id]);
   });
 
-  it("orders snoozed rows by the wake time it displays and omits malformed clocks", () => {
-    const later = conversation("later");
+  it("orders snoozed rows by wake time, then newest Active age, and shows the age", () => {
+    const older = { ...conversation("older"), unsettledAt: "2026-11-06T09:20:00.000Z" };
+    const newer = conversation("newer");
     const sooner = { ...conversation("sooner"), snoozedUntil: "2026-11-06T10:30:00.000Z" };
-    const invalid = { ...conversation("invalid"), snoozedUntil: "invalid" };
-    const rows = presentSidebarThreadSection([later, sooner, invalid], { kind: "snoozed" });
+    const rows = presentSidebarThreadSection([older, sooner, newer], { kind: "snoozed" });
     expect(rows.map((presentation) => presentation.thread.id)).toEqual([
-      invalid.id,
       sooner.id,
-      later.id,
+      newer.id,
+      older.id,
     ]);
     expect(
       rows.map((presentation) =>
         formatSidebarRecency(presentation.recency, Date.parse("2026-11-06T10:20:00.000Z")),
       ),
-    ).toEqual([null, "in 10m", "in 20m"]);
+    ).toEqual(["10m", "10m", "1h"]);
   });
 });

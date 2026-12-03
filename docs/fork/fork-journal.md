@@ -149,7 +149,9 @@ Section template:
 
 - What: Settled and search-result project icons stay in full color. Displayed ages use the same
   clock that orders each section, so a nine-hour-old thread never sorts above a five-minute-old
-  one. Workspace cards keep their members' resolved order and take their first member's position.
+  one. Snoozed rows show the wake time, when there is one, beside the Active age, and sort by wake
+  time, then by that age (newest first). Workspace cards keep their members' resolved order and
+  take their first member's position.
 - Why: Keep projects recognizable and make the order match the labels.
 
 #### Hover sidebar reveal

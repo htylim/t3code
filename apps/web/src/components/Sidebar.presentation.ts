@@ -11,10 +11,7 @@ import {
   sortPinnedThreadsByOrderKey,
   toSortableTimestamp,
 } from "@t3tools/client-runtime/state/thread-sort";
-import { INDEFINITE_SNOOZE_UNTIL } from "@t3tools/client-runtime/state/thread-settled";
 import { formatRelativeElapsed } from "../timestampFormat";
-
-const INDEFINITE_SNOOZE_MS = Date.parse(INDEFINITE_SNOOZE_UNTIL);
 
 const recencyBrand = Symbol("SidebarRecency");
 
@@ -70,10 +67,11 @@ function resolveRecency(
         timestamp: toSortableTimestamp(thread.createdAt),
         description: msg("Created; pinned rows use manual order"),
       };
+    // Snoozed rows show the Active age beside the wake mark; the wake time only orders them.
     case "snoozed":
       return {
-        timestamp: toSortableTimestamp(thread.snoozedUntil ?? undefined),
-        description: msg("Wakes"),
+        timestamp: activeThreadAnchorTimestampMs(thread),
+        description: msg("Active since"),
       };
     case "settled":
       return {
@@ -103,6 +101,11 @@ function presentThread(
   return presentation;
 }
 
+/** The thread's wake time for ordering Snoozed rows; a malformed time sorts first. */
+function wakeTimestamp(thread: EnvironmentThreadShell): number {
+  return toSortableTimestamp(thread.snoozedUntil ?? undefined) ?? 0;
+}
+
 /** Sort by the very recency object that the row's age component must consume. */
 export function presentSidebarThreadSection(
   threads: readonly EnvironmentThreadShell[],
@@ -117,8 +120,10 @@ export function presentSidebarThreadSection(
     if (order.kind === "active") {
       return compareActiveThreadOrder(left.thread, right.thread, leftTimestamp, rightTimestamp);
     }
-    const timestampOrder =
-      order.kind === "snoozed" ? leftTimestamp - rightTimestamp : rightTimestamp - leftTimestamp;
+    // The soonest wake comes first; equal wake times, such as postponed threads, put newer first.
+    const wakeOrder =
+      order.kind === "snoozed" ? wakeTimestamp(left.thread) - wakeTimestamp(right.thread) : 0;
+    const timestampOrder = rightTimestamp - leftTimestamp;
     let identityOrder = left.thread.id.localeCompare(right.thread.id);
     if (order.kind === "settled") {
       identityOrder = 0;
@@ -126,6 +131,7 @@ export function presentSidebarThreadSection(
       if (left.thread.id > right.thread.id) identityOrder = 1;
     }
     return (
+      wakeOrder ||
       timestampOrder ||
       identityOrder ||
       left.thread.environmentId.localeCompare(right.thread.environmentId)
@@ -136,8 +142,7 @@ export function presentSidebarThreadSection(
 /** Format the sorted row's clock without accepting another timestamp from the renderer. */
 export function formatSidebarRecency(recency: SidebarRecency, nowMs: number): string | null {
   const timestamp = recency.timestamp;
-  // An indefinite snooze never wakes, so it has no age to show.
-  if (timestamp === null || timestamp >= INDEFINITE_SNOOZE_MS) return null;
+  if (timestamp === null) return null;
   const { value } = formatRelativeElapsed(Math.abs(nowMs - timestamp));
   if (value === "just now") return "now";
   return timestamp > nowMs ? `in ${value}` : value;
