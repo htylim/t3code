@@ -306,6 +306,30 @@ Section template:
   must not bring back an excluded account's history, but an included account that shares the
   directory still counts.
 
+### Providers
+
+#### OpenCode reloads when a plugin model is missing
+
+- What: Before an OpenCode turn starts, if the directory's model catalog does not list the selected
+  model, T3 reads the catalog again every 500 ms for about 3 seconds. If the model is still
+  missing, the catalog lists other models, the server is T3's own, and no other OpenCode thread
+  has a running turn or background work, T3 asks OpenCode to reload its locations. It then waits
+  up to 5 seconds for the model to appear. The logic is in
+  `packages/provider-opencode/src/server/v2/missingModelRecovery.ts`.
+- Why: Some OpenCode plugins discover their models once, when OpenCode starts a location.
+  ShipHero's LiteLLM plugin times out after 1.5 seconds. A cold OpenCode server often takes longer
+  than that, and the location then lacks the plugin's models until the server stops. Turns and
+  delegates then fail with `Model unavailable`. In a warm process, a reload runs the plugin
+  again and discovery is fast. A cold location lists an empty or partial catalog until its
+  plugins end discovery, so the first turn on a cold server must wait for discovery before it
+  decides to reload. A reload during discovery reuses the slow request and fails too.
+- Merge notes: `adapter.ts` has two seams: the recovery is built after the first `readModels`, and
+  `startTurn` calls it before `listedModelRef`. OpenCode's reload restarts every location on the
+  server, so keep the idle guard and skip external servers, because T3 cannot see their other
+  clients. Upstream's strict replay tests must script the recovery's 7 catalog reads and advance
+  the test clock when a turn selects a model that the replay catalog does not list (see
+  `catalogPolls` in `OpenCode2AdapterV2.test.ts`).
+
 ## Merge log
 
 Each line: date, upstream target and commit count, and what upstream took over from the fork.

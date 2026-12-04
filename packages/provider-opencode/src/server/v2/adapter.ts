@@ -68,6 +68,7 @@ import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
 import * as OpenCode2Client from "./OpenCode2Client.ts";
 import * as OpenCode2Server from "./OpenCode2Server.ts";
 import * as OpenCodeRuntime from "../OpenCodeRuntime.ts";
+import { makeMissingModelRecovery } from "./missingModelRecovery.ts";
 import { readableProviderErrorMessage } from "../providerErrorMessage.ts";
 import * as McpProviderSession from "@t3tools/provider-core/server/mcpSession";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
@@ -4173,6 +4174,19 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
     const readModelsOnce = (cwd: string | null | undefined) =>
       contextWindows.has(directoryOf(cwd)) ? Effect.void : readModels(directoryOf(cwd));
     yield* readModels(session.cwd);
+    // Fork: an external server's other clients are invisible here, so only T3's own server reloads.
+    const recoverMissingModel = yield* makeMissingModelRecovery({
+      hasListedModels: (directory) => (modelVariants.get(directory)?.size ?? 0) > 0,
+      isListed: (directory, modelSlug) => modelVariants.get(directory)?.has(modelSlug) === true,
+      readModels,
+      reloadLocations: Effect.suspend(() => client.location.reload()),
+      canReload: () =>
+        !connection.external &&
+        busy.size === 0 &&
+        [...threads.values()].every(
+          (thread) => thread.active === undefined && !hasBackground(thread),
+        ),
+    });
 
     const agentRules = new Map<string, ReadonlyMap<string, ReadonlyArray<Rule>>>();
     const pathsFor = Effect.fnUntraced(function* (
@@ -5296,6 +5310,10 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
                   }),
                 });
               }
+              yield* recoverMissingModel(
+                directoryOf(turnInput.runtimePolicy.cwd),
+                turnInput.modelSelection.model,
+              );
               const model = listedModelRef(turnInput.modelSelection, turnInput.runtimePolicy.cwd);
               if (model === undefined) {
                 yield* begin;

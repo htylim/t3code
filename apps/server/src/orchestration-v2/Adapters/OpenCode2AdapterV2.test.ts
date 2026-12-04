@@ -210,6 +210,15 @@ const opening: ReadonlyArray<ProviderReplayEntry> = [
   out("model.list", "<any>"),
   reply("model.list", modelCatalog),
 ];
+// Fork: before a turn whose model is not listed, the recovery reads the catalog 7 times, 500 ms apart.
+const catalogPolls = (catalog: unknown): ReadonlyArray<ProviderReplayEntry> =>
+  Array.from({ length: 7 }, () => [
+    out("model.list", "<any>"),
+    reply("model.list", catalog),
+  ]).flat();
+const endCatalogPolls = Effect.gen(function* () {
+  for (let poll = 0; poll < 6; poll++) yield* TestClock.adjust("500 millis");
+});
 const directoryModels = (directory: string): ReadonlyArray<ProviderReplayEntry> => [
   out("model.list", { "location[directory]": directory }),
   reply("model.list", { ...modelCatalog, location: { directory } }),
@@ -489,6 +498,21 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
   it.effect("switches the session's model and variant before a turn that changed them", () =>
     Effect.gen(function* () {
       const { runtime, thread } = yield* resumed([
+        // Fork: a model the catalog does not list makes the turn re-read it before reloading.
+        out("model.list", "<any>"),
+        reply("model.list", {
+          ...modelCatalog,
+          data: [
+            ...modelCatalog.data,
+            {
+              ...modelCatalog.data[0],
+              id: "deepseek/deepseek-v4-flash",
+              modelID: "deepseek/deepseek-v4-flash",
+              providerID: "openrouter",
+              variants: [{ id: "high" }],
+            },
+          ],
+        }),
         out("session.switchModel", {
           sessionID: SESSION,
           model: { providerID: "openrouter", id: "deepseek/deepseek-v4-flash", variant: "high" },
@@ -511,6 +535,39 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
           options: [{ id: "variant", value: "high" }],
         }),
       );
+      assert.equal((yield* Fiber.join(terminal))?.status, "completed");
+    }),
+  );
+
+  it.effect("reloads OpenCode when a plugin's model is missing before a turn", () =>
+    Effect.gen(function* () {
+      const neon = {
+        ...modelCatalog.data[0],
+        id: "gemini/gemini-4-neon",
+        modelID: "gemini/gemini-4-neon",
+        providerID: "litellm",
+      };
+      const { runtime, thread } = yield* resumed([
+        ...catalogPolls(modelCatalog),
+        out("POST /api/location/reload", "<any>"),
+        reply("POST /api/location/reload", null),
+        out("model.list", "<any>"),
+        reply("model.list", { ...modelCatalog, data: [...modelCatalog.data, neon] }),
+        out("session.switchModel", {
+          sessionID: SESSION,
+          model: { providerID: "litellm", id: "gemini/gemini-4-neon" },
+        }),
+        reply("session.switchModel", null),
+        out("session.prompt", { sessionID: SESSION, text: "<any>" }),
+        promptAccepted,
+        event("session.execution.succeeded", { sessionID: SESSION }),
+      ]);
+      const terminal = yield* terminalOf(runtime).pipe(Effect.forkScoped);
+      const started = yield* runtime
+        .startTurn(turnInput(thread, { instanceId, model: "litellm/gemini/gemini-4-neon" }))
+        .pipe(Effect.forkScoped);
+      yield* endCatalogPolls;
+      yield* Fiber.join(started);
       assert.equal((yield* Fiber.join(terminal))?.status, "completed");
     }),
   );
@@ -6527,6 +6584,7 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
         out("session.get", { sessionID: SESSION }),
         replyData("session.get", sessionInfo()),
         ...noOpenRequests,
+        ...catalogPolls({ location: { directory: WORK }, data: [] }),
         out("session.prompt", { sessionID: SESSION, text: "<any>" }),
         promptAccepted,
         event("session.execution.succeeded", { sessionID: SESSION }),
@@ -6540,7 +6598,9 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
         runtimePolicy: policy(),
       });
       const terminal = yield* terminalOf(runtime).pipe(Effect.forkScoped);
-      yield* runtime.startTurn(turnInput(thread));
+      const started = yield* runtime.startTurn(turnInput(thread)).pipe(Effect.forkScoped);
+      yield* endCatalogPolls;
+      yield* Fiber.join(started);
       assert.equal((yield* Fiber.join(terminal))?.status, "completed");
       for (let i = 0; i < 20; i++) yield* Effect.yieldNow;
     }),
