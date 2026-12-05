@@ -20,6 +20,7 @@ import {
   type ProjectIconOverride,
   type ProjectScript,
   type ProjectTrackedFolder,
+  type ProviderAgentName,
   type ProviderApprovalDecision,
   type ProviderInteractionMode,
   type ProviderUserInputAnswers,
@@ -274,6 +275,24 @@ export interface ForkSideChatInput extends CommandMetadata {
   readonly sourceThreadId: ThreadId;
   readonly targetThreadId: ThreadId;
   readonly title?: string;
+}
+
+/** The thread a `/agent` command runs in. The new thread copies its project, checkout and modes. */
+export interface ProviderAgentSourceThread {
+  readonly projectId: ProjectId;
+  readonly modelSelection: ModelSelection;
+  readonly runtimeMode: RuntimeMode;
+  readonly interactionMode: ProviderInteractionMode;
+  readonly branch: string | null;
+  readonly worktreePath: string | null;
+}
+
+export interface LaunchProviderAgentThreadInput extends CommandMetadata {
+  readonly targetThreadId: ThreadId;
+  readonly sourceThread: ProviderAgentSourceThread;
+  readonly providerAgentName: ProviderAgentName;
+  /** Sent as the new thread's first message. Without it, the thread waits for one. */
+  readonly initialMessageText?: string;
 }
 
 export interface MergeThreadBackInput extends CommandMetadata {
@@ -1220,6 +1239,43 @@ export const forkSideChat = Effect.fn("EnvironmentCommands.forkSideChat")(functi
     }),
   );
 });
+
+/**
+ * Starts a new, empty thread whose session runs as a provider agent, like `claude --agent`.
+ * It shares the source thread's project and checkout folder, but none of its conversation.
+ */
+export const launchProviderAgentThread = Effect.fn("EnvironmentCommands.launchProviderAgentThread")(
+  function* (input: LaunchProviderAgentThreadInput) {
+    const { sourceThread } = input;
+    const workspaceStrategy = sourceThread.worktreePath
+      ? {
+          type: "existing_worktree" as const,
+          worktreePath: sourceThread.worktreePath,
+          ...(sourceThread.branch === null ? {} : { branch: sourceThread.branch }),
+        }
+      : {
+          type: "root" as const,
+          ...(sourceThread.branch === null ? {} : { branch: sourceThread.branch }),
+        };
+    return yield* resendAfterSocketLoss(
+      request(ORCHESTRATION_V2_WS_METHODS.launchThread, {
+        commandId: yield* allocateCommandId(input),
+        creationSource: input.creationSource ?? "web",
+        threadId: input.targetThreadId,
+        projectId: sourceThread.projectId,
+        title: input.providerAgentName,
+        modelSelection: sourceThread.modelSelection,
+        runtimeMode: sourceThread.runtimeMode,
+        interactionMode: sourceThread.interactionMode,
+        workspaceStrategy,
+        providerAgentName: input.providerAgentName,
+        ...(input.initialMessageText === undefined
+          ? {}
+          : { initialMessage: { text: input.initialMessageText, attachments: [] } }),
+      }),
+    );
+  },
+);
 
 export const mergeThreadBack = Effect.fn("EnvironmentCommands.mergeThreadBack")(function* (
   input: MergeThreadBackInput,

@@ -143,6 +143,7 @@ import {
 import { ThreadInspectorHeader, type ThreadInspectorPresentation } from "./thread-inspector-header";
 import { InspectorContentScope, ThreadInspectorPreview } from "./thread-inspector-preview";
 import { useStartSideChat } from "./useStartSideChat";
+import { useStartProviderAgentThread } from "./useStartProviderAgentThread";
 import { useThreadStatusAnnouncements } from "./useThreadStatusAnnouncements";
 import type { ThreadInspectorMode, ThreadInspectorTarget } from "./thread-inspector-navigation";
 import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspaceDetail";
@@ -637,9 +638,11 @@ function ThreadRouteContent(
   const selectedThreadDetail = Option.getOrNull(selectedThreadDetailState.data);
   const { selectedThreadCwd, selectedThreadWorktreePath } = useSelectedThreadWorktree();
   const startSideChat = useStartSideChat();
+  const startProviderAgentThread = useStartProviderAgentThread();
   const missingWorkspace = useMissingWorkspace(selectedThread);
   const composer = useThreadComposerState({
     startSideChat,
+    startProviderAgentThread,
     workspaceMissing: missingWorkspace !== null,
   });
   const gitState = useSelectedThreadGitState();
@@ -1451,6 +1454,7 @@ function ThreadRouteContent(
         onResumeQueue={composer.canResume && missingWorkspace === null ? handleResumeQueue : null}
         onSendMessage={composer.onSendMessage}
         offersSideChat={composer.sideChatUnavailableReason === null}
+        offersProviderAgentThread={composer.providerAgentThreadAvailable}
         onSendCommand={composer.onSendCommand}
         onReconnectEnvironment={handleReconnectEnvironment}
         canSwitchThreadProvider={composer.canSwitchThreadProvider}

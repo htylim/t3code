@@ -11,7 +11,12 @@ import * as Equal from "effect/Equal";
 import { msg } from "gt-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m } from "~/i18n/messages";
-import { isClearComposerCommand, parseSideChatCommand } from "@t3tools/shared/composerTrigger";
+import {
+  isClearComposerCommand,
+  parseProviderAgentCommand,
+  parseSideChatCommand,
+} from "@t3tools/shared/composerTrigger";
+import type { ProviderAgentThreadRequest } from "./useProviderAgentThread";
 import { readWorktreeBaseBranch } from "../../worktreeRepositoryChoiceStore";
 import { armFreshSession, disarmFreshSession, readFreshSessionArm } from "./freshSessionArms";
 import {
@@ -36,6 +41,7 @@ import {
   type ComposerContextRecord,
   DEFAULT_MODEL,
   type EnvironmentId,
+  isProviderAgentName,
   type ModelSelection,
   type PreviewAnnotationPayload,
   type ResponseContextRecord,
@@ -312,6 +318,10 @@ interface ComposerSendInput {
   readonly onSideChat?: ((message: SideChatMessage | undefined) => Promise<boolean>) | undefined;
   /** Refuses `/side` with this reason and keeps the draft. */
   readonly sideChatDisabledReason: string | null;
+  /** Resolves true once the `/agent` thread started; absent where `/agent` is unavailable. */
+  readonly onProviderAgentThread?:
+    | ((request: ProviderAgentThreadRequest) => Promise<boolean>)
+    | undefined;
   readonly handleNewThreadInActiveProject: () => void;
   readonly persistThreadSettingsForNextTurn: (input: {
     threadId: ThreadId;
@@ -403,6 +413,7 @@ export function useComposerSend(input: ComposerSendInput) {
     acknowledgeActiveThreadWoke,
     onSideChat,
     sideChatDisabledReason,
+    onProviderAgentThread,
     handleNewThreadInActiveProject,
     persistThreadSettingsForNextTurn,
     linkCheckoutPullRequest,
@@ -650,6 +661,59 @@ export function useComposerSend(input: ComposerSendInput) {
       );
       return true;
     };
+    const providerAgentCommand =
+      onProviderAgentThread && sendCtx && !directAnnotation && !queuedRunEdit.isEditing
+        ? parseProviderAgentCommand(promptAtSend)
+        : null;
+    if (onProviderAgentThread && sendCtx && providerAgentCommand) {
+      const { agentName, prompt } = providerAgentCommand;
+      if (!isProviderAgentName(agentName)) {
+        toastManager.add(
+          stackedThreadToast({
+            type: "warning",
+            title: m(msg("Agent thread not started")),
+            description: m(msg("Write the agent's name after /agent, such as /agent reviewer.")),
+          }),
+        );
+        return;
+      }
+      // The new thread starts clean, so it takes only the typed prompt.
+      if (
+        sendCtx.images.length > 0 ||
+        sendCtx.files.length > 0 ||
+        sendCtx.terminalContexts.length > 0 ||
+        sendCtx.previewAnnotations.length > 0 ||
+        sendCtx.reviewComments.length > 0 ||
+        sendCtx.threadContexts.length > 0 ||
+        sendCtx.environmentContexts.length > 0
+      ) {
+        toastManager.add(
+          stackedThreadToast({
+            type: "warning",
+            title: m(msg("Agent thread not started")),
+            description: m(msg("Remove the attachments and context, then send it again.")),
+          }),
+        );
+        return;
+      }
+      sendInFlightRef.current = true;
+      setComposerDraftPrompt(composerDraftTarget, "");
+      if (isCurrentRouteThread()) {
+        promptRef.current = "";
+        composerRef.current?.resetCursorState();
+      }
+      const started = await onProviderAgentThread({ agentName, prompt }).finally(() => {
+        sendInFlightRef.current = false;
+      });
+      if (!started) {
+        setComposerDraftPrompt(composerDraftTarget, promptAtSend);
+        if (isCurrentRouteThread()) {
+          promptRef.current = promptAtSend;
+          composerRef.current?.resetCursorState({ prompt: promptAtSend });
+        }
+      }
+      return;
+    }
     if (onSideChat && sendCtx && sideChatCommand && sideChatDisabledReason === null) {
       const replyTo =
         useComposerDraftStore.getState().getComposerDraft(composerDraftTarget)?.replyTo ?? null;

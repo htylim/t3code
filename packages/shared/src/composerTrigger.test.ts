@@ -5,6 +5,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   detectComposerTrigger,
+  parseProviderAgentCommand,
   parseSideChatCommand,
   serializeComposerFileLink,
 } from "./composerTrigger.ts";
@@ -141,5 +142,20 @@ describe("parseSideChatCommand", () => {
       prompt: "why does this fail?\nline two",
     });
     expect(parseSideChatCommand("/btw check @src/a.ts")).toEqual({ prompt: "check @src/a.ts" });
+  });
+});
+
+describe("parseProviderAgentCommand", () => {
+  it("reads the agent name and an optional prompt", () => {
+    expect(parseProviderAgentCommand("/agent")).toEqual({ agentName: "", prompt: "" });
+    expect(parseProviderAgentCommand(" /agent security-watch ")).toEqual({
+      agentName: "security-watch",
+      prompt: "",
+    });
+    expect(parseProviderAgentCommand("/agent plugin:review check\nthe diff")).toEqual({
+      agentName: "plugin:review",
+      prompt: "check\nthe diff",
+    });
+    expect(parseProviderAgentCommand("/agents")).toBeNull();
   });
 });

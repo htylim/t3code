@@ -125,6 +125,7 @@ export function buildComposerSlashCommandItems(
     /** T3's `/clear` replaces the provider's, which would clear a session T3 still treats as live. */
     readonly offersFreshSession?: boolean;
     readonly offersSideChat?: boolean;
+    readonly offersProviderAgentThread?: boolean;
     readonly selectedProviderStatus: Pick<ServerProvider, "driver" | "slashCommands"> | null;
   },
   resolve: MessageResolver = m,
@@ -159,6 +160,15 @@ export function buildComposerSlashCommandItems(
         description,
       });
     }
+  }
+  if (input.offersProviderAgentThread && "agent".includes(query)) {
+    items.push({
+      id: "cmd:agent",
+      type: "slash-command",
+      command: "agent",
+      label: "/agent",
+      description: resolve(msg("Start a new thread that runs as a Claude agent")),
+    });
   }
   if (input.offersFreshSession && "clear".includes(query)) {
     items.push({
@@ -283,6 +293,7 @@ export function useComposerCommandMenu({
   modelProviders,
   onFreshSession,
   offersSideChat = false,
+  offersProviderAgentThread = false,
 }: {
   readonly draftMessage: string;
   readonly ownerKey: string | null;
@@ -311,6 +322,7 @@ export function useComposerCommandMenu({
   /** Arms a fresh session for the next message; absent where `/clear` is unavailable. */
   readonly onFreshSession?: () => void;
   readonly offersSideChat?: boolean;
+  readonly offersProviderAgentThread?: boolean;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -420,6 +432,7 @@ export function useComposerCommandMenu({
           offersUsageLimits,
           offersFreshSession: onFreshSession !== undefined,
           offersSideChat,
+          offersProviderAgentThread,
           selectedProviderStatus: selectedProviderStatus
             ? {
                 ...selectedProviderStatus,

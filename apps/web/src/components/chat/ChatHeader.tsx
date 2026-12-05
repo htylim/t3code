@@ -61,6 +61,8 @@ interface ChatHeaderProps {
   activeThreadTitle: string;
   activeWorktreePath: string | null;
   activeThreadLinkOrigin?: string | null | undefined;
+  /** The provider agent the thread's session runs as, from `/agent <name>`. */
+  activeThreadProviderAgentName?: string | undefined;
   isServerThread: boolean;
   activeProject: EnvironmentProject | null;
   parentThreadLink: {
@@ -97,6 +99,7 @@ export const ChatHeader = memo(function ChatHeader({
   activeThreadTitle,
   activeWorktreePath,
   activeThreadLinkOrigin,
+  activeThreadProviderAgentName,
   isServerThread,
   activeProject,
   parentThreadLink,
@@ -469,6 +472,21 @@ export const ChatHeader = memo(function ChatHeader({
             >
               <T>
                 From <Var>{activeThreadLinkOrigin}</Var>
+              </T>
+            </SharedTooltipTrigger>
+          ) : null}
+          {renamingTitle === null && activeThreadProviderAgentName ? (
+            <SharedTooltipTrigger
+              render={<Badge variant="info" size="sm" />}
+              label={
+                <T>
+                  This thread runs as the <Var>{activeThreadProviderAgentName}</Var> Claude agent,
+                  which sets its own model and instructions.
+                </T>
+              }
+            >
+              <T>
+                Agent: <Var>{activeThreadProviderAgentName}</Var>
               </T>
             </SharedTooltipTrigger>
           ) : null}

@@ -329,6 +329,24 @@ Section template:
   `hasPendingBackgroundWork`. The idle pin limit in `ProviderSessionManager.ts` still bounds a
   silent session.
 
+#### Claude agent threads (`/agent <name>`)
+
+- What: In a Claude thread, `/agent <name> [prompt]` starts a new thread in the same project and
+  checkout folder, with no inherited conversation. Its Claude session runs as that agent, like
+  `claude --agent <name>`. The agent sets the model, effort and instructions, so T3 sends none,
+  and the thread refuses a later model or provider change. The thread payload stores
+  `providerAgentName`; there is no migration. Web, mobile and mobile-nitro offer the command;
+  web shows an agent badge and a locked model picker. The MCP launch tool does not take an agent
+  name yet.
+- Why: Run a project agent with its own hooks (for example a security watcher) from T3.
+- Merge notes: Clients offer the command only when the server advertises
+  `capabilities.fork.providerAgents`, because an older server would silently drop the name.
+  Before Claude starts, `ClaudeProviderAgent.ts` refuses the turn when the agent's folder (the
+  main checkout, for a worktree, passed as `projectConfigRoot`) is not trusted in the provider's
+  `.claude.json`: Claude skips an agent's frontmatter hooks there without an error, and its
+  control requests do not show it. The check accepts only the exact folder. If upstream adds
+  provider agents, keep the trust refusal.
+
 #### OpenCode reloads when a plugin model is missing
 
 - What: Before an OpenCode turn starts, if the directory's model catalog does not list the selected

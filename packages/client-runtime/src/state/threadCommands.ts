@@ -40,6 +40,7 @@ import {
   editQueuedRun,
   interruptThreadTurn,
   forkSideChat,
+  launchProviderAgentThread,
   forkThreadFromRun,
   markThreadUnread,
   mergeThreadBack,
@@ -490,6 +491,15 @@ export function createThreadEnvironmentAtoms<R, E>(
       concurrency: {
         mode: "serial",
         key: ({ environmentId, input }) => JSON.stringify([environmentId, input.sourceThreadId]),
+      },
+    }),
+    launchProviderAgentThread: createEnvironmentCommand(runtime, {
+      label: "environment-data:commands:thread:launch-provider-agent-thread",
+      execute: launchProviderAgentThread,
+      scheduler,
+      concurrency: {
+        mode: "serial",
+        key: ({ environmentId, input }) => JSON.stringify([environmentId, input.targetThreadId]),
       },
     }),
     mergeBack: createEnvironmentCommand(runtime, {

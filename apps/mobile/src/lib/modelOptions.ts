@@ -334,6 +334,19 @@ export function withStoredThreadModelOptions(
   return { ...selection, options: stored.options };
 }
 
+/** An agent thread keeps the model it started with, so it offers only that one. */
+export function modelOptionsForProviderAgentThread(
+  modelOptions: ReadonlyArray<ModelOption>,
+  thread: { readonly modelSelection: ModelSelection; readonly providerAgentName?: string },
+): ReadonlyArray<ModelOption> {
+  if (thread.providerAgentName === undefined) return modelOptions;
+  return modelOptions.filter(
+    (option) =>
+      option.selection.instanceId === thread.modelSelection.instanceId &&
+      option.selection.model === thread.modelSelection.model,
+  );
+}
+
 // A config is replaced, never changed, when the server pushes one. Thread screens, drafts and
 // settings each rebuild options for every model it offers, hundreds with some providers.
 const modelOptionsCache = new WeakMap<T3ServerConfig, Map<string, ReadonlyArray<ModelOption>>>();

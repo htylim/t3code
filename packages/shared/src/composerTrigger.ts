@@ -183,3 +183,14 @@ export function parseSideChatCommand(text: string): { prompt: string } | null {
   const match = /^\/(?:side|btw)(?:\s+([\s\S]*))?$/i.exec(text.trim());
   return match ? { prompt: match[1]?.trim() ?? "" } : null;
 }
+
+/**
+ * `/agent <name> [prompt]` as the whole message. `agentName` is empty when the name is missing;
+ * callers check it against the contract pattern.
+ */
+export function parseProviderAgentCommand(
+  text: string,
+): { agentName: string; prompt: string } | null {
+  const match = /^\/agent(?:\s+(\S+))?(?:\s+([\s\S]*))?$/i.exec(text.trim());
+  return match ? { agentName: match[1] ?? "", prompt: match[2]?.trim() ?? "" } : null;
+}

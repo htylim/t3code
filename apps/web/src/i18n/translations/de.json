@@ -6658,6 +6658,11 @@
   "7b703205a4518826": "In diesem Thread kann der Anbieter nach dem Start nicht gewechselt werden.",
   "7b4c5b2f6a7cacd3": "Der Thread hat sich geändert. Wähle eine Nachricht, um erneut zurückzuspulen.",
   "b4166372ce095fd6": "Zeitüberschreitung beim Warten auf das Zurückspulen des Threads.",
+  "b5c4e835d9eabdba": [
+    "Dieser Thread läuft als Agent ",
+    ["agent"],
+    ", der sein eigenes Modell festlegt."
+  ],
   "2913733011424704": [["reason"], " Starte einen neuen Thread, um dieses Modell zu verwenden."],
   "34fd3a406e968395": ["Review: ", ["label"]],
   "696b026b87e24dcc": "Das Eingabefeld ist nicht bereit",
@@ -9641,6 +9646,21 @@
     },
     " über eine verknüpfte Umgebung gestartet."
   ],
+  "f2d6b6d63e841f35": [
+    "Dieser Thread läuft als Claude-Agent ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", der sein eigenes Modell und seine eigenen Anweisungen festlegt."
+  ],
+  "ad71a69833d07c96": [
+    "Agent: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "01b498bc46bc79d1": ["Vorschau von ", ["name"]],
   "8efcc803cb1c777c": "Bildvorschau",
   "83d23a73a0803165": "Audio nicht verfügbar",
@@ -11613,6 +11633,7 @@
   "7622fc5f36567f48": "Eine Nebenfrage in einem neuen Nebenchat stellen",
   "fc03ea4f0b8998b7": "Wie /side",
   "cdba0f49a3696806": "Eine neue Sitzung starten; frühere Nachrichten bleiben sichtbar",
+  "e823b636385bec74": "Neuen Thread starten, der als Claude-Agent läuft",
   "5b64e8bec77304dd": "Anbieterbefehl ausführen",
   "e9be2b28ba668425": [["scope"], "-Skill"],
   "574819fc38a37ad1": "Anbieter-Skill ausführen",
@@ -11641,6 +11662,8 @@
     ["owner"],
     "."
   ],
+  "14f1145f2ab4b711": "Agent-Thread nicht gestartet",
+  "166d5a282967bfe2": "Schreibe den Namen des Agenten nach /agent, etwa /agent reviewer.",
   "ea46833a09cc8dd7": "Entferne die Anhänge und den Kontext und sende dann erneut.",
   "d55b31cfbd775004": "Nebenchat konnte nicht gestartet werden.",
   "1bd98f59414358a4": "Aktualisiere diesen Server, bevor du mehrere Modelle startest.",
@@ -11786,6 +11809,7 @@
   "ba23dd67ab86b83e": ["Aktion „", ["name"], "“ gelöscht"],
   "a2a2f8a1295648e2": "Unbekannt",
   "5fb57d41f6b19fc6": "Aktion konnte nicht gelöscht werden",
+  "587cc1170808e841": "Der Agent-Thread konnte nicht gestartet werden.",
   "05b14f6bb2f60a86": "Für diesen Pull Request ist kein aktives Projekt verfügbar.",
   "cdb30c93e57d9abc": "Der Entwurf hat sich während der Vorbereitung dieser Nachricht geändert. Prüfe ihn und speichere erneut.",
   "dd96264098d16c6e": "Die bearbeitete Nachricht in der Warteschlange konnte nicht gespeichert werden.",

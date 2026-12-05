@@ -96,6 +96,7 @@ import {
   ProviderInteractionMode,
   resolveIdleCompaction,
   RuntimeMode,
+  supportsForkProviderAgents,
 } from "@t3tools/contracts";
 import {
   canResumeThread,
@@ -362,6 +363,7 @@ import { getTriggerDisplayModelName } from "./chat/providerIconUtils";
 import { resolveScrollToEndClearance } from "./composerFooterLayout";
 import { ChatHeader } from "./chat/ChatHeader";
 import { useSideChat } from "./chat/useSideChat";
+import { useProviderAgentThread } from "./chat/useProviderAgentThread";
 import { sideThreadComposer, sideThreadKindOf } from "@t3tools/client-runtime/side-thread";
 import { useOpenSurfaceInMainView } from "../hooks/useOpenSurfaceInMainView";
 import { useRemoteOpenState } from "~/remoteOpen";
@@ -3255,6 +3257,23 @@ export default function ChatView(props: ChatViewProps) {
                   )
                 ? gt`Available once the thread's worktree is set up.`
                 : null;
+  // `/agent <name>` starts a new Claude thread in this checkout; older servers drop the name.
+  const providerAgentThread = useProviderAgentThread({
+    environmentId,
+    sourceThread:
+      !embedded &&
+      canOperateThread &&
+      isServerThread &&
+      serverThread !== null &&
+      !isSubagentThread &&
+      selectedProvider === "claudeAgent" &&
+      supportsForkProviderAgents(serverConfig?.environment.capabilities)
+        ? serverThread
+        : null,
+    onError: (message) => {
+      if (activeThread) setThreadError(activeThread.id, message);
+    },
+  });
   const selectedTextThreadActionInFlightRef = useRef(false);
   /** Opens an unsent selection draft using the destination thread's regular composer. */
   const askAboutSelection: SelectedTextThreadActionHandler = async (
@@ -3343,6 +3362,7 @@ export default function ChatView(props: ChatViewProps) {
   const openSideChatStable = useStableCallback(() => void sideChat.open());
   const openSurfaceInMainView = useOpenSurfaceInMainView(activeThreadRef);
   const sendSideChatStable = useStableCallback(sideChat.open);
+  const startProviderAgentThreadStable = useStableCallback(providerAgentThread.start);
   const { onConfirmRevertStable, onForkFromRunStable, onRevertTimelineTurnStable } =
     useTimelineRewind({
       environmentId,
@@ -3489,6 +3509,9 @@ export default function ChatView(props: ChatViewProps) {
     anchorNewTurn,
     acknowledgeActiveThreadWoke,
     onSideChat: sideChat.available ? sendSideChatStable : undefined,
+    onProviderAgentThread: providerAgentThread.available
+      ? startProviderAgentThreadStable
+      : undefined,
     sideChatDisabledReason,
     handleNewThreadInActiveProject,
     persistThreadSettingsForNextTurn,
@@ -3958,6 +3981,7 @@ export default function ChatView(props: ChatViewProps) {
                 multipleModelSelections !== null ? null : activeThread.worktreePath
               }
               activeThreadLinkOrigin={activeThreadShell?.linkOrigin?.label ?? null}
+              activeThreadProviderAgentName={activeThreadShell?.providerAgentName}
               activeProject={activeProject ?? null}
               parentThreadLink={headerParentThreadLink}
               onOpenThread={onOpenRelatedThreadStable}
@@ -4296,6 +4320,7 @@ export default function ChatView(props: ChatViewProps) {
                                 onToggleKeepFullHistory={toggleKeepFullHistoryStable}
                                 sideChatAvailable={sideChat.available}
                                 sideChatDisabledReason={sideChatDisabledReason}
+                                providerAgentThreadAvailable={providerAgentThread.available}
                                 onFreshSession={
                                   freshSessionCommandAvailable ? armFreshSessionStable : undefined
                                 }

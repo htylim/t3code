@@ -6455,6 +6455,7 @@
   "7b703205a4518826": "This thread does not support switching providers after it has started.",
   "7b4c5b2f6a7cacd3": "The thread has changed. Select a message to rewind again.",
   "b4166372ce095fd6": "Timed out waiting for the thread to rewind.",
+  "b5c4e835d9eabdba": ["This thread runs as the ", ["agent"], " agent, which sets its own model."],
   "2913733011424704": [["reason"], " Start a new thread to use this model."],
   "34fd3a406e968395": ["Review: ", ["label"]],
   "696b026b87e24dcc": "The composer is not ready",
@@ -9408,6 +9409,21 @@
     },
     " through a linked environment."
   ],
+  "f2d6b6d63e841f35": [
+    "This thread runs as the ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " Claude agent, which sets its own model and instructions."
+  ],
+  "ad71a69833d07c96": [
+    "Agent: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "01b498bc46bc79d1": ["Preview ", ["name"]],
   "8efcc803cb1c777c": "Preview image",
   "83d23a73a0803165": "Audio unavailable",
@@ -11313,6 +11329,7 @@
   "7622fc5f36567f48": "Ask a side question in a new side chat",
   "fc03ea4f0b8998b7": "Same as /side",
   "cdba0f49a3696806": "Start a fresh session; earlier messages stay visible",
+  "e823b636385bec74": "Start a new thread that runs as a Claude agent",
   "5b64e8bec77304dd": "Run provider command",
   "e9be2b28ba668425": [["scope"], " skill"],
   "574819fc38a37ad1": "Run provider skill",
@@ -11341,6 +11358,8 @@
     ["owner"],
     " to send."
   ],
+  "14f1145f2ab4b711": "Agent thread not started",
+  "166d5a282967bfe2": "Write the agent's name after /agent, such as /agent reviewer.",
   "ea46833a09cc8dd7": "Remove the attachments and context, then send it again.",
   "d55b31cfbd775004": "Could not start a side chat.",
   "1bd98f59414358a4": "Update this server before starting multiple models.",
@@ -11475,6 +11494,7 @@
   "ba23dd67ab86b83e": ["Deleted action \"", ["name"], "\""],
   "a2a2f8a1295648e2": "Unknown",
   "5fb57d41f6b19fc6": "Could not delete action",
+  "587cc1170808e841": "Could not start the agent thread.",
   "05b14f6bb2f60a86": "No active project is available for this pull request.",
   "cdb30c93e57d9abc": "Draft changed while preparing this message. Review it and save again.",
   "dd96264098d16c6e": "Could not save the edited queued message.",

@@ -78,6 +78,7 @@ export function useComposerMenuItems({
   sideChatAvailable,
   sideChatDisabledReason,
   freshSessionAvailable,
+  providerAgentThreadAvailable,
   compactSlashCommandAvailable,
   selectedProvider,
   selectedProviderSkills,
@@ -99,6 +100,7 @@ export function useComposerMenuItems({
   readonly sideChatAvailable: boolean;
   readonly sideChatDisabledReason: string | null;
   readonly freshSessionAvailable: boolean;
+  readonly providerAgentThreadAvailable: boolean;
   readonly compactSlashCommandAvailable: boolean;
   readonly selectedProvider: ProviderDriverKind;
   readonly selectedProviderSkills: ServerProvider["skills"];
@@ -314,6 +316,17 @@ export function useComposerMenuItems({
                 command: "clear",
                 label: "/clear",
                 description: gt`Start a fresh session; earlier messages stay visible`,
+              },
+            ] as const)
+          : []),
+        ...(providerAgentThreadAvailable
+          ? ([
+              {
+                id: "slash:agent",
+                type: "slash-command",
+                command: "agent",
+                label: "/agent",
+                description: gt`Start a new thread that runs as a Claude agent`,
               },
             ] as const)
           : []),

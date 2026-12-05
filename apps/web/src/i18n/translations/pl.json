@@ -7317,6 +7317,7 @@
   "7b703205a4518826": "Ten wątek nie obsługuje zmiany dostawców po uruchomieniu.",
   "7b4c5b2f6a7cacd3": "Wątek się zmienił. Wybierz wiadomość, aby cofnąć ponownie.",
   "b4166372ce095fd6": "Upłynął limit czasu oczekiwania na cofnięcie wątku.",
+  "b5c4e835d9eabdba": ["Ten wątek działa jako agent ", ["agent"], ", który sam ustala swój model."],
   "2913733011424704": [["reason"], " Rozpocznij nowy wątek, aby użyć tego modelu."],
   "34fd3a406e968395": ["Przegląd: ", ["label"]],
   "696b026b87e24dcc": "Kompozytor nie jest gotowy",
@@ -10512,6 +10513,21 @@
     },
     " przez powiązane środowisko."
   ],
+  "f2d6b6d63e841f35": [
+    "Ten wątek działa jako agent Claude ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", który sam ustala swój model i instrukcje."
+  ],
+  "ad71a69833d07c96": [
+    "Agent: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "01b498bc46bc79d1": ["Podgląd ", ["name"]],
   "8efcc803cb1c777c": "Podgląd obrazu",
   "83d23a73a0803165": "Dźwięk niedostępny",
@@ -12513,6 +12529,7 @@
   "7622fc5f36567f48": "Zadaj pytanie poboczne w nowym czacie bocznym",
   "fc03ea4f0b8998b7": "To samo co /side",
   "cdba0f49a3696806": "Rozpocznij nową sesję; wcześniejsze wiadomości pozostają widoczne",
+  "e823b636385bec74": "Uruchom nowy wątek działający jako agent Claude",
   "5b64e8bec77304dd": "Uruchom polecenie dostawcy",
   "e9be2b28ba668425": ["umiejętność ", ["scope"]],
   "574819fc38a37ad1": "Uruchom umiejętność dostawcy",
@@ -12541,6 +12558,8 @@
     ["owner"],
     ", aby wysłać."
   ],
+  "14f1145f2ab4b711": "Nie uruchomiono wątku agenta",
+  "166d5a282967bfe2": "Wpisz nazwę agenta po /agent, na przykład /agent reviewer.",
   "ea46833a09cc8dd7": "Usuń załączniki i kontekst, a potem wyślij ponownie.",
   "d55b31cfbd775004": "Nie udało się rozpocząć czatu bocznego.",
   "1bd98f59414358a4": "Zaktualizuj ten serwer przed uruchomieniem wielu modeli.",
@@ -12708,6 +12727,7 @@
   "ba23dd67ab86b83e": ["Usunięta akcja \\\"", ["name"], "\\\""],
   "a2a2f8a1295648e2": "Nieznane",
   "5fb57d41f6b19fc6": "Nie udało się usunąć akcji",
+  "587cc1170808e841": "Nie udało się uruchomić wątku agenta.",
   "05b14f6bb2f60a86": "Brak aktywnego projektu dla tego pull requestu.",
   "cdb30c93e57d9abc": "Wersja robocza zmieniła się podczas przygotowywania tej wiadomości. Przejrzyj ją i zapisz ponownie.",
   "dd96264098d16c6e": "Nie udało się zapisać zredagowanej wiadomości w kolejce.",

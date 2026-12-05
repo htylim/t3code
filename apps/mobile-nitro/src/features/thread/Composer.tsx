@@ -21,6 +21,7 @@ import {
   AuthOrchestrationOperateScope,
   type ChatAttachment,
   type OrchestrationMessageContext,
+  isProviderAgentName,
   PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
@@ -43,6 +44,7 @@ import {
   type ComposerTrigger,
   detectComposerTrigger,
   isClearComposerCommand,
+  parseProviderAgentCommand,
   parseSideChatCommand,
   replaceTextRange,
 } from "@t3tools/shared/composerTrigger";
@@ -130,6 +132,7 @@ import {
 } from "./ComposerCommandMenu.tsx";
 import {
   sendCodexFeedback,
+  startProviderAgentThread,
   startSideChat,
   useComposerLocalCommands,
 } from "./composerLocalCommands.ts";
@@ -662,6 +665,11 @@ export function Composer(props: {
     usageLimits: local.offersUsageLimits,
     codexFeedback: local.codexFeedback && !redirectsApproval,
     freshSession: local.offersFreshSession && !redirectsApproval,
+    providerAgent:
+      local.providerAgentSourceThread !== null &&
+      props.run !== undefined &&
+      props.onSend === undefined &&
+      !redirectsApproval,
   });
   const presentation = resolveComposerSendPresentation(
     {
@@ -715,6 +723,29 @@ export function Composer(props: {
     if (local.offersUsageLimits && sending.length === 0 && isUsageLimitsCommand(text)) {
       clearDraft();
       setUsageOpenedAt(Date.now());
+      return;
+    }
+    const providerAgent =
+      threadCommand && local.providerAgentSourceThread !== null
+        ? parseProviderAgentCommand(text)
+        : null;
+    const providerAgentName =
+      providerAgent !== null && isProviderAgentName(providerAgent.agentName)
+        ? providerAgent.agentName
+        : null;
+    if (providerAgent !== null && providerAgentName === null) {
+      void showAlert(
+        m(msg("Agent thread not started")),
+        m(msg("Write the agent's name after /agent, such as /agent reviewer.")),
+      );
+      return;
+    }
+    // The new thread starts clean, so it takes only the typed prompt.
+    if (providerAgent !== null && (sending.length > 0 || records.length > 0)) {
+      void showAlert(
+        m(msg("Agent thread not started")),
+        m(msg("Remove the attachments and context, then send it again.")),
+      );
       return;
     }
     const sideChat = threadCommand ? parseSideChatCommand(text) : null;
@@ -792,6 +823,21 @@ export function Composer(props: {
     editor.current?.blur();
     const context: OrchestrationMessageContext | undefined =
       records.length > 0 ? { version: 1, records } : undefined;
+    if (providerAgent !== null && providerAgentName !== null && local.providerAgentSourceThread) {
+      const started = await startProviderAgentThread({
+        environmentId: props.threadRef.environmentId,
+        sourceThread: local.providerAgentSourceThread,
+        agentName: providerAgentName,
+        prompt: providerAgent.prompt,
+      });
+      if (started._tag === "Failed") {
+        settle(started.message ?? m(msg("Could not start the agent thread.")));
+        return;
+      }
+      settle(null);
+      navigation.push("Thread", { ...started.ref, title: providerAgentName, subtitle: "" });
+      return;
+    }
     if (sideChat) {
       const started = await startSideChat({
         source: props.threadRef,

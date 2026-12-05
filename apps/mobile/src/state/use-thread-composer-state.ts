@@ -39,6 +39,8 @@ import {
   type RuntimeMode,
   type ScopedThreadRef,
   type ThreadId,
+  isProviderAgentName,
+  supportsForkProviderAgents,
 } from "@t3tools/contracts";
 
 import {
@@ -108,7 +110,12 @@ import {
   useComposerDraft,
   useComposerDraftSettings,
 } from "./use-composer-drafts";
-import { isClearComposerCommand, parseSideChatCommand } from "@t3tools/shared/composerTrigger";
+import {
+  isClearComposerCommand,
+  parseProviderAgentCommand,
+  parseSideChatCommand,
+} from "@t3tools/shared/composerTrigger";
+import type { useStartProviderAgentThread } from "../features/threads/useStartProviderAgentThread";
 import { orchestrationV2WorktreePending } from "@t3tools/shared/orchestrationV2ThreadError";
 import {
   compactionBlocksSteering,
@@ -238,6 +245,8 @@ export function useThreadComposerState(input: {
     message: SideChatMessage,
     settings: { readonly runtimeMode: RuntimeMode; readonly modelSelection: ModelSelection },
   ) => Promise<boolean>;
+  /** Starts a `/agent <name>` thread from this one; resolves false when it did not start. */
+  readonly startProviderAgentThread?: ReturnType<typeof useStartProviderAgentThread>;
 }) {
   const {
     selectedThread: selectedThreadShell,
@@ -705,6 +714,46 @@ export function useThreadComposerState(input: {
       return null;
     }
 
+    // A redirect's text answers its approval, so `/agent` there is that text, not the command.
+    const providerAgentCommand =
+      beforeDispatch === undefined && providerAgentThreadAvailable
+        ? parseProviderAgentCommand(text)
+        : null;
+    if (providerAgentCommand && input.startProviderAgentThread) {
+      const { agentName, prompt } = providerAgentCommand;
+      if (!isProviderAgentName(agentName)) {
+        Dialog.alert(
+          m(msg("Agent thread not started")),
+          m(msg("Write the agent's name after /agent, such as /agent reviewer.")),
+        );
+      } else if (attachments.length > 0 || (draft.context?.records.length ?? 0) > 0) {
+        // The new thread starts clean, so it takes only the typed prompt.
+        Dialog.alert(
+          m(msg("Agent thread not started")),
+          m(msg("Remove the attachments and context, then send it again.")),
+        );
+      } else {
+        startingSideChatRef.current = true;
+        clearComposerDraftContent(threadKey);
+        const started = await input
+          .startProviderAgentThread({
+            environmentId: thread.environmentId,
+            sourceThread: thread,
+            agentName,
+            prompt,
+          })
+          .catch(() => false);
+        if (!started) {
+          await mergeComposerDraftContent(threadKey, {
+            text: draft.text,
+            context: draft.context,
+            attachments: [],
+          }).catch(() => undefined);
+        }
+        startingSideChatRef.current = false;
+      }
+      return null;
+    }
     // A redirect's text answers its approval, so `/side` there is that text, not the command.
     const sideChatCommand = beforeDispatch === undefined ? parseSideChatCommand(text) : null;
     if (sideChatCommand) {
@@ -951,6 +1000,19 @@ export function useThreadComposerState(input: {
     return messageId;
   };
 
+  // `/agent <name>` starts a Claude agent thread; older servers would drop the agent name.
+  const providerAgentThreadAvailable = (() => {
+    const serverConfig = selectedEnvironmentRuntime?.serverConfig;
+    if (!input.startProviderAgentThread || !selectedThreadShell || !serverConfig) return false;
+    if (selectedThreadCreation !== null) return false;
+    if (selectedThreadShell.lineage.relationshipToParent === "subagent") return false;
+    if (!supportsForkProviderAgents(serverConfig.environment.capabilities)) return false;
+    const provider = serverConfig.providers.find(
+      (candidate) => candidate.instanceId === selectedThreadShell.providerInstanceId,
+    );
+    return provider?.driver === "claudeAgent";
+  })();
+
   // Side chats do not nest or start from subagents, and need a server that forks them.
   const sideChatUnavailableReason = (() => {
     const serverConfig = selectedEnvironmentRuntime?.serverConfig;
@@ -1113,5 +1175,6 @@ export function useThreadComposerState(input: {
     onSendMessage,
     onSendCommand,
     sideChatUnavailableReason,
+    providerAgentThreadAvailable,
   };
 }

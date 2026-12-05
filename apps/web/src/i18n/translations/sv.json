@@ -6528,6 +6528,11 @@
   "7b703205a4518826": "Den här tråden stöder inte byte av leverantör efter att den har startat.",
   "7b4c5b2f6a7cacd3": "Tråden har ändrats. Välj ett meddelande för att spola tillbaka igen.",
   "b4166372ce095fd6": "Tidsgränsen nåddes i väntan på att tråden skulle spolas tillbaka.",
+  "b5c4e835d9eabdba": [
+    "Den här tråden körs som agenten ",
+    ["agent"],
+    ", som väljer sin egen modell."
+  ],
   "2913733011424704": [["reason"], " Starta en ny tråd för att använda den här modellen."],
   "34fd3a406e968395": ["Granskning: ", ["label"]],
   "696b026b87e24dcc": "Inmatningsfältet är inte redo",
@@ -9507,6 +9512,21 @@
     },
     " via en länkad miljö."
   ],
+  "f2d6b6d63e841f35": [
+    "Den här tråden körs som Claude-agenten ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", som väljer sin egen modell och sina instruktioner."
+  ],
+  "ad71a69833d07c96": [
+    "Agent: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "01b498bc46bc79d1": ["Förhandsvisa ", ["name"]],
   "8efcc803cb1c777c": "Förhandsvisa bild",
   "83d23a73a0803165": "Ljudet är inte tillgängligt",
@@ -11444,6 +11464,7 @@
   "7622fc5f36567f48": "Ställ en sidofråga i en ny sidochatt",
   "fc03ea4f0b8998b7": "Samma som /side",
   "cdba0f49a3696806": "Starta en ny session; tidigare meddelanden förblir synliga",
+  "e823b636385bec74": "Starta en ny tråd som körs som en Claude-agent",
   "5b64e8bec77304dd": "Kör leverantörskommando",
   "e9be2b28ba668425": [["scope"], "-färdighet"],
   "574819fc38a37ad1": "Kör leverantörsfärdighet",
@@ -11472,6 +11493,8 @@
     ["owner"],
     " för att skicka."
   ],
+  "14f1145f2ab4b711": "Agenttråden startades inte",
+  "166d5a282967bfe2": "Skriv agentens namn efter /agent, till exempel /agent reviewer.",
   "ea46833a09cc8dd7": "Ta bort bilagorna och kontexten och skicka sedan igen.",
   "d55b31cfbd775004": "Kunde inte starta en sidochatt.",
   "1bd98f59414358a4": "Uppdatera den här servern innan du startar flera modeller.",
@@ -11613,6 +11636,7 @@
   "ba23dd67ab86b83e": ["Tog bort åtgärden ”", ["name"], "”"],
   "a2a2f8a1295648e2": "Okänd",
   "5fb57d41f6b19fc6": "Kunde inte ta bort åtgärden",
+  "587cc1170808e841": "Det gick inte att starta agenttråden.",
   "05b14f6bb2f60a86": "Inget aktivt projekt är tillgängligt för den här pull requesten.",
   "cdb30c93e57d9abc": "Utkastet ändrades medan meddelandet förbereddes. Granska det och spara igen.",
   "dd96264098d16c6e": "Kunde inte spara det redigerade köade meddelandet.",

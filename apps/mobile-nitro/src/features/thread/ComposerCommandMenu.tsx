@@ -109,7 +109,7 @@ type CommandItem =
       readonly id: string;
       /** T3's own commands, which the composer runs rather than sends. */
       readonly type: "command";
-      readonly command: "side" | "btw" | "clear" | "usage";
+      readonly command: "side" | "btw" | "clear" | "usage" | "agent";
       readonly label: string;
       readonly description: string;
     }
@@ -269,7 +269,7 @@ function slashItems(input: {
     : [];
   const skills = input.provider ? resolveProviderSkillsForCwd(input.provider, input.cwd) : [];
   const visibleSkills = getProviderSkillsForSlashMenu(skills, true);
-  const local = (command: "side" | "btw" | "clear" | "usage", description: string) => {
+  const local = (command: "side" | "btw" | "clear" | "usage" | "agent", description: string) => {
     if (command.includes(query)) {
       items.push({
         id: `cmd:${command}`,
@@ -287,6 +287,9 @@ function slashItems(input: {
   }
   if (input.trigger.rangeStart === 0 && input.local.offersFreshSession) {
     local("clear", resolve(msg("Start a fresh session")));
+  }
+  if (input.trigger.rangeStart === 0 && input.local.providerAgentSourceThread !== null) {
+    local("agent", resolve(msg("Start a new thread that runs as a Claude agent")));
   }
   if (input.trigger.rangeStart === 0 && input.provider) {
     const commands = getProviderSlashCommandsForSlashMenu(
@@ -427,7 +430,9 @@ function modelItems(
 function replacementFor(item: CommandItem): string {
   switch (item.type) {
     case "command":
-      return item.command === "side" || item.command === "btw" ? `/${item.command} ` : "";
+      return item.command === "side" || item.command === "btw" || item.command === "agent"
+        ? `/${item.command} `
+        : "";
     case "thread":
     case "environment":
     case "pull-request":

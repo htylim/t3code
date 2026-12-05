@@ -66,6 +66,7 @@ import { cn } from "../../lib/cn";
 import { useReduceMotionEnabled } from "../../lib/appState";
 import {
   buildModelOptions,
+  modelOptionsForProviderAgentThread,
   groupByProvider,
   serverConfigForCwd,
   type ModelOption,
@@ -1606,11 +1607,14 @@ export function ExistingThreadSettingsRouteScreen({
   })
     ? undefined
     : modelSelection.instanceId;
-  const modelOptions = buildModelOptions(
-    serverConfig,
-    modelSelection,
-    lockedProviderInstanceId,
-    selectedThread.projectId,
+  const modelOptions = modelOptionsForProviderAgentThread(
+    buildModelOptions(
+      serverConfig,
+      modelSelection,
+      lockedProviderInstanceId,
+      selectedThread.projectId,
+    ),
+    selectedThread,
   );
   const currentModelOption =
     modelOptions.find(

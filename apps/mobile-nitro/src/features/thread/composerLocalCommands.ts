@@ -3,6 +3,7 @@ import {
   isAtomCommandInterrupted,
   isAtomCommandOutcomeUnknown,
   runAtomCommand,
+  squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { deriveThreadTitleSeed } from "@t3tools/client-runtime/operations";
 import {
@@ -19,10 +20,13 @@ import {
   MessageId,
   type ModelSelection,
   type OrchestrationMessageContext,
+  type ProviderAgentName,
   type RuntimeMode,
   type ScopedThreadRef,
+  supportsForkProviderAgents,
   ThreadId,
 } from "@t3tools/contracts";
+import type { ProviderAgentSourceThread } from "@t3tools/client-runtime/operations";
 import { orchestrationV2WorktreePending } from "@t3tools/shared/orchestrationV2ThreadError";
 import { hasProviderUsageLimits } from "@t3tools/shared/usageLimits";
 import { Atom } from "effect/reactivity";
@@ -79,8 +83,17 @@ export function useComposerLocalCommands(threadRef: ScopedThreadRef, hasThread: 
             : worktreePending
               ? m(msg("Available once the thread's worktree is set up."))
               : null;
+  // `/agent <name>` starts a Claude agent thread; older servers would drop the agent name.
+  const providerAgentSourceThread =
+    shell !== null &&
+    shell.lineage.relationshipToParent !== "subagent" &&
+    provider?.driver === "claudeAgent" &&
+    supportsForkProviderAgents(config?.environment.capabilities)
+      ? shell
+      : null;
   return {
     provider,
+    providerAgentSourceThread,
     modelSelection: picks.selection,
     runtimeMode: picks.runtimeMode,
     sideChatUnavailableReason,
@@ -258,6 +271,50 @@ export async function startSideChat(
     discard();
     return { _tag: "Failed", message: mNow(msg("Could not send the side chat message.")) };
   }
+  return { _tag: "Started", ref: targetRef };
+}
+
+/**
+ * apps/mobile's useStartProviderAgentThread: starts a `/agent <name>` thread in the source
+ * thread's project and checkout. Resolves the new thread, or why it did not start.
+ */
+export async function startProviderAgentThread(input: {
+  readonly environmentId: ScopedThreadRef["environmentId"];
+  readonly sourceThread: ProviderAgentSourceThread;
+  readonly agentName: ProviderAgentName;
+  readonly prompt: string;
+}): Promise<
+  | { readonly _tag: "Started"; readonly ref: ScopedThreadRef }
+  | { readonly _tag: "Failed"; readonly message: string | null }
+> {
+  const targetThreadId = ThreadId.make(randomUUID());
+  const launch = await runAtomCommand(
+    appAtomRegistry,
+    threadEnvironment.launchProviderAgentThread,
+    {
+      environmentId: input.environmentId,
+      input: {
+        targetThreadId,
+        sourceThread: input.sourceThread,
+        providerAgentName: input.agentName,
+        creationSource: "mobile",
+        ...(input.prompt.length === 0 ? {} : { initialMessageText: input.prompt }),
+      },
+    },
+    { reportFailure: false },
+  );
+  if (launch._tag === "Failure") {
+    if (isAtomCommandInterrupted(launch)) return { _tag: "Failed", message: null };
+    const error = squashAtomCommandFailure(launch);
+    return {
+      _tag: "Failed",
+      message:
+        error instanceof Error ? error.message : mNow(msg("Could not start the agent thread.")),
+    };
+  }
+  const targetRef = { environmentId: input.environmentId, threadId: targetThreadId };
+  // The thread screen needs the new thread's shell, which arrives on the live feed.
+  await waitForThreadShell(targetRef);
   return { _tag: "Started", ref: targetRef };
 }
 

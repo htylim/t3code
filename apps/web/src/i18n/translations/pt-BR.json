@@ -6591,6 +6591,11 @@
   "7b703205a4518826": "Esta thread não permite trocar de provedor depois de iniciada.",
   "7b4c5b2f6a7cacd3": "A thread mudou. Selecione uma mensagem para voltar novamente.",
   "b4166372ce095fd6": "Tempo esgotado ao aguardar a thread voltar.",
+  "b5c4e835d9eabdba": [
+    "Esta thread roda como o agente ",
+    ["agent"],
+    ", que define o próprio modelo."
+  ],
   "2913733011424704": [["reason"], " Inicie uma nova thread para usar este modelo."],
   "34fd3a406e968395": ["Revisão: ", ["label"]],
   "696b026b87e24dcc": "O editor de mensagens não está pronto",
@@ -9591,6 +9596,21 @@
     },
     " por meio de um ambiente vinculado."
   ],
+  "f2d6b6d63e841f35": [
+    "Esta thread roda como o agente do Claude ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", que define o próprio modelo e as instruções."
+  ],
+  "ad71a69833d07c96": [
+    "Agente: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "01b498bc46bc79d1": ["Pré-visualizar ", ["name"]],
   "8efcc803cb1c777c": "Pré-visualizar imagem",
   "83d23a73a0803165": "Áudio indisponível",
@@ -11520,6 +11540,7 @@
   "7622fc5f36567f48": "Fazer uma pergunta paralela em um novo chat paralelo",
   "fc03ea4f0b8998b7": "Igual a /side",
   "cdba0f49a3696806": "Iniciar uma nova sessão; as mensagens anteriores continuam visíveis",
+  "e823b636385bec74": "Iniciar uma nova thread que roda como um agente do Claude",
   "5b64e8bec77304dd": "Executar comando do provedor",
   "e9be2b28ba668425": ["Skill ", ["scope"]],
   "574819fc38a37ad1": "Executar skill do provedor",
@@ -11548,6 +11569,8 @@
     ["owner"],
     " para enviar."
   ],
+  "14f1145f2ab4b711": "Thread do agente não iniciada",
+  "166d5a282967bfe2": "Escreva o nome do agente depois de /agent, por exemplo /agent reviewer.",
   "ea46833a09cc8dd7": "Remova os anexos e o contexto e envie novamente.",
   "d55b31cfbd775004": "Não foi possível iniciar um chat paralelo.",
   "1bd98f59414358a4": "Atualize este servidor antes de iniciar vários modelos.",
@@ -11693,6 +11716,7 @@
   "ba23dd67ab86b83e": ["Ação \"", ["name"], "\" excluída"],
   "a2a2f8a1295648e2": "Desconhecida",
   "5fb57d41f6b19fc6": "Não foi possível excluir a ação",
+  "587cc1170808e841": "Não foi possível iniciar a thread do agente.",
   "05b14f6bb2f60a86": "Nenhum projeto ativo disponível para este pull request.",
   "cdb30c93e57d9abc": "O rascunho mudou enquanto esta mensagem era preparada. Revise e salve novamente.",
   "dd96264098d16c6e": "Não foi possível salvar a mensagem editada na fila.",

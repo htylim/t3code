@@ -6632,6 +6632,11 @@
   "7b703205a4518826": "Ce fil ne permet pas de changer de fournisseur une fois commencé.",
   "7b4c5b2f6a7cacd3": "Le fil a changé. Sélectionnez un message pour revenir en arrière à nouveau.",
   "b4166372ce095fd6": "Délai dépassé en attendant le retour en arrière du fil.",
+  "b5c4e835d9eabdba": [
+    "Ce fil s'exécute comme l'agent ",
+    ["agent"],
+    ", qui choisit son propre modèle."
+  ],
   "2913733011424704": [["reason"], " Démarrez un nouveau fil pour utiliser ce modèle."],
   "34fd3a406e968395": ["Revue : ", ["label"]],
   "696b026b87e24dcc": "La zone de saisie n’est pas prête",
@@ -9613,6 +9618,21 @@
     },
     " via un environnement associé."
   ],
+  "f2d6b6d63e841f35": [
+    "Ce fil s'exécute comme l'agent Claude ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", qui choisit son propre modèle et ses instructions."
+  ],
+  "ad71a69833d07c96": [
+    "Agent : ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "01b498bc46bc79d1": ["Aperçu de ", ["name"]],
   "8efcc803cb1c777c": "Aperçu de l’image",
   "83d23a73a0803165": "Audio indisponible",
@@ -11560,6 +11580,7 @@
   "7622fc5f36567f48": "Poser une question annexe dans une nouvelle discussion annexe",
   "fc03ea4f0b8998b7": "Identique à /side",
   "cdba0f49a3696806": "Démarrer une nouvelle session ; les messages précédents restent visibles",
+  "e823b636385bec74": "Démarrer un nouveau fil qui s'exécute comme un agent Claude",
   "5b64e8bec77304dd": "Exécuter une commande du fournisseur",
   "e9be2b28ba668425": ["Skill ", ["scope"]],
   "574819fc38a37ad1": "Exécuter un skill du fournisseur",
@@ -11588,6 +11609,8 @@
     ["owner"],
     " pour envoyer."
   ],
+  "14f1145f2ab4b711": "Fil de l'agent non démarré",
+  "166d5a282967bfe2": "Écrivez le nom de l'agent après /agent, par exemple /agent reviewer.",
   "ea46833a09cc8dd7": "Retirez les pièces jointes et le contexte, puis renvoyez.",
   "d55b31cfbd775004": "Impossible de démarrer une discussion annexe.",
   "1bd98f59414358a4": "Mettez à jour ce serveur avant de lancer plusieurs modèles.",
@@ -11729,6 +11752,7 @@
   "ba23dd67ab86b83e": ["Action « ", ["name"], " » supprimée"],
   "a2a2f8a1295648e2": "Inconnue",
   "5fb57d41f6b19fc6": "Impossible de supprimer l’action",
+  "587cc1170808e841": "Impossible de démarrer le fil de l'agent.",
   "05b14f6bb2f60a86": "Aucun projet actif n’est disponible pour cette pull request.",
   "cdb30c93e57d9abc": "Le brouillon a changé pendant la préparation de ce message. Relisez-le et enregistrez-le à nouveau.",
   "dd96264098d16c6e": "Impossible d’enregistrer le message en file d’attente modifié.",

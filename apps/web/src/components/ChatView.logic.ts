@@ -1380,14 +1380,25 @@ export function makeThreadErrorSetter(input: {
 
 /** Why the model picker should disable a model, or null when it can be chosen. */
 export function makeModelDisabledReason(
-  context: Omit<
-    Parameters<typeof getStartedThreadModelChangeBlockReason>[0],
-    "nextModelSelection"
-  > | null,
+  context:
+    | (Omit<Parameters<typeof getStartedThreadModelChangeBlockReason>[0], "nextModelSelection"> & {
+        /** An agent thread keeps the model it started with; the server refuses a change. */
+        readonly providerAgentName?: string | undefined;
+      })
+    | null,
   resolve: MessageResolver = m,
 ) {
   return (instanceId: ProviderInstanceId, model: string): string | null => {
     if (!context) return null;
+    const { currentModelSelection, providerAgentName } = context;
+    if (
+      providerAgentName !== undefined &&
+      (currentModelSelection.instanceId !== instanceId || currentModelSelection.model !== model)
+    ) {
+      return resolve(
+        msg`This thread runs as the ${{ agent: providerAgentName }} agent, which sets its own model.`,
+      );
+    }
     const reason = getStartedThreadModelChangeBlockReason(
       { ...context, nextModelSelection: { instanceId, model } },
       resolve,

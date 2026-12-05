@@ -204,6 +204,8 @@ export interface EnvironmentThreadShell {
   readonly handoff: NonNullable<OrchestrationV2ThreadShell["handoff"]> | null;
   /** The workflow run this thread is an agent step of, if it is one. */
   readonly workflowRun: OrchestrationV2ThreadShell["workflowRun"] | null;
+  /** The provider agent the session runs as, which also fixes the thread's model. */
+  readonly providerAgentName?: OrchestrationV2ThreadShell["providerAgentName"];
   readonly activeProviderThreadId: OrchestrationV2ThreadShell["activeProviderThreadId"];
   readonly latestRun: ThreadRunSummary | null;
   readonly runtime: ThreadRuntimeSummary | null;
@@ -368,6 +370,9 @@ export function presentThreadShell(
     delegatedFrom: thread.delegatedFrom ?? null,
     handoff: thread.handoff ?? null,
     workflowRun: thread.workflowRun ?? null,
+    ...(thread.providerAgentName === undefined
+      ? {}
+      : { providerAgentName: thread.providerAgentName }),
     activeProviderThreadId: thread.activeProviderThreadId,
     latestRun,
     runtime,

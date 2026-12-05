@@ -6584,6 +6584,11 @@
   "7b703205a4518826": "Este hilo no permite cambiar de proveedor una vez iniciado.",
   "7b4c5b2f6a7cacd3": "El hilo ha cambiado. Selecciona un mensaje para volver atrás de nuevo.",
   "b4166372ce095fd6": "Se agotó el tiempo de espera para volver atrás en el hilo.",
+  "b5c4e835d9eabdba": [
+    "Este hilo se ejecuta como el agente ",
+    ["agent"],
+    ", que define su propio modelo."
+  ],
   "2913733011424704": [["reason"], " Inicia un hilo nuevo para usar este modelo."],
   "34fd3a406e968395": ["Revisión: ", ["label"]],
   "696b026b87e24dcc": "El cuadro de mensaje no está listo",
@@ -9551,6 +9556,21 @@
     },
     " a través de un entorno vinculado."
   ],
+  "f2d6b6d63e841f35": [
+    "Este hilo se ejecuta como el agente de Claude ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", que define su propio modelo e instrucciones."
+  ],
+  "ad71a69833d07c96": [
+    "Agente: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "01b498bc46bc79d1": ["Vista previa de ", ["name"]],
   "8efcc803cb1c777c": "Vista previa de la imagen",
   "83d23a73a0803165": "Audio no disponible",
@@ -11484,6 +11504,7 @@
   "7622fc5f36567f48": "Hacer una pregunta aparte en un chat lateral nuevo",
   "fc03ea4f0b8998b7": "Igual que /side",
   "cdba0f49a3696806": "Iniciar una sesión nueva; los mensajes anteriores siguen visibles",
+  "e823b636385bec74": "Iniciar un hilo nuevo que se ejecuta como un agente de Claude",
   "5b64e8bec77304dd": "Ejecutar comando del proveedor",
   "e9be2b28ba668425": ["Skill de ", ["scope"]],
   "574819fc38a37ad1": "Ejecutar skill del proveedor",
@@ -11512,6 +11533,8 @@
     ["owner"],
     " para enviar."
   ],
+  "14f1145f2ab4b711": "No se inició el hilo del agente",
+  "166d5a282967bfe2": "Escribe el nombre del agente después de /agent, por ejemplo /agent reviewer.",
   "ea46833a09cc8dd7": "Quita los adjuntos y el contexto, y vuelve a enviarlo.",
   "d55b31cfbd775004": "No se pudo iniciar un chat lateral.",
   "1bd98f59414358a4": "Actualiza este servidor antes de iniciar varios modelos.",
@@ -11649,6 +11672,7 @@
   "ba23dd67ab86b83e": ["Se eliminó la acción \"", ["name"], "\""],
   "a2a2f8a1295648e2": "Desconocida",
   "5fb57d41f6b19fc6": "No se pudo eliminar la acción",
+  "587cc1170808e841": "No se pudo iniciar el hilo del agente.",
   "05b14f6bb2f60a86": "No hay ningún proyecto activo disponible para esta pull request.",
   "cdb30c93e57d9abc": "El borrador cambió mientras se preparaba este mensaje. Revísalo y vuelve a guardarlo.",
   "dd96264098d16c6e": "No se pudo guardar el mensaje en cola editado.",
