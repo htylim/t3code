@@ -153,6 +153,9 @@ Section template:
   time, then by that age (newest first). Workspace cards keep their members' resolved order and
   take their first member's position.
 - Why: Keep projects recognizable and make the order match the labels.
+- Merge notes: Upstream's shared thread-list partition decides section membership. The fork then
+  re-sorts each section by the same recency it displays, so upstream's wake-time-only Snoozed
+  order does not apply on web.
 
 #### Hover sidebar reveal
 
@@ -209,9 +212,11 @@ Section template:
   `ThreadLaunchService`. Task folders keep upstream's shared root, relative paths, common branch,
   leases, and registry; root rename repairs all Git registrations and saved thread paths together,
   with rollback. Explicit name collisions fail without suffixes. Colors and choices live in
-  `namedWorktreeStore` (local storage), never in the database. Existing-thread moves add only an
-  optional idle guard to metadata updates. Web seams: `BranchToolbar`, `WorkspaceMenu`, and the
-  first-send bootstrap in `ChatView`.
+  `namedWorktreeStore` (local storage), never in the database. Existing-thread moves keep one
+  metadata update for branch and path, so the branch stays correct; its optional idle guard reuses
+  upstream's workspace-move check (unfinished work or a pending checkpoint). Upstream's thread
+  workspace move clears the branch, so the fork does not use it for checkout changes. Web seams:
+  `BranchToolbar`, `WorkspaceMenu`, and the first-send bootstrap in `ChatView`.
 
 #### Automatic workspace colors
 
@@ -370,3 +375,5 @@ Each line: date, upstream target and commit count, and what upstream took over f
 - 2026-11-29 - `92ef2e3774` (591). Upstream thread rows and indefinite snooze. The fork Postponed
   section is removed; Postpone now means Snooze → Indefinitely. Workspace cards are rebuilt on the
   customizable rows.
+- 2026-12-05 - `e6219c33a5` (1,677). Upstream's workspace-move busy check replaces the fork's own
+  idle check for **Change worktree**.

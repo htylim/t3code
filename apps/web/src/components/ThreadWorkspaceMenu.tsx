@@ -266,11 +266,11 @@ export function ThreadWorkspaceMenu({
         <ThreadDetailsControl
           panel={menuProps.displayMode === "panel"}
           part="select"
-          aria-label={menuProps.ariaLabel ?? gt("Change worktree")}
+          aria-label={menuProps.ariaLabel ?? gt`Change worktree`}
           disabled={running}
           onClick={() => setOpen(true)}
         >
-          {menuProps.trigger ?? gt("Change worktree")}
+          {menuProps.trigger ?? gt`Change worktree`}
         </ThreadDetailsControl>
       ) : null}
       {open ? (

@@ -155,9 +155,9 @@ export function worktreeSpaceEstimate(
     return compact ? resolve(msg("Size unknown")) : resolve(msg("Space estimate unavailable"));
   const estimate = compact
     ? `~${formatBytes(summary.bytes)}`
-    : resolve(msg("~{bytes} to reclaim", { bytes: formatBytes(summary.bytes) }));
+    : resolve(msg`~${{ bytes: formatBytes(summary.bytes) }} to reclaim`);
   return summary.unknownCount > 0
-    ? resolve(msg("{estimate} + {count} unknown", { estimate, count: summary.unknownCount }))
+    ? resolve(msg`${{ estimate }} + ${{ count: summary.unknownCount }} unknown`)
     : estimate;
 }
 
@@ -294,7 +294,7 @@ export function useWorktreeCleanup(
             `${title}\n${warning}${estimate}\n\nDeletion removes each entire directory, including untracked and ignored files.\nBranches and thread history are kept.`,
             {
               variant: "destructive",
-              confirmLabel: gt("Remove {targetLabel}", { targetLabel: targetLabel }),
+              confirmLabel: gt`Remove ${{ targetLabel }}`,
               worktrees: inspections.map(({ target, protectedChanges, protectionReason }) => ({
                 key: worktreeCleanupKey(target),
                 name: target.name,
@@ -328,17 +328,16 @@ export function useWorktreeCleanup(
           toastManager.add({
             type: outcome.failures.length > 0 ? "error" : "success",
             title: `${outcome.removed.length} ${outcome.removed.length === 1 ? "worktree" : "worktrees"} removed${outcome.failures.length > 0 ? `, ${outcome.failures.length} kept` : ""}`,
-            description:
-              outcome.failures[0]?.message ?? gt("Branches and thread history were kept."),
+            description: outcome.failures[0]?.message ?? gt`Branches and thread history were kept.`,
           });
         }
       })
       .catch((cause: unknown) => {
         toastManager.add({
           type: "error",
-          title: gt("Cleanup could not proceed"),
+          title: gt`Cleanup could not proceed`,
           description:
-            cause instanceof Error ? cause.message : gt("Unable to check the selected worktrees."),
+            cause instanceof Error ? cause.message : gt`Unable to check the selected worktrees.`,
         });
       })
       .finally(() => {

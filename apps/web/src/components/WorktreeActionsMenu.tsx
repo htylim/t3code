@@ -107,7 +107,7 @@ export function WorktreeActionsMenu(props: WorktreeActionsMenuProps) {
     if (
       !(await requestConfirmDialog(message, {
         variant: "destructive",
-        confirmLabel: gt("Remove worktree"),
+        confirmLabel: gt`Remove worktree`,
       }))
     )
       return;
@@ -118,7 +118,7 @@ export function WorktreeActionsMenu(props: WorktreeActionsMenuProps) {
       if (!isGitCommandError(failure)) {
         toastManager.add({
           type: "error",
-          title: gt("Unable to remove worktree"),
+          title: gt`Unable to remove worktree`,
           description: String(failure),
         });
         return;
@@ -141,7 +141,7 @@ export function WorktreeActionsMenu(props: WorktreeActionsMenuProps) {
       if (
         !(await requestConfirmDialog(message, {
           variant: "destructive",
-          confirmLabel: gt("Force remove"),
+          confirmLabel: gt`Force remove`,
           details,
         }))
       )
@@ -154,7 +154,7 @@ export function WorktreeActionsMenu(props: WorktreeActionsMenuProps) {
     if (removed._tag === "Failure") {
       toastManager.add({
         type: "error",
-        title: gt("Unable to remove worktree"),
+        title: gt`Unable to remove worktree`,
         description: String(Cause.squash(removed.cause)),
       });
       return;
@@ -166,7 +166,7 @@ export function WorktreeActionsMenu(props: WorktreeActionsMenuProps) {
   return (
     <Menu open={actionsOpen} onOpenChange={setActionsOpen}>
       <MenuTrigger
-        aria-label={gt("Actions for {dirName}", { dirName: row.dirName })}
+        aria-label={gt`Actions for ${{ dirName: row.dirName }}`}
         render={<Button size="icon-micro" variant="ghost-muted" />}
         onPointerDown={(event) => event.stopPropagation()}
         onPointerUp={(event) => event.stopPropagation()}
@@ -204,7 +204,7 @@ export function WorktreeActionsMenu(props: WorktreeActionsMenuProps) {
               unavailableMessage: msg("Clipboard API is unavailable while copying path."),
               failureMessage: msg("Failed to copy path to the clipboard."),
             }).then(
-              () => toastManager.add({ type: "success", title: gt("Path copied") }),
+              () => toastManager.add({ type: "success", title: gt`Path copied` }),
               (cause: unknown) => toastManager.add({ type: "error", title: String(cause) }),
             );
           }}

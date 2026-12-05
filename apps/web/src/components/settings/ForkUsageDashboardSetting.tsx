@@ -32,13 +32,11 @@ export function ForkUsageDashboardSetting({
   return (
     <SettingsRow
       id={`provider-instance-${instanceId}-usage-dashboard`}
-      title={gt("Include in usage dashboard")}
-      description={gt(
-        "Include this account's history in Cost and Tokens. Limits are unchanged. Accounts sharing a history directory count together.",
-      )}
+      title={gt`Include in usage dashboard`}
+      description={gt`Include this account's history in Cost and Tokens. Limits are unchanged. Accounts sharing a history directory count together.`}
       control={
         <Switch
-          aria-label={gt("Include in usage dashboard")}
+          aria-label={gt`Include in usage dashboard`}
           checked={isForkUsageDashboardIncluded(instance)}
           disabled={readOnly}
           onCheckedChange={updateIncluded}

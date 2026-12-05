@@ -30,8 +30,22 @@ const worktreeCleanupSettingsAtom = Atom.family((environmentId: EnvironmentId) =
   }),
 );
 
+const vcs = createVcsEnvironmentAtoms(connectionAtomRuntime);
+const statusWithEquality = Atom.family((status: ReturnType<typeof vcs.status>) =>
+  Atom.withEquality(
+    status,
+    (previous, next) =>
+      Object.is(previous, next) ||
+      (AsyncResult.isSuccess(previous) &&
+        AsyncResult.isSuccess(next) &&
+        previous.waiting === next.waiting &&
+        Equal.equals(previous.value, next.value)),
+  ),
+);
+
 export const vcsEnvironment = {
-  ...createVcsEnvironmentAtoms(connectionAtomRuntime),
+  ...vcs,
+  status: (target: Parameters<typeof vcs.status>[0]) => statusWithEquality(vcs.status(target)),
   workspaceColors: createEnvironmentRpcSubscriptionAtomFamily(connectionAtomRuntime, {
     label: "environment-data:workspace:colors",
     tag: WS_METHODS.workspaceColorsSubscribe,

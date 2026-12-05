@@ -8,7 +8,7 @@ Ask an agent for a visual (e.g. "show this as a chart" or "make a collage of the
 
 Page preferences reset when you reload or reopen a page. Pages can keep temporary settings such as a selected tab, but cannot read T3 Code's saved settings or session.
 
-- **Local images**: Embedded when published so they stay intact even if the original files move or are deleted.
+- **Local images**: Embedded when published so they stay intact even if the original files move or are deleted. Only threads with Full access can reference a local image by path; other threads embed it as a `data:` URI.
 - **Preview browser**: Before publishing, agents verify their visual with T3 Code's bundled headless Chromium (~120 MB one-time download, shared with [remote browser tabs](./remote-access.md#browser-host-setup)).
 - **Network restrictions**: Previews can load public CDN assets but block private/local-network IPs. If Clash/Mihomo fake-IP DNS causes CDN loads to fail, inline the resource, add the host to `fake-ip-filter`, or switch proxy DNS to `redir-host`.
 

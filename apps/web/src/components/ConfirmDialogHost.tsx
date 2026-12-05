@@ -94,14 +94,14 @@ export function ConfirmDialogHost() {
           ) : null}
           {state.status !== "idle" && state.worktrees ? (
             <ul
-              aria-label={gt("Selected worktrees")}
+              aria-label={gt`Selected worktrees`}
               className="max-h-72 overflow-y-auto divide-y divide-border rounded-md border border-border text-left"
             >
               {state.worktrees.map((worktree) => (
                 <li key={worktree.key} className="flex items-start gap-2 px-3 py-2">
                   {worktree.warning ? (
                     <TriangleAlertIcon
-                      aria-label={gt("Protected local changes")}
+                      aria-label={gt`Protected local changes`}
                       className="mt-0.5 size-4 shrink-0 text-warning-foreground"
                     />
                   ) : (

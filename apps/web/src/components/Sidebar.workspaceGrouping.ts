@@ -93,6 +93,42 @@ export function sidebarWorkspaceRowPositions<Thread extends WorkspaceThread>(
   return positions;
 }
 
+/** Tell if two rows describe the same place in the same workspace card. */
+function sameWorkspaceRow(left: SidebarWorkspaceRow, right: SidebarWorkspaceRow): boolean {
+  return (
+    left.position === right.position &&
+    left.count === right.count &&
+    left.branch === right.branch &&
+    left.threadKeys.length === right.threadKeys.length &&
+    left.threadKeys.every((threadKey, index) => threadKey === right.threadKeys[index])
+  );
+}
+
+/**
+ * Keep the previous row object for each thread whose card did not change. Rows are memoized
+ * by prop identity, so a fresh but equal object would re-render every card member.
+ *
+ * Returns:
+ *   `previousRows` itself when no row changed, so callers can store the result without looping.
+ */
+export function reuseUnchangedWorkspaceRows(
+  previousRows: ReadonlyMap<string, SidebarWorkspaceRow>,
+  nextRows: ReadonlyMap<string, SidebarWorkspaceRow>,
+): ReadonlyMap<string, SidebarWorkspaceRow> {
+  let changed = previousRows.size !== nextRows.size;
+  const stableRows = new Map<string, SidebarWorkspaceRow>();
+  for (const [threadKey, nextRow] of nextRows) {
+    const previousRow = previousRows.get(threadKey);
+    if (previousRow !== undefined && sameWorkspaceRow(previousRow, nextRow)) {
+      stableRows.set(threadKey, previousRow);
+    } else {
+      stableRows.set(threadKey, nextRow);
+      changed = true;
+    }
+  }
+  return changed ? stableRows : previousRows;
+}
+
 /** Row items that every thread in a workspace card shares, so the card draws them once. */
 const WORKSPACE_CARD_SHARED_ITEMS: ReadonlySet<SidebarRowItemId> = new Set<SidebarRowItemId>([
   "projectIcon",

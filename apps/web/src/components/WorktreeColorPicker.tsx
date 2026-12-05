@@ -34,7 +34,7 @@ export function WorktreeColorPicker({
   onOpen?: () => void;
 }) {
   const gt = useGT();
-  const ariaLabel = requestedAriaLabel ?? gt("Worktree color");
+  const ariaLabel = requestedAriaLabel ?? gt`Worktree color`;
   const [committer] = useState(createFrameCommitter);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- commits the last custom color when its picker unmounts
   useEffect(() => committer.flush, [committer]);
@@ -119,7 +119,7 @@ export function WorktreeColorPicker({
             <ThemeColorPickerPanel
               width="full"
               committer={committer}
-              label={gt("Worktree")}
+              label={gt`Worktree`}
               value={color}
               onChange={(customColor) => onChange(customColor)}
             />

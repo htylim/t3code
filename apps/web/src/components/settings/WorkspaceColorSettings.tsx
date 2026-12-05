@@ -60,15 +60,13 @@ export function WorkspaceColorSettings() {
   }
 
   return (
-    <SettingsSection id="fork-workspace-colors" title={gt("Workspace colors")}>
+    <SettingsSection id="fork-workspace-colors" title={gt`Workspace colors`}>
       <SettingsRow
         {...searchableSetting("fork-default-workspace-color")}
-        description={gt(
-          "Preselected for new workspaces. You can change it in the workspace picker. Saved on this server. Auto also applies to scheduled launches.",
-        )}
+        description={gt`Preselected for new workspaces. You can change it in the workspace picker. Saved on this server. Auto also applies to scheduled launches.`}
         control={
           <WorktreeColorPicker
-            ariaLabel={gt("Default Workspace Color")}
+            ariaLabel={gt`Default Workspace Color`}
             color={mode ? WORKSPACE_COLOR_PRESETS[0].color : choice}
             colorMode={mode}
             disabled={!available}
@@ -81,12 +79,10 @@ export function WorkspaceColorSettings() {
       />
       <SettingsRow
         {...searchableSetting("fork-workspace-fallback-color")}
-        description={gt(
-          "Used by Auto when no color prompt matches or color selection is unavailable. Saved on this server. Auto also applies to scheduled launches.",
-        )}
+        description={gt`Used by Auto when no color prompt matches or color selection is unavailable. Saved on this server. Auto also applies to scheduled launches.`}
         control={
           <WorktreeColorPicker
-            ariaLabel={gt("Fallback color")}
+            ariaLabel={gt`Fallback color`}
             color={fallbackColor}
             disabled={!available}
             allowModes={false}
@@ -99,16 +95,14 @@ export function WorkspaceColorSettings() {
       />
       <SettingsRow
         {...searchableSetting("fork-color-picker-prompts")}
-        description={gt(
-          "When Auto is selected, choose a color using the first prompt and project context. The most specific match wins; ties use the first rule. No match uses the fallback color.",
-        )}
+        description={gt`When Auto is selected, choose a color using the first prompt and project context. The most specific match wins; ties use the first rule. No match uses the fallback color.`}
       >
         <div className="mt-3 flex max-w-2xl flex-col gap-3 pb-3.5">
           {rules.map((rule, index) => (
             <div key={rule.id} className="grid gap-2 rounded-lg border border-border p-3">
               <div className="flex items-center justify-between gap-2">
                 <WorktreeColorPicker
-                  ariaLabel={gt("Color for prompt {value1}", { value1: index + 1 })}
+                  ariaLabel={gt`Color for prompt ${{ value1: index + 1 }}`}
                   color={rule.color}
                   disabled={!available}
                   allowModes={false}
@@ -118,7 +112,7 @@ export function WorkspaceColorSettings() {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={gt("Delete color prompt {value1}", { value1: index + 1 })}
+                  aria-label={gt`Delete color prompt ${{ value1: index + 1 }}`}
                   onClick={() =>
                     persistColorSettings({
                       forkColorPickerPrompts: rules.filter((candidate) => candidate.id !== rule.id),
@@ -129,11 +123,11 @@ export function WorkspaceColorSettings() {
                 </Button>
               </div>
               <Textarea
-                aria-label={gt("Color prompt {value1}", { value1: index + 1 })}
+                aria-label={gt`Color prompt ${{ value1: index + 1 }}`}
                 rows={3}
                 maxLength={4000}
                 defaultValue={rule.prompt}
-                placeholder={gt("For example: Code reviews and pull request reviews")}
+                placeholder={gt`For example: Code reviews and pull request reviews`}
                 onBlur={(event) => {
                   if (event.target.value !== rule.prompt)
                     updateRule(rule.id, { prompt: event.target.value });

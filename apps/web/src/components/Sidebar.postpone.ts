@@ -17,7 +17,7 @@ export function withPostponeThreadMenu<ActionId extends string>(
   const postpone: ContextMenuItem<"postpone"> = selection.bulk
     ? {
         id: "postpone",
-        label: resolve(msg("Postpone ({count})", { count: selection.postponableCount })),
+        label: resolve(msg`Postpone (${{ count: selection.postponableCount }})`),
       }
     : {
         id: "postpone",

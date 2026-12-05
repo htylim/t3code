@@ -101,9 +101,9 @@ export function NewWorktreeRow({
           >
             <Input
               size="compact"
-              aria-label={gt("Worktree name")}
+              aria-label={gt`Worktree name`}
               data-workspace-initial-focus={active && selection?.name.trim() ? "" : undefined}
-              placeholder={nameRequired ? gt("Name (required)") : gt("Name (optional)")}
+              placeholder={nameRequired ? gt`Name (required)` : gt`Name (optional)`}
               aria-required={nameRequired}
               value={name}
               disabled={disabled}

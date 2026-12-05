@@ -151,8 +151,8 @@ export function ForkWorktreesSettings() {
           <div className="min-w-0 @min-[48rem]/worktree-list:max-w-xs">
             <Input
               type="search"
-              aria-label={gt("Search worktrees")}
-              placeholder={gt("Search worktrees...")}
+              aria-label={gt`Search worktrees`}
+              placeholder={gt`Search worktrees...`}
               value={search}
               disabled={cleanup.pending}
               onChange={(event) => {
@@ -218,10 +218,8 @@ export function ForkWorktreesSettings() {
                     onClick={() => void cleanup.clean(selectedTargets)}
                   >
                     {cleanup.pending
-                      ? gt("Deleting...")
-                      : gt("Delete selected{value1}", {
-                          value1: selected.size > 0 ? ` (${selected.size})` : "",
-                        })}
+                      ? gt`Deleting...`
+                      : gt`Delete selected${{ value1: selected.size > 0 ? ` (${selected.size})` : "" }}`}
                   </Button>
                 </div>
               </>
@@ -492,7 +490,7 @@ function ProjectWorktrees({
             <span className="shrink-0">{project.environmentLabel}</span>
           </div>
         </div>
-        <WorktreeColumnHelp label={gt("Cleanup age")}>
+        <WorktreeColumnHelp label={gt`Cleanup age`}>
           <T>
             Elapsed 24-hour days under the enabled cleanup rules. Uses inactivity, time since all
             threads settled, or the lower age when both rules apply. Either enabled time rule can
@@ -500,13 +498,13 @@ function ProjectWorktrees({
             Other cleanup protections still apply.
           </T>
         </WorktreeColumnHelp>
-        <WorktreeColumnHelp label={gt("Size")}>
+        <WorktreeColumnHelp label={gt`Size`}>
           <T>
             Estimated disk space reclaimable by removal. Shared files and dependency stores are
             excluded. Actual freed space may differ.
           </T>
         </WorktreeColumnHelp>
-        <WorktreeColumnHelp label={gt("Threads")} centered>
+        <WorktreeColumnHelp label={gt`Threads`} centered>
           <T>
             Settled means all associated threads are settled under the cleanup rules, including
             archived threads. Subagents and side chats can inherit settlement from a parent in the
@@ -516,7 +514,7 @@ function ProjectWorktrees({
             yet be determined. Settled does not mean eligible for automatic cleanup.
           </T>
         </WorktreeColumnHelp>
-        <WorktreeColumnHelp label={gt("Status")} centered>
+        <WorktreeColumnHelp label={gt`Status`} centered>
           <T>
             Dirty means local files prevent automatic cleanup under the effective Keep worktrees
             with local changes policy. Clean means no files trigger that protection. Shared
@@ -545,7 +543,7 @@ function ProjectWorktrees({
         </p>
       ) : visibleRows.length === 0 ? (
         <p className="px-4 py-3 text-sm text-muted-foreground">
-          {rows.length === 0 ? gt("No worktrees found.") : gt("No matching worktrees.")}
+          {rows.length === 0 ? gt`No worktrees found.` : gt`No matching worktrees.`}
         </p>
       ) : (
         sortedRows.map((row) => (
@@ -792,7 +790,7 @@ function ManagedWorktreeRow({
         </div>
         <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
           <GitBranchIcon aria-hidden className="size-3 shrink-0" />
-          <span className="truncate">{row.refName ?? gt("Detached HEAD")}</span>
+          <span className="truncate">{row.refName ?? gt`Detached HEAD`}</span>
         </span>
         <span className="text-xs text-muted-foreground @min-[42rem]/worktree-list:hidden">
           {inactivity} <T>cleanup age ·</T> {sizeLabel} · {threadsLabel} · {statusLabel}
@@ -902,7 +900,7 @@ function WorktreeSelectionCheckbox({
   const disabled = pending || reason !== null;
   const checkbox = (
     <Checkbox
-      aria-label={gt("Select {name}", { name: name })}
+      aria-label={gt`Select ${{ name }}`}
       checked={checked}
       indeterminate={indeterminate}
       disabled={disabled}
@@ -923,7 +921,7 @@ function WorktreeSelectionCheckbox({
           />
         ) : null}
       </TooltipTrigger>
-      <TooltipPopup>{reason ?? gt("Deletion is in progress.")}</TooltipPopup>
+      <TooltipPopup>{reason ?? gt`Deletion is in progress.`}</TooltipPopup>
     </Tooltip>
   );
 }

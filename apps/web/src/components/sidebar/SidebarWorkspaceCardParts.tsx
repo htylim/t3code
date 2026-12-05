@@ -1,5 +1,5 @@
 import { ArrowDownIcon, CheckIcon } from "lucide-react";
-import { T, useGT } from "gt-react";
+import { part, plural, T, useGT } from "gt-react";
 import type {
   MouseEvent as ReactMouseEvent,
   PointerEvent as ReactPointerEvent,
@@ -68,9 +68,13 @@ export function SidebarWorkspaceCardHeaderActions(props: {
   return (
     <span className="group/workspace-header-status relative ml-auto flex h-5 min-w-8 shrink-0 items-stretch justify-end text-xs">
       <span
-        aria-label={gt("{count, plural, one {# thread} other {# threads}}", {
-          count: props.threadCount,
-        })}
+        aria-label={gt`${plural(
+          { count: props.threadCount },
+          {
+            one: part`${{ count: props.threadCount }} thread`,
+            other: part`${{ count: props.threadCount }} threads`,
+          },
+        )}`}
         className={cn(
           "inline-flex items-center tabular-nums text-secondary-label",
           hasActions &&
@@ -96,14 +100,18 @@ export function SidebarWorkspaceCardHeaderActions(props: {
               render={
                 <button
                   type="button"
-                  aria-label={gt("Settle workspace card")}
+                  aria-label={gt`Settle workspace card`}
                   onClick={handleSettleClick}
                   className={cn(ACTION_BUTTON_CLASS_NAME, "-mr-1 gap-1")}
                 />
               }
-              label={gt("{count, plural, one {Settle # thread} other {Settle all # threads}}", {
-                count: props.threadCount,
-              })}
+              label={gt`${plural(
+                { count: props.threadCount },
+                {
+                  one: part`Settle ${{ count: props.threadCount }} thread`,
+                  other: part`Settle all ${{ count: props.threadCount }} threads`,
+                },
+              )}`}
             >
               <CheckIcon className="size-3.5" />
               <T>Settle</T>

@@ -222,9 +222,7 @@ function NamedWorktreeDialog({ request }: { request: WorktreeEditRequest }) {
         });
         if (updated._tag === "Failure") {
           setSaveError(
-            gt(
-              "The directory was renamed, but a thread could not be updated. Save again to retry.",
-            ),
+            gt`The directory was renamed, but a thread could not be updated. Save again to retry.`,
           );
           setSaving(false);
           return;
@@ -317,7 +315,7 @@ function NamedWorktreeDialog({ request }: { request: WorktreeEditRequest }) {
                 ) : null}
               </div>
               <SoftPillColorPicker
-                label={gt("Worktree")}
+                label={gt`Worktree`}
                 color={color}
                 colorMode={colorMode}
                 onModeChange={(nextColor, mode) => {
@@ -350,7 +348,7 @@ function NamedWorktreeDialog({ request }: { request: WorktreeEditRequest }) {
               <T>Cancel</T>
             </Button>
             <Button type="submit" disabled={disabled}>
-              {saving ? gt("Saving...") : gt("Save")}
+              {saving ? gt`Saving...` : gt`Save`}
             </Button>
           </DialogFooter>
         </form>

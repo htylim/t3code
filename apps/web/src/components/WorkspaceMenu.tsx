@@ -146,7 +146,7 @@ export function WorkspaceMenu(props: WorkspaceMenuProps) {
       <span
         className="inline-flex h-7 min-w-0 items-center gap-1 border border-transparent px-1.75 font-normal text-muted-foreground/70 text-xs sm:h-6"
         data-composer-context-control
-        aria-label={props.displayMode === "panel" ? gt("Run context") : undefined}
+        aria-label={props.displayMode === "panel" ? gt`Run context` : undefined}
         onContextMenu={props.onContextMenu}
       >
         {triggerContent}
@@ -182,7 +182,7 @@ export function WorkspaceMenu(props: WorkspaceMenuProps) {
                 }
                 aria-label={
                   props.ariaLabel ??
-                  (props.displayMode === "panel" ? gt("Run context") : gt("Workspace"))
+                  (props.displayMode === "panel" ? gt`Run context` : gt`Workspace`)
                 }
                 onPointerDown={(event) => event.stopPropagation()}
                 onClick={(event) => event.stopPropagation()}
@@ -292,7 +292,7 @@ function WorkspaceMenuContents(
               <FolderIcon className="size-3" />
               <span className="flex-1 truncate">{props.projectCwd.split(/[\\/]/).at(-1)}</span>
               <span className="text-muted-foreground text-xs">
-                {localRef?.isDetached ? gt("(detached)") : localRef?.name}
+                {localRef?.isDetached ? gt`(detached)` : localRef?.name}
               </span>
               <span className="text-muted-foreground text-3xs">
                 <T>local checkout</T>
@@ -346,8 +346,8 @@ function WorkspaceMenuContents(
                 <>
                   <MenuSearchInput
                     autoFocus
-                    aria-label={gt("Search worktrees")}
-                    placeholder={gt("Search worktrees...")}
+                    aria-label={gt`Search worktrees`}
+                    placeholder={gt`Search worktrees...`}
                     value={query}
                     onChange={(event) => setQuery(event.currentTarget.value)}
                   />
@@ -374,7 +374,7 @@ function WorkspaceMenuContents(
                       </div>
                     ) : !filteredRows.length && !refsQuery.error ? (
                       <div role="status" className="px-3 py-2 text-xs text-muted-foreground">
-                        {query.trim() ? gt("No worktrees found") : gt("No named worktrees")}
+                        {query.trim() ? gt`No worktrees found` : gt`No named worktrees`}
                       </div>
                     ) : null}
                   </div>
@@ -467,7 +467,7 @@ function WorkspaceRow(
           {row.refName !== row.dirName ? (
             <span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
               <GitBranchIcon aria-hidden className="size-3 shrink-0" />
-              <span className="truncate">{row.refName ?? gt("(detached)")}</span>
+              <span className="truncate">{row.refName ?? gt`(detached)`}</span>
             </span>
           ) : null}
         </span>

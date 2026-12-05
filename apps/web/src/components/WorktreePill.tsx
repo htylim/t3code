@@ -32,9 +32,7 @@ export function WorktreePill({
     <SoftPill
       color={worktree.color}
       className={className}
-      render={
-        <button type="button" aria-label={gt("Rename worktree {name}", { name: worktree.name })} />
-      }
+      render={<button type="button" aria-label={gt`Rename worktree ${{ name: worktree.name }}`} />}
       onPointerDown={(event) => event.stopPropagation()}
       onDoubleClick={(event) => event.stopPropagation()}
       onKeyDown={(event) => {
@@ -61,8 +59,8 @@ export function WorktreePill({
         const returnFocus = event.button === 0 && !event.ctrlKey ? event.currentTarget : false;
         const action = await api.contextMenu.show(
           [
-            { id: "rename-worktree", label: gt("Rename worktree"), icon: "pencil", disabled: busy },
-            { id: "change-worktree", label: gt("Change worktree"), icon: "folder", disabled: busy },
+            { id: "rename-worktree", label: gt`Rename worktree`, icon: "pencil", disabled: busy },
+            { id: "change-worktree", label: gt`Change worktree`, icon: "folder", disabled: busy },
           ],
           position,
         );

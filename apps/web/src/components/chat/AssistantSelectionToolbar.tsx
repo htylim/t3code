@@ -266,7 +266,7 @@ export function AssistantSelectionToolbar({
       >
         <PopoverPopup
           {...composerFloatingLayerProps}
-          aria-label={gt("Edit citation comment")}
+          aria-label={gt`Edit citation comment`}
           width="md"
           padding="compact"
           side="bottom"
@@ -319,7 +319,7 @@ export function AssistantSelectionToolbar({
     <div
       ref={toolbarRef}
       role="group"
-      aria-label={gt("Selection actions")}
+      aria-label={gt`Selection actions`}
       className="surface-glass fixed z-50 flex w-max max-w-[calc(100vw-1rem)] flex-wrap items-center gap-0.5 rounded-2xl border border-border/60 p-0.5 shadow-sm"
       style={{ left: selection.position.x, top: selection.position.y }}
       onPointerDown={(event) => event.preventDefault()}
@@ -336,15 +336,13 @@ export function AssistantSelectionToolbar({
         size="xs"
         variant="ghost"
         disabled={tooLong}
-        aria-label={
-          tooLong ? gt("Selection is too long to cite") : gt("Cite selection in composer")
-        }
+        aria-label={tooLong ? gt`Selection is too long to cite` : gt`Cite selection in composer`}
         onClick={cite}
       >
         <QuoteIcon aria-hidden="true" className="size-3.5" />
         {tooLong
-          ? gt("Shorten selection")
-          : gt("Cite", { $context: "verb, button that quotes the selected text" })}
+          ? gt`Shorten selection`
+          : gt({ context: "verb, button that quotes the selected text" })`Cite`}
       </Button>
       {selectionThreadActions ? (
         <>
@@ -356,7 +354,7 @@ export function AssistantSelectionToolbar({
             onClick={() => ask("ask-in-new-thread")}
           >
             <MessageSquarePlusIcon aria-hidden="true" className="size-3.5" />
-            {gt("Ask in new thread")}
+            {gt`Ask in new thread`}
           </Button>
           {selectionThreadActions.chatAction === "ask-in-parent" ? (
             <Button
@@ -367,7 +365,7 @@ export function AssistantSelectionToolbar({
               onClick={() => ask("ask-in-parent")}
             >
               <ArrowUpLeftIcon aria-hidden="true" className="size-3.5" />
-              {gt("Ask in parent")}
+              {gt`Ask in parent`}
             </Button>
           ) : null}
           {selectionThreadActions.chatAction === "ask-in-side-chat" ? (
@@ -379,7 +377,7 @@ export function AssistantSelectionToolbar({
               onClick={() => ask("ask-in-side-chat")}
             >
               <PanelRightIcon aria-hidden="true" className="size-3.5" />
-              {gt("Ask in side chat")}
+              {gt`Ask in side chat`}
             </Button>
           ) : null}
         </>

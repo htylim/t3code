@@ -95,13 +95,13 @@ export function WorkspaceChangeDialog(props: WorkspaceChangeDialogProps) {
         </DialogHeader>
         <DialogPanel>
           <RadioGroup
-            aria-label={gt("Destination workspace")}
+            aria-label={gt`Destination workspace`}
             value={destination}
             disabled={props.envLocked}
             onValueChange={(nextDestination) => setDestination(String(nextDestination))}
           >
             <label className="flex cursor-pointer items-center gap-3">
-              <Radio value={props.projectCwd} aria-label={gt("Local checkout")} />
+              <Radio value={props.projectCwd} aria-label={gt`Local checkout`} />
               <span className="min-w-0 flex-1 text-sm">
                 <T>Local checkout</T>
                 <span className="block truncate text-xs text-muted-foreground">
@@ -130,7 +130,7 @@ export function WorkspaceChangeDialog(props: WorkspaceChangeDialogProps) {
                 <span className="min-w-0 flex-1 text-sm">
                   <span className="block truncate">{row.dirName}</span>
                   <span className="block truncate text-xs text-muted-foreground">
-                    {row.refName ?? gt("Detached HEAD")}
+                    {row.refName ?? gt`Detached HEAD`}
                   </span>
                 </span>
                 <span className="text-xs text-muted-foreground">
@@ -143,7 +143,7 @@ export function WorkspaceChangeDialog(props: WorkspaceChangeDialogProps) {
             <label className="flex cursor-pointer items-center gap-3">
               <Radio
                 value={newWorktreeChoice}
-                aria-label={gt("New worktree")}
+                aria-label={gt`New worktree`}
                 disabled={props.canCreateWorktree === false || !props.activeBranch}
               />
               <span className="text-sm">
@@ -185,11 +185,8 @@ export function WorkspaceChangeDialog(props: WorkspaceChangeDialogProps) {
             <div className="space-y-2 text-sm">
               <p>
                 {creating
-                  ? gt(
-                      'Create worktree "{value1}" from branch "{activeBranch}" and move this thread to it.',
-                      { value1: directoryName || "...", activeBranch: props.activeBranch },
-                    )
-                  : gt("Move this thread to the selected checkout.")}
+                  ? gt`Create worktree "${{ value1: directoryName || "..." }}" from branch "${{ activeBranch: props.activeBranch }}" and move this thread to it.`
+                  : gt`Move this thread to the selected checkout.`}
               </p>
               {!creating ? (
                 <p className="break-all text-xs text-muted-foreground">{destination}</p>
@@ -222,7 +219,7 @@ export function WorkspaceChangeDialog(props: WorkspaceChangeDialogProps) {
             <T>Cancel</T>
           </Button>
           <Button disabled={disabled} onClick={() => void changeWorkspace()}>
-            {props.pending ? gt("Changing worktree...") : gt("Change worktree")}
+            {props.pending ? gt`Changing worktree...` : gt`Change worktree`}
           </Button>
         </DialogFooter>
       </DialogPopup>

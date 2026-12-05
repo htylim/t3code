@@ -106,7 +106,8 @@ export function matchesCitationSource(
   const source = assistantCitationSource(citation);
   return source.kind === "assistant-message"
     ? (entry.kind === "message" && entry.message?.id === source.messageId) ||
-        (entry.kind === "sent-message" && entry.id === source.messageId)
+        ((entry.kind === "sent-message" || entry.kind === "proposed-plan") &&
+          entry.id === source.messageId)
     : entry.kind === "html-render" &&
         entry.id === source.itemId &&
         entry.htmlRender?.attachmentId === source.attachmentId;
@@ -125,21 +126,18 @@ export function resolveCitationPhase(input: {
     input.citation
       ? matchesCitationSource(input.citation, entry)
       : (entry.kind === "message" && entry.message.id === input.messageId) ||
-        (entry.kind === "sent-message" && entry.id === input.messageId),
+        ((entry.kind === "sent-message" || entry.kind === "proposed-plan") &&
+          entry.id === input.messageId),
   );
   // The history store can hold the message a render before the entries do.
   if (!source) return { _tag: "loading" };
-  if (
-    source.kind !== "html-render" &&
-    source.kind !== "sent-message" &&
-    (source.kind !== "message" || source.message.role !== "assistant")
-  )
-    return { _tag: "failed" };
+  if (source.kind === "message" && source.message.role !== "assistant") return { _tag: "failed" };
   const row = input.rows.find((candidate) =>
     input.citation
       ? matchesCitationSource(input.citation, candidate)
       : (candidate.kind === "message" && candidate.message.id === input.messageId) ||
-        (candidate.kind === "sent-message" && candidate.id === input.messageId),
+        ((candidate.kind === "sent-message" || candidate.kind === "proposed-plan") &&
+          candidate.id === input.messageId),
   );
   if (row) return { _tag: "ready", rowId: row.id };
   return { _tag: "expanding" };
@@ -154,7 +152,7 @@ type ThreadDetail<K extends keyof typeof environmentThreadDetails> = Atom.Type<
  * settling. A thread that failed to load before any projection arrived counts
  * as settled, so the citation fails instead of waiting on the stream's retries.
  */
-export function citedThreadSnapshot(input: {
+function citedThreadSnapshot(input: {
   readonly thread: ThreadDetail<"quietThreadAtom">;
   readonly history: ThreadDetail<"historyAtom">;
   readonly status: ThreadDetail<"statusAtom">;
@@ -168,21 +166,23 @@ export function citedThreadSnapshot(input: {
     return input.error === null ? null : { message: null, hasMoreHistory: false, loadFailed: true };
   }
   // Older pages merge into the visible turn items, not the message list.
-  const item = input.thread.projection.visibleTurnItems.find((row) =>
+  const item = input.thread.projection.visibleTurnItems.find(({ item }) =>
     input.attachmentId !== undefined
-      ? row.item.id === input.messageId &&
-        row.item.type === "dynamic_tool" &&
-        htmlRenderFromToolItem(row.item)?.attachmentId === input.attachmentId
-      : ((row.item.type === "assistant_message" || row.item.type === "user_message") &&
-          row.item.messageId === input.messageId) ||
-        (row.item.type === "dynamic_tool" &&
-          row.item.id === input.messageId &&
-          row.item.status === "completed" &&
-          sentMessageFromToolItem(row.item) !== undefined),
+      ? item.id === input.messageId &&
+        item.type === "dynamic_tool" &&
+        htmlRenderFromToolItem(item)?.attachmentId === input.attachmentId
+      : (item.type === "proposed_plan" && item.id === input.messageId) ||
+        ((item.type === "assistant_message" || item.type === "user_message") &&
+          item.messageId === input.messageId) ||
+        (item.type === "dynamic_tool" &&
+          item.id === input.messageId &&
+          item.status === "completed" &&
+          sentMessageFromToolItem(item) !== undefined),
   )?.item;
   return {
-    message: item === undefined ? null : item.type !== "user_message" ? "assistant" : "other",
-    hasMoreHistory: input.history.hasMoreHistory,
+    message: item === undefined ? null : item.type === "user_message" ? "other" : "assistant",
+    // A message the thread lacks can also sit in a gap a jump left.
+    hasMoreHistory: input.history.hasMoreHistory || (input.history.gaps?.length ?? 0) > 0,
   };
 }
 
@@ -252,7 +252,7 @@ const citedHistoryAtom = Atom.family(
           const result = await runAtomCommand(
             get.registry,
             threadEnvironment.loadEarlierHistory,
-            { environmentId, input: { threadId, throughEntryId: messageId } },
+            { environmentId, input: { threadId, throughEntryId: messageId, detach: true } },
             { label: HISTORY_COMMAND_LABEL, reportFailure: false },
           );
           return result._tag === "Success"

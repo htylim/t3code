@@ -95,9 +95,9 @@ export function worktreeTotalSpaceLabel(
       bytes += measurement.bytes;
     }
   }
-  const parts = [resolve(msg("~{bytes} total used", { bytes: formatBytes(bytes) }))];
-  if (pendingCount > 0) parts.push(resolve(msg("{count} pending", { count: pendingCount })));
-  if (unknownCount > 0) parts.push(resolve(msg("{count} unknown", { count: unknownCount })));
+  const parts = [resolve(msg`~${{ bytes: formatBytes(bytes) }} total used`)];
+  if (pendingCount > 0) parts.push(resolve(msg`${{ count: pendingCount }} pending`));
+  if (unknownCount > 0) parts.push(resolve(msg`${{ count: unknownCount }} unknown`));
   if (listsPending) parts.push(resolve(msg("Loading worktrees...")));
   return parts.join(" · ");
 }
@@ -142,9 +142,7 @@ export function worktreeSelectionBlockers(
     if (input.historyError !== null)
       blockers.push({
         label: resolve(msg("Error")),
-        reason: resolve(
-          msg("Unable to load thread history: {error}", { error: input.historyError }),
-        ),
+        reason: resolve(msg`Unable to load thread history: ${{ error: input.historyError }}`),
       });
     else if (!input.historyReady)
       blockers.push({

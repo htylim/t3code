@@ -42,7 +42,7 @@ export function WorkspaceColorOptions({
   onModeChange?: ((mode: WorkspaceColorMode) => void) | undefined;
 }) {
   const gt = useGT();
-  const label = requestedLabel ?? gt("Worktree");
+  const label = requestedLabel ?? gt`Worktree`;
   const presetSelected = SOFT_PILL_COLOR_PRESETS.some(
     (preset) => preset.color === color.toLowerCase(),
   );
@@ -50,15 +50,15 @@ export function WorkspaceColorOptions({
   const iconSize = size === "compact" ? "size-2.5" : "size-3.5";
   const choices: WorkspaceColorCircleChoice[] = [
     {
-      label: gt("Random"),
-      tooltip: gt("Random"),
+      label: gt`Random`,
+      tooltip: gt`Random`,
       Icon: ShuffleIcon,
       selected: !customOpen && colorMode === "random",
       onClick: onModeChange ? () => onModeChange("random") : undefined,
     },
     {
-      label: gt("Auto"),
-      tooltip: gt("Auto"),
+      label: gt`Auto`,
+      tooltip: gt`Auto`,
       Icon: BotIcon,
       selected: !customOpen && colorMode === "auto",
       onClick: onModeChange ? () => onModeChange("auto") : undefined,
@@ -71,8 +71,8 @@ export function WorkspaceColorOptions({
       onClick: () => onColorChange(preset.color),
     })),
     {
-      label: gt("Custom color"),
-      tooltip: gt("Custom color"),
+      label: gt`Custom color`,
+      tooltip: gt`Custom color`,
       Icon: PipetteIcon,
       selected: customOpen || (!colorMode && !presetSelected),
       expanded: customOpen,
