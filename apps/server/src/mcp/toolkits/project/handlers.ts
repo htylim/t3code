@@ -17,7 +17,10 @@ import * as Hex from "effect/encoding/Hex";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { OrchestratorRuntimeModeAboveCeilingError } from "../../../orchestration-v2/Orchestrator.ts";
+import {
+  OrchestratorDispatchError,
+  OrchestratorRuntimeModeAboveCeilingError,
+} from "../../../orchestration-v2/Orchestrator.ts";
 import { outputRequestProblem } from "../../../orchestration-v2/runOutput.ts";
 import * as ThreadImportService from "../../../orchestration-v2/ThreadImportService.ts";
 import * as ThreadLaunch from "../../../orchestration-v2/ThreadLaunchService.ts";
@@ -53,6 +56,7 @@ import { newCommandId, readCaller, resolveProjectId, unavailable } from "../../t
 import { ProjectToolkit } from "./tools.ts";
 
 const isAboveCeilingError = Schema.is(OrchestratorRuntimeModeAboveCeilingError);
+const isDispatchError = Schema.is(OrchestratorDispatchError);
 
 function projectFailure(error: Project.ProjectServiceError) {
   if (error._tag === "ProjectOperationError") return unavailable();
@@ -496,6 +500,9 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
           // A worker gets its caller's tools as they are now; later changes stay with the caller.
           ...(caller?.toolOverrides === undefined ? {} : { toolOverrides: caller.toolOverrides }),
           workspaceStrategy: strategy ?? { type: "root" },
+          ...(input.providerAgentName === undefined
+            ? {}
+            : { providerAgentName: input.providerAgentName }),
           // A blank message is no message: clients that fill every optional field send "".
           ...(!input.message?.trim() && attachments.length === 0
             ? {}
@@ -538,6 +545,18 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
                 message: error.cause.message,
               });
             }
+            // The only dispatch refusal an agent name adds: the provider cannot start as one.
+            if (
+              input.providerAgentName !== undefined &&
+              error._tag === "ThreadLaunchError" &&
+              isDispatchError(error.cause) &&
+              typeof error.cause.cause === "string"
+            ) {
+              return new OrchestratorMcpFailure({
+                code: "invalid_request",
+                message: `${error.cause.cause} No thread was created.`,
+              });
+            }
             return unavailable();
           }),
         );
@@ -554,6 +573,11 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
       }),
     // The launched thread carries the caller's link, if it has one.
     "stamped",
+    // An older linked server would drop the agent name and start the thread without the agent.
+    (input) =>
+      input.providerAgentName === undefined
+        ? undefined
+        : "providerAgentName works only in this environment. Omit environmentId. No thread was created.",
   ),
   t3_thread_import: McpToolAccess.startsThreads(
     (input) => input,

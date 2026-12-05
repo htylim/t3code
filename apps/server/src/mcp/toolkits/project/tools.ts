@@ -12,6 +12,7 @@ import {
   OrchestrationV2ThreadLaunchWorkspaceStrategy,
   RuntimeMode,
   ProviderInteractionMode,
+  ProviderAgentName,
   Project,
   ProjectCreatePayload,
   ProjectUpdatePayload,
@@ -150,6 +151,12 @@ const ThreadLaunchTool = Tool.make("t3_thread_launch", {
     modelSelection: Schema.optional(ModelSelection),
     runtimeMode: Schema.optional(RuntimeMode),
     interactionMode: Schema.optional(ProviderInteractionMode),
+    providerAgentName: Schema.optional(
+      ProviderAgentName.annotate({
+        description:
+          "Claude only, when the user asks: the session runs as this Claude agent, like `claude --agent <name>`. The agent sets the model.",
+      }),
+    ),
     workspaceStrategy: Schema.optional(
       OrchestrationV2ThreadLaunchWorkspaceStrategy.annotate({
         description:

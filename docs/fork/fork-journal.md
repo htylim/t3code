@@ -336,8 +336,10 @@ Section template:
   `claude --agent <name>`. The agent sets the model, effort and instructions, so T3 sends none,
   and the thread refuses a later model or provider change. The thread payload stores
   `providerAgentName`; there is no migration. Web, mobile and mobile-nitro offer the command;
-  web shows an agent badge and a locked model picker. The MCP launch tool does not take an agent
-  name yet.
+  web shows an agent badge and a locked model picker. The MCP launch tool takes
+  `providerAgentName` too, only in its own environment: it refuses to forward one to a linked
+  environment, which could be an older server that drops it. Its description changed without an
+  eval run (no API key); it says to use the field only when the user asks.
 - Why: Run a project agent with its own hooks (for example a security watcher) from T3.
 - Merge notes: Clients offer the command only when the server advertises
   `capabilities.fork.providerAgents`, because an older server would silently drop the name.
