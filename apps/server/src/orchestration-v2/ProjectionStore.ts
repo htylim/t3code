@@ -2109,6 +2109,9 @@ export function threadShellFromProjection(
     ...(projection.thread.toolOverrides === undefined
       ? {}
       : { toolOverrides: projection.thread.toolOverrides }),
+    ...(projection.thread.providerAgentName === undefined
+      ? {}
+      : { providerAgentName: projection.thread.providerAgentName }),
     lastVisitedAt: projection.thread.lastVisitedAt,
     opens: projection.thread.opens ?? null,
     titleRegeneration: projection.thread.titleRegeneration ?? null,
@@ -2418,6 +2421,9 @@ function shellFromState(input: {
     ...(input.state.thread.toolOverrides === undefined
       ? {}
       : { toolOverrides: input.state.thread.toolOverrides }),
+    ...(input.state.thread.providerAgentName === undefined
+      ? {}
+      : { providerAgentName: input.state.thread.providerAgentName }),
     lastVisitedAt: input.state.thread.lastVisitedAt,
     opens: input.state.thread.opens ?? null,
     titleRegeneration: input.state.thread.titleRegeneration ?? null,

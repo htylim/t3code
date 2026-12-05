@@ -2402,6 +2402,9 @@ export const layerWsRpc = (
                         runtimeMode: input.runtimeMode,
                         interactionMode: input.interactionMode,
                         workspaceStrategy,
+                        ...(input.providerAgentName === undefined
+                          ? {}
+                          : { providerAgentName: input.providerAgentName }),
                         ...(input.initialMessage === undefined
                           ? {}
                           : {

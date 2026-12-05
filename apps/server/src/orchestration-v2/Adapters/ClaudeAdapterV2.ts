@@ -8,6 +8,11 @@ import { makeProviderTextDeltaCoalescer } from "./ProviderTextDeltaCoalescer.ts"
 import { repeatsAttachmentPrompt } from "./promptSuggestion.ts";
 import { claudeTaskOutputRoot, tailClaudeTaskOutput } from "./ClaudeTaskOutputTail.ts";
 import {
+  ClaudeProviderAgentNotFoundError,
+  prepareClaudeProviderAgent,
+  type ClaudeProviderAgent,
+} from "./ClaudeProviderAgent.ts";
+import {
   dynamicToolTitle,
   formatReadToolLabel,
   formatSearchToolLabel,
@@ -714,6 +719,7 @@ export const ClaudeProviderCapabilitiesV2 = {
     canForkWhileSourceRunning: true,
     canForkFromSubagentThread: false,
     exposesNativeThreadId: true,
+    canStartAsProviderAgent: true,
   },
   turns: {
     exposesNativeTurnId: false,
@@ -838,7 +844,8 @@ export type ClaudeAgentSdkQueryOptions = Omit<
   ClaudeQueryOptions,
   "maxTurns" | "model" | "permissionMode" | "resume" | "sessionId" | "tools"
 > & {
-  readonly model: string;
+  /** Absent only for a main-thread agent, which brings its own model. */
+  readonly model?: string;
   readonly tools: NonNullable<ClaudeQueryOptions["tools"]>;
   readonly permissionMode: NonNullable<ClaudeQueryOptions["permissionMode"]>;
 } & ClaudeAgentSdkThreadIdentity;
@@ -1111,6 +1118,31 @@ function closeClaudeQuery(queryRuntime: ClaudeQuery) {
     catch: (cause) => queryRunnerError(cause, "close"),
   });
 }
+
+/** Fails unless Claude lists the main-thread agent among the agents it loaded at startup. */
+const requireClaudeProviderAgentDefinition = (queryRuntime: ClaudeQuery, agentName: string) =>
+  Effect.tryPromise({
+    try: () => queryRuntime.initializationResult(),
+    catch: (cause) => queryRunnerError(cause, "initialize"),
+  }).pipe(
+    Effect.timeoutOrElse({
+      duration: CLAUDE_BOOT_TIMEOUT,
+      orElse: () =>
+        Effect.fail(
+          queryRunnerError(
+            new ClaudeMcpRegistrationTimeoutError({ phase: "initialize" }),
+            "initialize",
+          ),
+        ),
+    }),
+    Effect.flatMap((initialization) =>
+      initialization.agents.some((agent) => agent.name === agentName)
+        ? Effect.void
+        : Effect.fail(
+            queryRunnerError(new ClaudeProviderAgentNotFoundError({ agentName }), "initialize"),
+          ),
+    ),
+  );
 
 // SDK 0.3.316 types `mcp_call` and `list_permission_rules` but has no Query method for them; its own readMcpResource sends control requests this way.
 async function sendClaudeControlRequest(
@@ -2001,6 +2033,10 @@ export const layerQueryRunner: Layer.Layer<
           Effect.tap((queryRuntime) =>
             restore(
               Effect.gen(function* () {
+                // An unknown agent name must never start a plain Claude session.
+                if (options.agent !== undefined) {
+                  yield* requireClaudeProviderAgentDefinition(queryRuntime, options.agent);
+                }
                 if (mcpServers !== undefined) {
                   const timedOut = (phase: ClaudeMcpRegistrationTimeoutError["phase"]) => () =>
                     Effect.logWarning("orchestration-v2.claude-mcp-registration-timeout", {
@@ -2715,6 +2751,7 @@ export function makeClaudeQueryOptions(input: {
   readonly appendSystemPromptFileText?: string;
   // Flag settings, because a user's settings.json env beats the process env in Claude Code.
   readonly toolSearchOverride?: "true";
+  readonly providerAgent?: ClaudeProviderAgent;
 }): ClaudeAgentSdkQueryOptions {
   const compiledSelection = compileClaudeModelSelection(input.modelSelection, input.modelCatalog);
   const {
@@ -2898,7 +2935,28 @@ export function makeClaudeQueryOptions(input: {
   ];
   const withDirectories =
     additionalDirectories.length === 0 ? options : { ...options, additionalDirectories };
-  return input.cwd === null ? withDirectories : { ...withDirectories, cwd: input.cwd };
+  const withCwd = input.cwd === null ? withDirectories : { ...withDirectories, cwd: input.cwd };
+  return input.providerAgent === undefined
+    ? withCwd
+    : claudeProviderAgentQueryOptions(withCwd, input.providerAgent);
+}
+
+/**
+ * Runs the session as a main-thread agent. The agent's own model and instructions apply, so
+ * T3's model, effort and system prompt are left out: Claude prefers T3's model when both are set.
+ */
+function claudeProviderAgentQueryOptions(
+  options: ClaudeAgentSdkQueryOptions,
+  providerAgent: ClaudeProviderAgent,
+): ClaudeAgentSdkQueryOptions {
+  const { model: _model, effort: _effort, systemPrompt: _systemPrompt, ...agentOptions } = options;
+  return {
+    ...agentOptions,
+    agent: providerAgent.name,
+    ...(providerAgent.projectConfigRoot === undefined
+      ? {}
+      : { projectConfigRoot: providerAgent.projectConfigRoot }),
+  };
 }
 
 /**
@@ -14772,6 +14830,19 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             ],
             { concurrency: "unbounded" },
           );
+          const configuredClaudeConfigDirectory =
+            adapterOptions.environment.CLAUDE_CONFIG_DIR?.trim() ?? "";
+          const providerAgent = yield* prepareClaudeProviderAgent({
+            agentName: turnInput.appThread.providerAgentName,
+            cwd: turnInput.runtimePolicy.cwd,
+            claudeConfigDirectory:
+              configuredClaudeConfigDirectory.length > 0
+                ? path.resolve(session.cwd, configuredClaudeConfigDirectory)
+                : undefined,
+            homeDirectory: yield* HostProcess.HomeDirectory,
+            fileSystem,
+            path,
+          });
           const closingExisting =
             existing !== null && (yield* Ref.get(queryContext)) === existing ? existing : null;
           const closedExistingNativeThreadId =
@@ -14850,6 +14921,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             supportedDialogKinds: ["resume_return"],
             ...(appendSystemPromptFileText === undefined ? {} : { appendSystemPromptFileText }),
             ...(toolSearchOverride === undefined ? {} : { toolSearchOverride }),
+            ...(providerAgent === undefined ? {} : { providerAgent }),
           });
           const resolvedTurnCwd = yield* fileSystem
             .realPath(turnInput.runtimePolicy.cwd ?? ".")

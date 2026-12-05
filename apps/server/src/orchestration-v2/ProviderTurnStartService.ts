@@ -250,8 +250,8 @@ const isProviderAdapterOpenSessionError = Schema.is(
 
 /**
  * Claude refuses these before it reads the prompt: replacing a process running background work,
- * launch arguments whose appended system prompt or settings cannot be read, or MCP registration
- * that never answers while the query opens. A query that ends before the turn attaches (such as a
+ * launch arguments whose appended system prompt or settings cannot be read, MCP registration
+ * that never answers while the query opens, or a main-thread agent T3 cannot start safely. A query that ends before the turn attaches (such as a
  * rejected resume point) never received the prompt either.
  */
 const PROMPT_REFUSAL_TAGS = [
@@ -260,6 +260,8 @@ const PROMPT_REFUSAL_TAGS = [
   "ClaudeAppendSystemPromptMissingValueError",
   "ClaudeSettingsLaunchArgError",
   "ClaudeMcpRegistrationTimeoutError",
+  "ClaudeProviderAgentUntrustedFolderError",
+  "ClaudeProviderAgentNotFoundError",
 ] as const;
 
 const refusedBeforePrompt = (error: unknown): boolean =>

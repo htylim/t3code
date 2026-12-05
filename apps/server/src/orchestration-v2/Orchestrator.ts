@@ -896,6 +896,17 @@ function metadataUpdateContinuation(
       };
 }
 
+/**
+ * A provider agent sets its own model, so its thread keeps the model it was created with.
+ * A different requested model would only restart the session, which ends its scheduled jobs.
+ */
+function providerAgentThreadModelSelection(
+  thread: Pick<OrchestrationV2AppThread, "providerAgentName" | "modelSelection">,
+  requestedModelSelection: ModelSelection,
+): ModelSelection {
+  return thread.providerAgentName === undefined ? requestedModelSelection : thread.modelSelection;
+}
+
 // A later command for the first message would leave the new thread committed with no run,
 // and every client would show it idle until that command landed.
 function threadCreateInitialMessage(
@@ -4312,6 +4323,29 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       nativeThreadId: ref.nativeId,
     });
 
+  /** Fails unless the thread's provider instance can start a session as a provider agent. */
+  const refuseProviderAgentWithoutSupport = Effect.fn(
+    "orchestrationV2.dispatch.refuseProviderAgentWithoutSupport",
+  )(function* (command: Extract<OrchestrationV2Command, { readonly type: "thread.create" }>) {
+    const adapter = yield* providerAdapters.get(command.modelSelection.instanceId).pipe(
+      Effect.mapError(
+        (cause) =>
+          new OrchestratorProviderAdapterError({
+            commandId: command.commandId,
+            providerInstanceId: command.modelSelection.instanceId,
+            cause,
+          }),
+      ),
+    );
+    const capabilities = yield* adapter.getCapabilities().pipe(mapDispatchError(command));
+    if (capabilities.threads.canStartAsProviderAgent === true) return;
+    return yield* new OrchestratorDispatchError({
+      commandId: command.commandId,
+      commandType: command.type,
+      cause: `Provider ${command.modelSelection.instanceId} cannot start a thread as an agent.`,
+    });
+  });
+
   const dispatchThreadCreate = Effect.fn("orchestrationV2.dispatch.threadCreate")(function* (
     command: Extract<OrchestrationV2Command, { readonly type: "thread.create" }>,
     events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
@@ -4331,6 +4365,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         threadId: command.threadId,
       });
     }
+    if (command.providerAgentName !== undefined) {
+      yield* refuseProviderAgentWithoutSupport(command);
+    }
 
     const now = yield* DateTime.now;
     const emitEvent = emit(events, command);
@@ -4348,6 +4385,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       branch: command.branch,
       worktreePath: command.worktreePath,
       ...(command.toolOverrides === undefined ? {} : { toolOverrides: command.toolOverrides }),
+      ...(command.providerAgentName === undefined
+        ? {}
+        : { providerAgentName: command.providerAgentName }),
       activeProviderThreadId: null,
       pullRequests: [],
       ...(command.linkOrigin === undefined ? {} : { linkOrigin: command.linkOrigin }),
@@ -4733,6 +4773,17 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         commandId: command.commandId,
         commandType: command.type,
         cause: `Thread ${command.threadId} is deleted.`,
+      });
+    }
+    if (
+      (command.type === "thread.model-selection.set" || command.type === "provider.switch") &&
+      thread.providerAgentName !== undefined &&
+      !modelSelectionsEqual(thread.modelSelection, command.modelSelection)
+    ) {
+      return yield* new OrchestratorDispatchError({
+        commandId: command.commandId,
+        commandType: command.type,
+        cause: `This thread runs as the ${thread.providerAgentName} agent, which sets its own model.`,
       });
     }
     if (
@@ -8065,7 +8116,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       ]);
       projection = applyToProjection(projection, event);
     }
-    let modelSelection = command.modelSelection ?? projection.thread.modelSelection;
+    let modelSelection = providerAgentThreadModelSelection(
+      projection.thread,
+      command.modelSelection ?? projection.thread.modelSelection,
+    );
     // Native goal commands must not steer an existing turn.
     const parsedGoalCommand = parseGoalCommand(command);
     const goalCommand =
@@ -13414,7 +13468,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         cause: "A guest's message cannot be edited. Cancel it instead.",
       });
     }
-    const modelSelection = command.modelSelection ?? queuedRunModelSelection(projection, queuedRun);
+    const modelSelection = providerAgentThreadModelSelection(
+      projection.thread,
+      command.modelSelection ?? queuedRunModelSelection(projection, queuedRun),
+    );
     yield* ensureGoalCommandSupported(
       command,
       { text: command.text, attachments: command.attachments ?? queuedMessage.attachments },

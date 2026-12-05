@@ -32,6 +32,7 @@ export * from "./managedPolicy.ts";
 export * from "./agentTools.ts";
 export * from "./git.ts";
 export * from "./forkWorktrees.ts";
+export * from "./providerAgent.ts";
 export * from "./vcs.ts";
 export * from "./sourceControl.ts";
 export * from "./projectClone.ts";

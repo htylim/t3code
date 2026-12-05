@@ -62,6 +62,16 @@ const adapter = {
   planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" as const }),
   openSession: () => Effect.die("No provider process needed for metadata controls"),
 } as ProviderAdapter.ProviderAdapterV2["Service"];
+const providerAgentInstanceId = ProviderInstanceId.make("claude-agent-capable");
+const providerAgentAdapter = {
+  ...adapter,
+  instanceId: providerAgentInstanceId,
+  getCapabilities: () =>
+    Effect.succeed({
+      ...CodexProviderCapabilitiesV2,
+      threads: { ...CodexProviderCapabilitiesV2.threads, canStartAsProviderAgent: true },
+    }),
+} as ProviderAdapter.ProviderAdapterV2["Service"];
 const layerDatabase = SqlitePersistence.layerMemory;
 const makeTestLayer = (
   wrapProjectionStore?: (
@@ -74,7 +84,7 @@ const makeTestLayer = (
     EffectOutbox.layer.pipe(Layer.provide(layerDatabase)),
     ProviderReplayHarness.layerWithRegistry(
       { name: "control-reads" },
-      ProviderAdapterRegistry.layerFromAdapters([adapter]),
+      ProviderAdapterRegistry.layerFromAdapters([adapter, providerAgentAdapter]),
       {
         databaseLayer: layerDatabase,
         runEffectWorker: false,
@@ -643,6 +653,58 @@ it.effect("mark unread leaves a future snooze untouched", () =>
       ...visited,
       lastVisitedAt: DateTime.subtract(completedAt, { milliseconds: 1 }),
     });
+  }).pipe(Effect.provide(layerTest)),
+);
+
+it.effect("a provider agent thread needs a capable provider and keeps its model", () =>
+  Effect.gen(function* () {
+    const orchestrator = yield* Orchestrator.OrchestratorV2;
+    const projections = yield* ProjectionStore.ProjectionStoreV2;
+    const createAgentThread = (threadId: ThreadId, selection: typeof modelSelection) =>
+      orchestrator.dispatch({
+        type: "thread.create",
+        commandId: CommandId.make(`create:${threadId}`),
+        threadId,
+        projectId: ProjectId.make("project:provider-agent"),
+        title: "Security watch",
+        modelSelection: selection,
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        branch: null,
+        worktreePath: null,
+        providerAgentName: "security-watch",
+        createdBy: "user",
+        creationSource: "web",
+      });
+
+    const refusedCreate = yield* Effect.exit(
+      createAgentThread(ThreadId.make("thread:provider-agent-codex"), modelSelection),
+    );
+    assert.isTrue(Exit.isFailure(refusedCreate));
+
+    const threadId = ThreadId.make("thread:provider-agent");
+    const agentSelection = { instanceId: providerAgentInstanceId, model: "claude-opus-5-5" };
+    yield* createAgentThread(threadId, agentSelection);
+    const shell = yield* projections.getThreadShell(threadId);
+    assert.equal(shell?.providerAgentName, "security-watch");
+
+    // The agent sets its own model; a change would only restart the session and end its jobs.
+    const refusedModelChange = yield* Effect.exit(
+      orchestrator.dispatch({
+        type: "thread.model-selection.set",
+        commandId: CommandId.make("provider-agent-model-change"),
+        threadId,
+        modelSelection: { ...agentSelection, model: "claude-haiku-5-5" },
+      }),
+    );
+    assert.isTrue(Exit.isFailure(refusedModelChange));
+    yield* orchestrator.dispatch({
+      type: "thread.model-selection.set",
+      commandId: CommandId.make("provider-agent-model-same"),
+      threadId,
+      modelSelection: agentSelection,
+    });
+    assert.deepEqual((yield* projections.getThread(threadId)).modelSelection, agentSelection);
   }).pipe(Effect.provide(layerTest)),
 );
 

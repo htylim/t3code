@@ -305,6 +305,27 @@ describe("ClaudeAdapterV2 runtime query policy", () => {
     assert.isUndefined(options.extraArgs?.["dangerously-skip-permissions"]);
   });
 
+  it("lets a main-thread agent bring its own model, effort and instructions", () => {
+    const options = ClaudeAdapterV2.makeClaudeQueryOptions({
+      modelSelection: {
+        ...CLAUDE_TEST_MODEL_SELECTION,
+        options: [{ id: "effort", value: "high" }],
+      },
+      nativeThreadId: "native-provider-agent",
+      resume: false,
+      cwd: "/worktrees/repo-feature",
+      permissionMode: "default",
+      providerAgent: { name: "security-watch", projectConfigRoot: "/repos/repo" },
+    });
+    assert.equal(options.agent, "security-watch");
+    assert.equal(options.projectConfigRoot, "/repos/repo");
+    // Claude prefers a passed model, and T3's preset prompt would bury the agent's identity line.
+    assert.isUndefined(options.model);
+    assert.isUndefined(options.effort);
+    assert.isUndefined(options.systemPrompt);
+    assert.equal(options.cwd, "/worktrees/repo-feature");
+  });
+
   it("passes the thread's other folders and every --add-dir and --plugin-dir launch directory to Claude", () => {
     const options = ClaudeAdapterV2.makeClaudeQueryOptions({
       modelSelection: CLAUDE_TEST_MODEL_SELECTION,
