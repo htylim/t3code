@@ -12414,6 +12414,145 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     ),
   );
 
+  /** Builds the tool call and structured tool result frames of one CronCreate or CronDelete call. */
+  const sessionCronToolFrames = (input: {
+    readonly toolName: "CronCreate" | "CronDelete";
+    readonly toolUseId: string;
+    readonly uuids: readonly [string, string];
+    readonly toolInput: Record<string, unknown>;
+    readonly toolUseResult: Record<string, unknown>;
+  }) => [
+    claudeSdkFrame({
+      type: "assistant",
+      message: {
+        model: "claude-sonnet-4-6",
+        id: `msg_${input.toolUseId}`,
+        type: "message",
+        role: "assistant",
+        content: [
+          { type: "tool_use", id: input.toolUseId, name: input.toolName, input: input.toolInput },
+        ],
+        stop_reason: null,
+        stop_sequence: null,
+        usage: { input_tokens: 1, output_tokens: 1 },
+      },
+      parent_tool_use_id: null,
+      uuid: input.uuids[0],
+      session_id: WAKE_NATIVE_SESSION,
+    }),
+    claudeSdkFrame({
+      type: "user",
+      message: {
+        role: "user",
+        content: [{ type: "tool_result", tool_use_id: input.toolUseId, content: "Done." }],
+      },
+      parent_tool_use_id: null,
+      uuid: input.uuids[1],
+      session_id: WAKE_NATIVE_SESSION,
+      tool_use_result: input.toolUseResult,
+    }),
+  ];
+
+  it.effect("a recurring CronCreate job holds the idle process until CronDelete removes it", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeWakeHarness;
+      const now = yield* DateTime.now;
+      const nextFireAt = DateTime.toEpochMillis(now) + 600_000;
+      yield* harness.runtime.startTurn(
+        makeClaudeTestTurnInput({
+          threadId: harness.threadId,
+          providerThread: harness.providerThread,
+          now,
+          attemptId: RunAttemptId.make("attempt-claude-session-cron-create"),
+          text: "Check every 10 minutes.",
+          attachments: [],
+        }),
+      );
+      for (const frame of [
+        ...sessionCronToolFrames({
+          toolName: "CronCreate",
+          toolUseId: "toolu_session_cron_create",
+          uuids: ["00000000-0000-4000-8000-000000002401", "00000000-0000-4000-8000-000000002402"],
+          toolInput: { cron: "*/10 * * * *", prompt: "check", recurring: true },
+          toolUseResult: {
+            id: "ef82049f",
+            humanSchedule: "Every 10 minutes",
+            recurring: true,
+            nextFireAt,
+          },
+        }),
+        makeResultFrame({ uuid: "00000000-0000-4000-8000-000000002403", result: "Scheduled." }),
+      ]) {
+        yield* Queue.offer(harness.sdkMessages, frame);
+      }
+      yield* harness.awaitTerminal(1);
+      // The job lives in the CLI process, so idle release would end it without a word.
+      assert.isTrue(yield* harness.hasPendingBackgroundWork);
+      assert.isFalse(backgroundWorkHoldsCompletion(publishedRoster(harness)));
+      const settledThread = providerThreadRosterEvents(harness.events).at(-1)?.providerThread;
+      // The job is not running work, so the thread settles and shows no Waiting task.
+      assert.isFalse(
+        yield* harness.runtime.hasPendingBackgroundWorkForThread!(
+          settledThread ?? harness.providerThread,
+        ),
+      );
+      // A restart would end the job without a word, so the turn is refused with a reason.
+      const refused = yield* harness.runtime
+        .startTurn(
+          makeClaudeTestTurnInput({
+            threadId: harness.threadId,
+            providerThread: settledThread ?? harness.providerThread,
+            now,
+            attemptId: RunAttemptId.make("attempt-claude-session-cron-model-change"),
+            text: "Switch models.",
+            attachments: [],
+            modelSelection: CLAUDE_TEST_RESTART_MODEL_SELECTION,
+          }),
+        )
+        .pipe(Effect.result);
+      assert.equal(refused._tag, "Failure");
+      if (refused._tag === "Failure") {
+        const refusal = refused.failure.cause;
+        assert.instanceOf(refusal, ClaudeAdapterV2.ClaudeBackgroundWorkBlocksQueryReplacementError);
+        assert.equal(refusal.blockedBy, "scheduled-job");
+      }
+
+      yield* harness.runtime.startTurn(
+        makeClaudeTestTurnInput({
+          threadId: harness.threadId,
+          providerThread: settledThread ?? harness.providerThread,
+          now,
+          attemptId: RunAttemptId.make("attempt-claude-session-cron-delete"),
+          text: "Stop checking.",
+          attachments: [],
+        }),
+      );
+      for (const frame of [
+        ...sessionCronToolFrames({
+          toolName: "CronDelete",
+          toolUseId: "toolu_session_cron_delete",
+          uuids: ["00000000-0000-4000-8000-000000002404", "00000000-0000-4000-8000-000000002405"],
+          toolInput: { id: "ef82049f" },
+          toolUseResult: { id: "ef82049f" },
+        }),
+        makeResultFrame({ uuid: "00000000-0000-4000-8000-000000002406", result: "Deleted." }),
+      ]) {
+        yield* Queue.offer(harness.sdkMessages, frame);
+      }
+      yield* harness.awaitTerminal(2);
+      assert.isFalse(yield* harness.hasPendingBackgroundWork);
+    }).pipe(
+      Effect.provide(
+        Layer.mergeAll(
+          IdAllocator.layer,
+          McpProviderSessions.layer,
+          NodeServices.layer,
+          NodeCrypto.layer,
+        ),
+      ),
+    ),
+  );
+
   it.effect("Stop on a thread waiting for a ScheduleWakeup closes Claude and drops the hold", () =>
     Effect.gen(function* () {
       let closes = 0;

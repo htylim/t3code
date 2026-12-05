@@ -968,9 +968,15 @@ class ClaudeMcpRegistrationTimeoutError extends Schema.TaggedError<ClaudeMcpRegi
 
 export class ClaudeBackgroundWorkBlocksQueryReplacementError extends Schema.TaggedError<ClaudeBackgroundWorkBlocksQueryReplacementError>()(
   "ClaudeBackgroundWorkBlocksQueryReplacementError",
-  {},
+  {
+    /** A session cron job, unlike running work, never finishes by itself. */
+    blockedBy: Schema.optional(Schema.Literals(["running-work", "scheduled-job"])),
+  },
 ) {
   override get message(): string {
+    if (this.blockedBy === "scheduled-job") {
+      return "Claude has a scheduled job (CronCreate) in this session, and this model or setting change would end it. Ask Claude to delete the job, or press Stop, then send the message again.";
+    }
     return "Claude is still running background agents or commands, and this model or setting change would end them. Wait for them to finish, or press Stop, then send the message again.";
   }
 }
@@ -4581,6 +4587,47 @@ const CLAUDE_SCHEDULED_WAKEUP_TASK: OrchestrationV2PendingBackgroundTask = {
 // most 60 s before the minute-rounded scheduledFor it reports; the rest is slack.
 const CLAUDE_SCHEDULED_WAKEUP_EARLY_FIRE_MARGIN_MS = 120_000;
 
+/** A CronCreate job. The CLI fires it as a turn while idle, and it dies with the process. */
+interface ClaudeSessionCronJob {
+  /** False for a job that fires once and then deletes itself. */
+  readonly recurring: boolean;
+  /** Epoch ms of the next run, when Claude reports it. */
+  readonly nextFireAt: number | undefined;
+}
+
+// A one-shot job's turn starts after nextFireAt, and that turn keeps the process busy by itself.
+const CLAUDE_SESSION_CRON_ONE_SHOT_GRACE_MS = 120_000;
+
+/**
+ * Reads the job from the structured result of one CronCreate call.
+ * Returns undefined when the result has no job id, as for a failed call.
+ */
+function claudeSessionCronJobFromCreateResult(
+  toolUseResult: unknown,
+): { readonly jobId: string; readonly job: ClaudeSessionCronJob } | undefined {
+  if (typeof toolUseResult !== "object" || toolUseResult === null) return undefined;
+  const jobId = Reflect.get(toolUseResult, "id");
+  if (typeof jobId !== "string" || jobId.length === 0) return undefined;
+  const nextFireAt = Reflect.get(toolUseResult, "nextFireAt");
+  return {
+    jobId,
+    job: {
+      // CronCreate makes a recurring job unless the agent asks for a one-shot.
+      recurring: Reflect.get(toolUseResult, "recurring") !== false,
+      nextFireAt: typeof nextFireAt === "number" ? nextFireAt : undefined,
+    },
+  };
+}
+
+/**
+ * Tells whether a job can still fire, so the CLI process must stay alive for it.
+ * True for a recurring job, and for a one-shot job until shortly after its run time.
+ */
+function claudeSessionCronJobCanStillFire(job: ClaudeSessionCronJob, nowMs: number): boolean {
+  if (job.recurring || job.nextFireAt === undefined) return true;
+  return nowMs < job.nextFireAt + CLAUDE_SESSION_CRON_ONE_SHOT_GRACE_MS;
+}
+
 // The CLI answers a control request such as setModel with a replayed local-command user frame.
 // It belongs to no turn, so on an idle session it is not the start of a wake.
 function isClaudeLocalCommandEcho(message: SDKMessage): boolean {
@@ -7128,6 +7175,59 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             scheduledWakeupsByNativeThread.delete(nativeThreadId);
           }
         });
+        // CronCreate reports no background task either, so its tool results are the only record
+        // of jobs that will start turns while the process idles. Like a wakeup, a job holds the
+        // process but stays out of the Waiting roster. An exited process loses its jobs, and that
+        // clears this record.
+        const sessionCronToolNamesByToolUseId = new Map<string, "CronCreate" | "CronDelete">();
+        const sessionCronJobsByNativeThread = new Map<string, Map<string, ClaudeSessionCronJob>>();
+        /** Records the jobs that CronCreate adds and CronDelete removes in one Claude session. */
+        const trackClaudeSessionCronJobs = (nativeThreadId: string, message: SDKMessage) => {
+          for (const toolUse of claudeToolUseBlocksFromAssistantMessage(message)) {
+            if (toolUse.name === "CronCreate" || toolUse.name === "CronDelete") {
+              sessionCronToolNamesByToolUseId.set(toolUse.id, toolUse.name);
+            }
+          }
+          if (message.type !== "user") return;
+          const returnedToolNames: Array<"CronCreate" | "CronDelete"> = [];
+          for (const toolResult of claudeToolResultBlocksFromUserMessage(message)) {
+            const toolName = sessionCronToolNamesByToolUseId.get(toolResult.tool_use_id);
+            if (toolName === undefined) continue;
+            sessionCronToolNamesByToolUseId.delete(toolResult.tool_use_id);
+            returnedToolNames.push(toolName);
+          }
+          // The structured result belongs to the message, so it is readable only for one result.
+          if (returnedToolNames.length !== 1) return;
+          const jobs =
+            sessionCronJobsByNativeThread.get(nativeThreadId) ??
+            new Map<string, ClaudeSessionCronJob>();
+          if (returnedToolNames[0] === "CronCreate") {
+            const created = claudeSessionCronJobFromCreateResult(message.tool_use_result);
+            if (created !== undefined) jobs.set(created.jobId, created.job);
+          } else {
+            const deletedJobId =
+              typeof message.tool_use_result === "object" && message.tool_use_result !== null
+                ? Reflect.get(message.tool_use_result, "id")
+                : undefined;
+            if (typeof deletedJobId === "string") jobs.delete(deletedJobId);
+          }
+          if (jobs.size === 0) {
+            sessionCronJobsByNativeThread.delete(nativeThreadId);
+          } else {
+            sessionCronJobsByNativeThread.set(nativeThreadId, jobs);
+          }
+        };
+        /** Tells whether a cron job can still start a turn: in one Claude session, or in any. */
+        const hasSessionCronJobThatCanFire = Effect.fnUntraced(function* (nativeThreadId?: string) {
+          const nowMs = DateTime.toEpochMillis(yield* DateTime.now);
+          for (const [jobsNativeThreadId, jobs] of sessionCronJobsByNativeThread) {
+            if (nativeThreadId !== undefined && jobsNativeThreadId !== nativeThreadId) continue;
+            for (const job of jobs.values()) {
+              if (claudeSessionCronJobCanStillFire(job, nowMs)) return true;
+            }
+          }
+          return false;
+        });
         const publishedPendingBackgroundTasks = (
           nativeThreadId: string | null,
           roster: ReadonlyMap<string, OrchestrationV2PendingBackgroundTask>,
@@ -8035,6 +8135,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                 ].filter((task) => !(wakeRequested && bufferedTaskNotificationIds.has(task.taskId)))
               : [];
           scheduledWakeupsByNativeThread.delete(nativeThreadId);
+          sessionCronJobsByNativeThread.delete(nativeThreadId);
           possibleEarlyWakeNativeThreads.delete(nativeThreadId);
           heldTurnNotificationsByNativeThread.delete(nativeThreadId);
           yield* clearPendingBackgroundTasksForNativeThread(nativeThreadId);
@@ -11890,6 +11991,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           // Track before routing: idle-wake Monitors report tasks before replaying their tool calls.
           yield* trackClaudeMonitorCalls(message);
           yield* trackClaudeScheduledWakeup(liveQuery.nativeThreadId, message);
+          trackClaudeSessionCronJobs(liveQuery.nativeThreadId, message);
           // Update before routing because the idle wake gate reads this.
           if (
             message.type === "system" &&
@@ -14532,6 +14634,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             const keepsWork =
               (yield* liveProcessRunsBackgroundWork(existing)) ||
               scheduledWakeupsByNativeThread.has(nativeThreadId) ||
+              (yield* hasSessionCronJobThatCanFire(nativeThreadId)) ||
               (yield* holdsBufferedWake(
                 nativeThreadId,
                 (yield* Ref.get(wakeBuffers)).get(nativeThreadId)?.messages ?? [],
@@ -14632,10 +14735,18 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             (yield* Ref.get(queryContext)) === existing &&
             (existing.nativeThreadId === nativeThreadId ||
               existing.lastTurn?.input.threadId === turnInput.threadId) &&
-            !existing.stopping &&
-            (yield* liveProcessRunsBackgroundWork(existing))
+            !existing.stopping
           ) {
-            return yield* new ClaudeBackgroundWorkBlocksQueryReplacementError();
+            if (yield* liveProcessRunsBackgroundWork(existing)) {
+              return yield* new ClaudeBackgroundWorkBlocksQueryReplacementError({
+                blockedBy: "running-work",
+              });
+            }
+            if (yield* hasSessionCronJobThatCanFire(existing.nativeThreadId)) {
+              return yield* new ClaudeBackgroundWorkBlocksQueryReplacementError({
+                blockedBy: "scheduled-job",
+              });
+            }
           }
 
           if (reuseLaunchSettings) {
@@ -15908,9 +16019,11 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           backgroundTasksEndWithProcess: true,
           hasPendingBackgroundWork: Effect.gen(function* () {
             // A wakeup can be up to an hour out, past the idle timeout, and dies with the process.
+            // A session cron job also dies with it.
             if (
               scheduledWakeupsByNativeThread.size > 0 ||
-              heldTurnNotificationsByNativeThread.size > 0
+              heldTurnNotificationsByNativeThread.size > 0 ||
+              (yield* hasSessionCronJobThatCanFire())
             ) {
               return true;
             }

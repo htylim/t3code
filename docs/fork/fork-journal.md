@@ -313,6 +313,22 @@ Section template:
 
 ### Providers
 
+#### Claude session cron jobs keep the process alive
+
+- What: A job that Claude's `CronCreate` schedules keeps the Claude CLI process from idle release,
+  the same way a pending `ScheduleWakeup` does. A recurring job holds the process until
+  `CronDelete` removes it or the process exits. A one-shot job holds it until shortly after its
+  run time. Jobs do not show in the Waiting roster. A model or setting change that must restart
+  the process is refused with a message while a job can still fire, unlike for a wakeup.
+- Why: Session cron jobs live only in the CLI process. T3 released an idle Claude process after
+  about 2 minutes, so a job that ran every 10 minutes died after its first run, with no message.
+  A restart for a model change ended jobs the same way. A recurring job can live for days, so
+  the refusal does not follow upstream's choice to let a wakeup (at most an hour) be lost.
+- Merge notes: The tracking is in `ClaudeAdapterV2.ts`, beside the `ScheduleWakeup` tracking. It
+  hooks into the live message loop, the process reset, the stale-process check, and
+  `hasPendingBackgroundWork`. The idle pin limit in `ProviderSessionManager.ts` still bounds a
+  silent session.
+
 #### OpenCode reloads when a plugin model is missing
 
 - What: Before an OpenCode turn starts, if the directory's model catalog does not list the selected
