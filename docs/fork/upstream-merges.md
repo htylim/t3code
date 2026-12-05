@@ -133,7 +133,8 @@ distinguish them from regressions. Fix a small existing defect when it fits the 
 Report a larger detour instead of expanding the task.
 
 Use Replay for provider-independent streaming checks. When real provider behavior is required,
-use only Personal with Luna at low reasoning effort. Verify the selected account, model, and
+use only a `Personal` instance and a cheap model, as the
+[fork guidelines](fork-guidelines.md#develop-and-verify) describe. Verify the selected account, model, and
 background title/text-generation defaults before sending. Do not inherit an expensive model
 from copied threads or use another account.
 

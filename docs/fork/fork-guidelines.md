@@ -169,15 +169,16 @@ vp run dev
 `vp run dev` starts the server and web client and prints a one-time pairing URL. Use
 `vp run dev:desktop` for desktop development.
 
-All live tests must use the ChatGPT provider instance named `Personal`, authenticated with the
-personal ChatGPT subscription. Its configured Codex home is `~/.codex-personal` and its shadow
-home is `~/.codex-t3/personal`. Never use another provider instance or account for testing,
-including the ShipHero ChatGPT or Claude accounts. If Personal is unavailable, stop live
-provider testing and report the blocker. Do not fall back to another provider.
+All live tests must use a provider instance named `Personal`, authenticated with a personal
+subscription. Use the `Personal` instance of the provider that the change needs. For ChatGPT, its
+configured Codex home is `~/.codex-personal` and its shadow home is `~/.codex-t3/personal`.
+Never use another provider instance or account for testing, including the ShipHero ChatGPT or
+Claude accounts. If the needed `Personal` instance is unavailable, stop live provider testing and
+report the blocker. Do not fall back to another provider or instance.
 
-Never use expensive models for live provider tests. Use cheap models such as Luna or Sonnet.
-With the required Personal provider, select Luna with low reasoning effort. Keep test prompts
-and responses short, including background title-generation prompts.
+Never use expensive models for live provider tests. Use cheap models: Luna with low reasoning
+effort for ChatGPT, Haiku or Sonnet for Claude. Keep test prompts and responses short, including
+background title-generation prompts.
 
 Explicitly select and verify the Personal provider instance and test model before sending a turn;
 do not rely on app defaults or inherit a provider or expensive model from an existing conversation.
