@@ -1,4 +1,8 @@
-import type { ExecutionEnvironmentPlatformOs, FileManagerRevealKind } from "@t3tools/contracts";
+import type {
+  ExecutionEnvironmentPlatformOs,
+  FileManagerRevealKind,
+  ServerConfig,
+} from "@t3tools/contracts";
 import { msg } from "gt-react";
 
 import { m, type MessageResolver } from "~/i18n/messages";
@@ -27,4 +31,17 @@ export function revealInFileExplorerLabelForKind(
   if (kind === "finder") return resolve(msg("Reveal in Finder"));
   if (kind === "file-explorer") return resolve(msg("Reveal in File Explorer"));
   return resolve(msg("Reveal in Files"));
+}
+
+/**
+ * Names the server host's file manager. WSL reports Linux but reveals in Windows Explorer,
+ * so the server's reveal kind wins over its OS.
+ */
+export function revealInFileExplorerLabelForServer(
+  serverConfig: Pick<ServerConfig, "shellRevealInFileManagerKind" | "environment">,
+  resolve: MessageResolver = m,
+): string {
+  return serverConfig.shellRevealInFileManagerKind === undefined
+    ? revealInFileExplorerLabelForOs(serverConfig.environment.platform.os, resolve)
+    : revealInFileExplorerLabelForKind(serverConfig.shellRevealInFileManagerKind, resolve);
 }

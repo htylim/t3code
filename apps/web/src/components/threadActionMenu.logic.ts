@@ -29,6 +29,7 @@ export type ThreadActionMenuId =
   | "share-guest"
   | "move-workspace"
   | "continue-elsewhere"
+  | "reveal-in-file-manager"
   | "copy"
   | "copy-path"
   | "copy-branch"
@@ -141,6 +142,11 @@ export interface ThreadActionMenuState {
   readonly canMoveWorkspace?: boolean;
   /** A No project thread with its own folder, on a server that can promote it. */
   readonly canTurnIntoProject?: boolean;
+  /**
+   * Label of the item that opens the thread's folder in the host's file manager, such as
+   * "Reveal in Finder". Set only when the server runs on this machine and can open folders.
+   */
+  readonly revealInFileManagerLabel?: string;
 }
 
 /** Local navigation, read markers, and copying remain available to read-only clients. */
@@ -334,11 +340,21 @@ export function buildThreadActionMenuItems(
           },
         ]
       : []),
+    ...(state.revealInFileManagerLabel
+      ? [
+          {
+            id: "reveal-in-file-manager" as const,
+            label: state.revealInFileManagerLabel,
+            icon: "folder-tree",
+            separatorBefore: true,
+          },
+        ]
+      : []),
     {
       id: "copy",
       label: resolve(msg({ context: "submenu of things to copy" })`Copy`),
       icon: "copy",
-      separatorBefore: true,
+      separatorBefore: !state.revealInFileManagerLabel,
       children: [
         {
           id: "copy-path",

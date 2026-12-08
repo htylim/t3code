@@ -172,6 +172,15 @@ Section template:
   the device. Web and desktop only.
 - Why: Get alerts for the few threads that matter without notifications for every thread.
 
+#### Reveal in Finder from the thread menu
+
+- What: The sidebar thread menu offers **Reveal in Finder** (File Explorer or Files on other hosts)
+  above Copy. It opens the thread's worktree, or the project folder, in the host's file manager.
+  It shows only when the thread's server runs on this machine. Web and desktop only.
+- Why: Reach a thread's folder without opening the thread first.
+- Merge notes: It uses upstream's server open-in-editor command, not the desktop-only reveal call,
+  so locally hosted web works too.
+
 #### Project filter and switching
 
 - What: **Project: Switch** (no default shortcut) opens a project picker, opens that project's

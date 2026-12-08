@@ -193,6 +193,10 @@ import { useThreadSearch } from "../state/queries";
 import { threadTriagePermitted, useOrchestrationCommand } from "../state/use-orchestration-command";
 import { readEnvironmentScope, useEnvironmentScope } from "../state/session";
 import { appAtomRegistry } from "../rpc/atomRegistry";
+import { readRemoteOpenState } from "../remoteOpen";
+import { shellEnvironment } from "../state/shell";
+import { useAtomCommand } from "../state/use-atom-command";
+import { revealInFileExplorerLabelForServer } from "./preview/fileExplorerLabel";
 import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
 import { openGuestShareDialog } from "./chat/guestShareDialogState";
 import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
@@ -1090,6 +1094,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const regenerateThreadTitle = useOrchestrationCommand(threadEnvironment.regenerateTitle, {
     reportFailure: false,
   });
+  const openInEditor = useAtomCommand(shellEnvironment.openInEditor, "open in editor");
   const { copyToClipboard: copyPathToClipboard } = useCopyToClipboard<{ path: string }>({
     onError: (error) => {
       toastManager.add(
@@ -3101,6 +3106,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           thread.worktreePath ??
           projectByKey.get(`${thread.environmentId}:${thread.projectId}`)?.workspaceRoot ??
           null;
+        const threadServerConfig = serverConfigs.get(thread.environmentId);
+        // The file manager opens on the server host, so only offer it when that is this machine.
+        const canRevealInFileManager =
+          threadWorkspacePath !== null &&
+          threadServerConfig?.availableEditors.includes("file-manager") === true &&
+          readRemoteOpenState(thread.environmentId).mode === "local-exec";
         const configLoaded = serverConfigs.has(thread.environmentId);
         const supportsAutoSettleOptOut =
           serverConfigs.get(thread.environmentId)?.environment.capabilities
@@ -3156,6 +3167,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 canShareWithGuest: appAtomRegistry.get(
                   canShareWithGuestAtom(threadRef.environmentId),
                 ),
+                ...(canRevealInFileManager && threadServerConfig
+                  ? {
+                      revealInFileManagerLabel: revealInFileExplorerLabelForServer(
+                        threadServerConfig,
+                        m,
+                      ),
+                    }
+                  : {}),
                 canMoveWorkspace:
                   thread.lineage.relationshipToParent !== "subagent" &&
                   threadCanStartHandoff(thread.handoff) &&
@@ -3333,6 +3352,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           }
           case "mark-unread":
             markThreadUnread(threadRef);
+            return;
+          case "reveal-in-file-manager":
+            if (threadWorkspacePath) {
+              void openInEditor({
+                environmentId: threadRef.environmentId,
+                input: { cwd: threadWorkspacePath, editor: "file-manager" },
+              });
+            }
             return;
           case "copy-path":
             if (!threadWorkspacePath) {
