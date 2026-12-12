@@ -16,9 +16,10 @@ import {
   type ThreadSearchShell,
 } from "./threadSearch.ts";
 import { adjacentGroupMembers, placePinnedGroups } from "./threadGroups.ts";
-import { effectiveSnoozed } from "./threadSettled.ts";
+import { compareSnoozeWakeLabels, effectiveSnoozed } from "./threadSettled.ts";
 import { isShownUnderParent, movedThreadCopyKeys } from "./threadShell.ts";
 import {
+  activeThreadAnchorTimestampMs,
   sortActiveThreadsByOrderKey,
   sortPinnedThreadsByOrderKey,
   sortSettledThreads,
@@ -51,24 +52,42 @@ export interface FilterVisibleThreadListOptions {
 const EMPTY_KEYS: ReadonlySet<string> = new Set();
 const EMPTY_THREADS: ReadonlyArray<never> = [];
 
-function firstValidTimestampMs(...candidates: ReadonlyArray<string | null | undefined>): number {
-  for (const candidate of candidates) {
-    if (candidate == null) continue;
-    const parsed = Date.parse(candidate);
-    if (!Number.isNaN(parsed)) return parsed;
-  }
-  return 0;
-}
-
-function sortSnoozedThreads<T extends { readonly snoozedUntil?: string | null | undefined }>(
-  threads: readonly T[],
-): T[] {
+/**
+ * Sorts snoozed threads by the wake label they show, soonest first.
+ *
+ * Threads with the same wake label put the youngest first, so the order matches their age labels.
+ */
+function sortSnoozedThreads<
+  T extends Pick<PartitionableThread, "snoozedUntil" | "createdAt" | "unsettledAt">,
+>(threads: readonly T[], now: string): T[] {
   // Hermes lacks Array.prototype.toSorted.
   return [...threads].sort(
     (left, right) =>
-      firstValidTimestampMs(left.snoozedUntil ?? null) -
-      firstValidTimestampMs(right.snoozedUntil ?? null),
+      compareSnoozeWakeLabels(left.snoozedUntil ?? null, right.snoozedUntil ?? null, { now }) ||
+      activeThreadAnchorTimestampMs(right) - activeThreadAnchorTimestampMs(left),
   );
+}
+
+/**
+ * Finds the earliest valid wake time of the given snoozed threads.
+ *
+ * Returns:
+ *   The earliest `snoozedUntil`, or null when no thread has a valid wake time.
+ */
+function earliestSnoozeWakeAt(
+  threads: ReadonlyArray<{ readonly snoozedUntil?: string | null | undefined }>,
+): string | null {
+  let earliestWakeAt: string | null = null;
+  let earliestWakeMs = Number.POSITIVE_INFINITY;
+  for (const thread of threads) {
+    if (thread.snoozedUntil == null) continue;
+    const wakeMs = Date.parse(thread.snoozedUntil);
+    if (wakeMs < earliestWakeMs) {
+      earliestWakeAt = thread.snoozedUntil;
+      earliestWakeMs = wakeMs;
+    }
+  }
+  return earliestWakeAt;
 }
 
 /** Reuses the last sorted settled array when input elements are reference-identical. */
@@ -285,13 +304,11 @@ export function partitionThreadList<T extends PartitionableThread>(
     true,
   );
   const workingThreads = adjacentGroupMembers(sortWorkingThreadsBySend(working), true);
-  const snoozedByWake = sortSnoozedThreads(snoozed);
-  const snoozedThreads = adjacentGroupMembers(snoozedByWake, true);
+  const snoozedThreads = adjacentGroupMembers(sortSnoozedThreads(snoozed, input.now), true);
   // Settled stays in settled order: the shelf pages by thread, then gathers each page's groups.
   const settledThreads = (input.sortSettled ?? sortSettledThreads)(settled);
-  // Read before grouping: listing groups first can put a later wake on the first row.
-  const nextSnoozeWakeAt =
-    snoozedByWake.find((thread) => thread.snoozedUntil != null)?.snoozedUntil ?? null;
+  // Not the first row: groups list first, and equal wake labels sort by age.
+  const nextSnoozeWakeAt = earliestSnoozeWakeAt(snoozed);
 
   return {
     visibleThreads,

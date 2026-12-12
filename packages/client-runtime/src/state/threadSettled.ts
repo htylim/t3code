@@ -423,24 +423,85 @@ export function pickSnoozePreset(input: {
   );
 }
 
+/**
+ * The wait until a timed snooze wakes, rounded the way its wake label shows it.
+ *
+ * Attributes:
+ *   unit: The unit the label uses.
+ *   amount: The number the label shows, for example 3 in "3h".
+ */
+interface SnoozeWakeLabelWait {
+  readonly unit: "minutes" | "hours" | "days";
+  readonly amount: number;
+}
+
+const SNOOZE_WAKE_LABEL_UNIT_RANK = { minutes: 0, hours: 1, days: 2 } as const;
+
+/**
+ * Rounds the wait until a timed snooze wakes, as its wake label shows it.
+ *
+ * Returns:
+ *   The rounded wait, or null when the snooze wakes now or a time is not valid.
+ */
+function roundSnoozeWakeLabelWait(snoozedUntil: string, now: string): SnoozeWakeLabelWait | null {
+  const wakeMs = Date.parse(snoozedUntil);
+  const nowMs = Date.parse(now);
+  if (Number.isNaN(wakeMs) || Number.isNaN(nowMs) || wakeMs <= nowMs) return null;
+  // Count clock minutes: callers pass a minute-floored or live `now`, and durations keep seconds.
+  const minutes = Math.max(1, Math.floor(wakeMs / 60_000) - Math.floor(nowMs / 60_000));
+  if (minutes < 60) return { unit: "minutes", amount: minutes };
+  if (minutes < 24 * 60) return { unit: "hours", amount: Math.ceil(minutes / 60) };
+  return { unit: "days", amount: Math.ceil(minutes / (24 * 60)) };
+}
+
 export function snoozeWakeLabel(
   snoozedUntil: string,
   options: { readonly now: string },
   resolve: M = mFallback,
 ): string {
   if (isIndefiniteSnooze(snoozedUntil)) return "∞";
-  const wakeMs = Date.parse(snoozedUntil);
-  const nowMs = Date.parse(options.now);
-  const now = () => resolve(msg({ context: "a snoozed thread wakes now" })`now`);
-  if (Number.isNaN(wakeMs) || Number.isNaN(nowMs)) return now();
-  if (wakeMs <= nowMs) return now();
-  // Count clock minutes: callers pass a minute-floored or live `now`, and durations keep seconds.
-  const minutes = Math.max(1, Math.floor(wakeMs / 60_000) - Math.floor(nowMs / 60_000));
-  if (minutes < 60) return resolve(msg`${{ minutes: String(minutes) }}m`);
-  if (minutes < 24 * 60) {
-    return resolve(msg`${{ hours: String(Math.ceil(minutes / 60)) }}h`);
+  const wait = roundSnoozeWakeLabelWait(snoozedUntil, options.now);
+  if (wait === null) return resolve(msg({ context: "a snoozed thread wakes now" })`now`);
+  if (wait.unit === "minutes") return resolve(msg`${{ minutes: String(wait.amount) }}m`);
+  if (wait.unit === "hours") return resolve(msg`${{ hours: String(wait.amount) }}h`);
+  return resolve(msg`${{ days: String(wait.amount) }}d`);
+}
+
+/**
+ * Orders a snooze by the wake label it shows, so equal labels get equal keys.
+ *
+ * Returns:
+ *   A [unit rank, amount] pair. "now" sorts first and an indefinite snooze sorts last.
+ */
+function snoozeWakeLabelSortKey(
+  snoozedUntil: string | null,
+  now: string,
+): readonly [number, number] {
+  if (snoozedUntil !== null && isIndefiniteSnooze(snoozedUntil)) {
+    return [Number.POSITIVE_INFINITY, 0];
   }
-  return resolve(msg`${{ days: String(Math.ceil(minutes / (24 * 60))) }}d`);
+  const wait = snoozedUntil === null ? null : roundSnoozeWakeLabelWait(snoozedUntil, now);
+  if (wait === null) return [-1, 0];
+  return [SNOOZE_WAKE_LABEL_UNIT_RANK[wait.unit], wait.amount];
+}
+
+/**
+ * Compares two snoozes by the wake labels they show at `now`.
+ *
+ * Two snoozes with the same label, for example both "2h", compare as equal.
+ *
+ * Returns:
+ *   A negative number when the left label wakes sooner, 0 when the labels match.
+ */
+export function compareSnoozeWakeLabels(
+  leftSnoozedUntil: string | null,
+  rightSnoozedUntil: string | null,
+  options: { readonly now: string },
+): number {
+  const [leftUnitRank, leftAmount] = snoozeWakeLabelSortKey(leftSnoozedUntil, options.now);
+  const [rightUnitRank, rightAmount] = snoozeWakeLabelSortKey(rightSnoozedUntil, options.now);
+  if (leftUnitRank !== rightUnitRank) return leftUnitRank < rightUnitRank ? -1 : 1;
+  return leftAmount - rightAmount;
 }
 
 export type CustomSnoozeInput =
