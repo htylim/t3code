@@ -689,7 +689,8 @@ type SidebarThreadRowProps = {
   // "folder" is a one-line row inside a boring sidebar project folder;
   // "folder-multiline" adds the card's top and bottom line items under it.
   // "outline" is a row under a thread group.
-  variant: "card" | "slim" | "folder" | "folder-multiline" | "outline";
+  // "outline-compact" (fork) is a one-line row under a thread group, like "slim".
+  variant: "card" | "slim" | "folder" | "folder-multiline" | "outline" | "outline-compact";
   /** Outline rows: the last row ends the group's connector line. */
   lastInGroup?: boolean | undefined;
   /** The heading of this row's group is being dragged, and the row moves with it. */
@@ -1178,7 +1179,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   // Closing here, not just masking, keeps the menu from reopening when the button returns.
   if (snoozeMenuOpenRaw && !showSnoozeButton) setSnoozeMenuOpen(false);
   const snoozeMenuOpen = snoozeMenuOpenRaw && showSnoozeButton;
-  const hasStatusSlotControls = props.settlementSupported || showSnoozeButton || hasUnsentDraft;
+  // Fork: a full Snoozed card keeps the Snoozed row's only hover action, Wake.
+  const wakesFromCard = variantAction === "unsnooze";
+  const hasStatusSlotControls = wakesFromCard
+    ? props.snoozeSupported
+    : props.settlementSupported || showSnoozeButton || hasUnsentDraft;
   const jumpHintLabel = snoozeMenuOpen ? null : props.jumpLabel;
   const handlePrClick = (event: ReactMouseEvent<HTMLElement>, targetUrl?: string) => {
     const url = targetUrl ?? pr?.url ?? currentLinkedPr?.url;
@@ -1290,7 +1295,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         shouldRecede ? "font-normal" : "font-medium",
         isRegeneratingTitle
           ? "relative truncate text-muted-foreground"
-          : variant !== "slim"
+          : variant !== "slim" && variant !== "outline-compact"
             ? cn(
                 titleWraps ? "line-clamp-2 break-words whitespace-normal" : "truncate",
                 shouldRecede
@@ -1503,6 +1508,15 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   ) : (
     <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />
   );
+  // A timed Snoozed row shows when it wakes instead of its age.
+  const snoozeWakeNode =
+    variantAction === "unsnooze" && props.snoozeWakeLabelText !== null ? (
+      <span className="inline-flex items-center gap-1 text-xs text-info-foreground tabular-nums">
+        {/* The clock tells a wake time from an age at a glance. */}
+        <AlarmClockIcon aria-hidden className="size-3" />
+        {props.snoozeWakeLabelText}
+      </span>
+    ) : null;
   const postpone =
     props.section === "active" && showSnoozeButton && props.onPostpone ? (
       <SharedTooltipTrigger
@@ -1675,7 +1689,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         return (
           // Inline, the status shrinks last rather than spilling, and its icon matches the line's text.
           <span className="min-w-0 shrink-[0.01] truncate text-secondary-label text-xs tabular-nums [&_svg]:size-3.5">
-            {statusNode ?? activityTime}
+            {statusNode ?? snoozeWakeNode ?? activityTime}
           </span>
         );
       case "title":
@@ -1803,6 +1817,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
 
   if (variant !== "card") {
     const outline = variant === "outline";
+    // Fork: the one-line group row shares the group's indent and connector with outline rows.
+    const inGroup = outline || variant === "outline-compact";
     const multiline = variant === "folder-multiline" || outline;
     const inFolder = variant === "folder" || multiline;
     // content-visibility clips a box's contents to that box, and an outline row's connector crosses
@@ -1830,16 +1846,16 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         {...(fileDropHandlers ?? {})}
         className={cn(
           "list-none",
-          !outline && skipOffscreenClassName,
+          !inGroup && skipOffscreenClassName,
           shelfTrayClassName,
           sortable?.isDragging && "relative z-20",
           props.followsGroupDrag && "z-20 bg-sidebar",
           // A dragged row sits at the depth the drop gives it.
-          (props.dragInGroup ?? outline) && "ps-5",
-          outline && "relative",
+          (props.dragInGroup ?? inGroup) && "ps-5",
+          inGroup && "relative",
         )}
       >
-        {outline && props.dragInGroup !== false ? (
+        {inGroup && props.dragInGroup !== false ? (
           // One opacity group: the rail and the branch share pixels where they meet, and two
           // translucent lines add up there. It ends at the row surface.
           <span
@@ -1872,19 +1888,21 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               data-testid={
                 outline
                   ? "sidebar-row-outline"
-                  : inFolder
-                    ? "sidebar-row-folder"
-                    : "sidebar-row-slim"
+                  : inGroup
+                    ? "sidebar-row-outline-compact"
+                    : inFolder
+                      ? "sidebar-row-folder"
+                      : "sidebar-row-slim"
               }
               aria-busy={isRegeneratingTitle || undefined}
               className={cn(
                 rowSurfaceClassName,
-                outline && skipOffscreenClassName,
+                inGroup && skipOffscreenClassName,
                 multiline
                   ? "flex flex-col justify-center px-2.5 py-1.5"
                   : "flex h-9 items-center gap-2.5 px-2.5",
                 // Lines titles up with the folder name, past its chevron and icon.
-                outline ? "ps-3" : inFolder && "ps-9",
+                inGroup ? "ps-3" : inFolder && "ps-9",
               )}
               onClick={handleClick}
               onPointerEnter={intentPrefetch.onPointerEnter}
@@ -1963,12 +1981,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     <span className="text-xs">
                       <PendingSyncLabel />
                     </span>
-                  ) : variantAction === "unsnooze" && props.snoozeWakeLabelText !== null ? (
-                    <span className="inline-flex items-center gap-1 text-xs text-info-foreground tabular-nums">
-                      {/* The clock tells a wake time from an age at a glance. */}
-                      <AlarmClockIcon aria-hidden className="size-3" />
-                      {props.snoozeWakeLabelText}
-                    </span>
+                  ) : snoozeWakeNode !== null ? (
+                    snoozeWakeNode
                   ) : variantAction === "unsnooze" && thread.snoozedUntil ? (
                     isIndefiniteSnooze(thread.snoozedUntil) ? (
                       <span className="text-xs">{activityTime}</span>
@@ -2210,6 +2224,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 >
                   {statusInSlot && statusNode !== null ? (
                     statusNode
+                  ) : statusInSlot && snoozeWakeNode !== null ? (
+                    snoozeWakeNode
                   ) : timeInStatusSlot ? (
                     <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />
                   ) : null}
@@ -2223,7 +2239,18 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       snoozeMenuOpen && "pointer-events-auto static opacity-100",
                     )}
                   >
-                    {hasUnsentDraft ? (
+                    {wakesFromCard && props.snoozeSupported ? (
+                      <button
+                        type="button"
+                        aria-label={gt`Wake thread now`}
+                        onClick={handleUnsnoozeClick}
+                        onPointerDown={handleActionPointerDown}
+                        className="-mr-1 inline-flex cursor-pointer items-center rounded-md bg-transparent px-1.5 text-xs text-muted-foreground hover:text-foreground"
+                      >
+                        <AlarmClockOffIcon className="size-3.5" />
+                      </button>
+                    ) : null}
+                    {hasUnsentDraft && !wakesFromCard ? (
                       <SharedTooltipTrigger
                         render={
                           <button
@@ -2243,7 +2270,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       </SharedTooltipTrigger>
                     ) : null}
                     {postpone}
-                    {showSnoozeButton ? (
+                    {showSnoozeButton && !wakesFromCard ? (
                       <SnoozeMenuButton
                         open={snoozeMenuOpen}
                         onOpenChange={setSnoozeMenuOpen}
@@ -2252,7 +2279,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                         environmentId={thread.environmentId}
                       />
                     ) : null}
-                    {props.settlementSupported ? (
+                    {props.settlementSupported && !wakesFromCard ? (
                       <SharedTooltipTrigger
                         side="right"
                         render={

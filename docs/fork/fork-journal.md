@@ -137,6 +137,18 @@ Section template:
   own part of the tray. Mix the tint in sRGB; OKLab gives a near-black tray on the default dark
   sidebar.
 
+#### Snoozed and Settled row layouts
+
+- What: Settings → Fork → **Full cards in Snoozed** (`forkFullSnoozedCards`, device-local, on by
+  default). When on, loose Snoozed threads show as full cards, like Active, and threads in a group
+  keep the two-line group row. When off, and always in Settled, loose threads use the one-line row
+  and threads in a group use a one-line group row (`outline-compact`). A Snoozed card keeps the
+  Snoozed row's Wake action and wake time, not Active's actions. Web and desktop.
+- Why: Rows in a thread group matched neither the Snoozed nor the Settled layout around them.
+- Merge notes: The whole choice is the `compactShelf` check where `Sidebar.tsx` picks each row's
+  variant. Keep the key name so saved preferences stay valid. The compact group row shares the
+  group's indent, connector and surface-level `content-visibility` hint with outline rows.
+
 #### Sidebar row details
 
 - What: The default row shows the branch. Settled and search-result project icons keep their

@@ -494,6 +494,13 @@ const SETTINGS_SEARCH_ITEMS = [
     forkOnly: true,
   },
   {
+    id: "fork-full-snoozed-cards",
+    title: msg("Full cards in Snoozed"),
+    to: "/settings/fork",
+    searchTerms: ["sidebar snoozed settled compact full cards rows thread groups one line"],
+    forkOnly: true,
+  },
+  {
     id: "fork-wordmark",
     title: msg("Use H3 wordmark"),
     to: "/settings/fork",

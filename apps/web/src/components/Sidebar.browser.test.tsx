@@ -180,53 +180,60 @@ it("clears thread search when a project scope is selected", async () => {
   await expect.element(search).toHaveValue("");
 });
 
-it("shows snoozed threads in one worktree as separate slim rows", async () => {
-  using stack = new DisposableStack();
-  const previousSettings = getClientSettings();
-  stack.defer(() => __setClientSettingsForTests(previousSettings));
-  __setClientSettingsForTests({
-    ...DEFAULT_CLIENT_SETTINGS,
-  });
-  const workspaceProject = project("snoozed");
-  const first = makeThreadFixture({
-    id: ThreadId.make("snoozed-first"),
-    environmentId: workspaceProject.environmentId,
-    projectId: workspaceProject.id,
-    title: "First snoozed thread",
-    worktreePath: "/projects/snoozed/shared",
-    snoozedAt: "2026-01-01T00:00:00.000Z",
-    snoozedUntil: "9999-12-31T23:59:59.000Z",
-  });
-  const second = { ...first, id: ThreadId.make("snoozed-second"), title: "Second snoozed" };
-  vi.mocked(useServerConfigs).mockReturnValue(
-    new Map([
-      [
-        workspaceProject.environmentId,
-        { environment: { capabilities: {} } } as unknown as EnvironmentServerConfig,
-      ],
-    ]),
-  );
-  stack.defer(() => vi.mocked(useServerConfigs).mockReset());
-  vi.mocked(useProjects).mockReturnValue([workspaceProject]);
-  vi.mocked(useQuietThreadShells).mockReturnValue([first, second]);
-  stack.defer(() => vi.mocked(useQuietThreadShells).mockReset());
-  await using screen = await render(
-    <SidebarProvider>
-      <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
-    </SidebarProvider>,
-  );
-  let shelf: HTMLButtonElement | undefined;
-  await vi.waitFor(() => {
-    shelf = Array.from(screen.container.querySelectorAll("button")).find((button) =>
-      button.textContent?.startsWith("Snoozed"),
+it.each([
+  { forkFullSnoozedCards: true, rowTestId: "sidebar-row-card" },
+  { forkFullSnoozedCards: false, rowTestId: "sidebar-row-slim" },
+])(
+  "shows snoozed threads in one worktree as separate rows (full cards $forkFullSnoozedCards)",
+  async ({ forkFullSnoozedCards, rowTestId }) => {
+    using stack = new DisposableStack();
+    const previousSettings = getClientSettings();
+    stack.defer(() => __setClientSettingsForTests(previousSettings));
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      forkFullSnoozedCards,
+    });
+    const workspaceProject = project("snoozed");
+    const first = makeThreadFixture({
+      id: ThreadId.make("snoozed-first"),
+      environmentId: workspaceProject.environmentId,
+      projectId: workspaceProject.id,
+      title: "First snoozed thread",
+      worktreePath: "/projects/snoozed/shared",
+      snoozedAt: "2026-01-01T00:00:00.000Z",
+      snoozedUntil: "9999-12-31T23:59:59.000Z",
+    });
+    const second = { ...first, id: ThreadId.make("snoozed-second"), title: "Second snoozed" };
+    vi.mocked(useServerConfigs).mockReturnValue(
+      new Map([
+        [
+          workspaceProject.environmentId,
+          { environment: { capabilities: {} } } as unknown as EnvironmentServerConfig,
+        ],
+      ]),
     );
-    expect(shelf).toBeDefined();
-  });
-  if (shelf?.getAttribute("aria-expanded") !== "true") shelf?.click();
-  await vi.waitFor(() => {
-    expect(screen.container.querySelectorAll(`[data-testid="sidebar-row-slim"]`)).toHaveLength(2);
-  });
-});
+    stack.defer(() => vi.mocked(useServerConfigs).mockReset());
+    vi.mocked(useProjects).mockReturnValue([workspaceProject]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([first, second]);
+    stack.defer(() => vi.mocked(useQuietThreadShells).mockReset());
+    await using screen = await render(
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>,
+    );
+    let shelf: HTMLButtonElement | undefined;
+    await vi.waitFor(() => {
+      shelf = Array.from(screen.container.querySelectorAll("button")).find((button) =>
+        button.textContent?.startsWith("Snoozed"),
+      );
+      expect(shelf).toBeDefined();
+    });
+    if (shelf?.getAttribute("aria-expanded") !== "true") shelf?.click();
+    await vi.waitFor(() => {
+      expect(screen.container.querySelectorAll(`[data-testid="${rowTestId}"]`)).toHaveLength(2);
+    });
+  },
+);
 
 describe("sidebar numbered jumps", () => {
   it("numbers the unsent draft at the top before the threads below it", async () => {

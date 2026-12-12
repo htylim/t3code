@@ -322,7 +322,7 @@ describe("server model preferences", () => {
   });
 });
 
-describe.each(["forkUiChanges", "forkUseH3WorkspacePicker"] as const)(
+describe.each(["forkFullSnoozedCards", "forkUiChanges", "forkUseH3WorkspacePicker"] as const)(
   "ClientSettings %s",
   (settingKey) => {
     it("enables the preference for older saved settings", () => {

@@ -513,6 +513,8 @@ export const ClientSettingsSchema = Schema.Struct({
   environmentIdentificationMode: EnvironmentIdentificationMode.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_ENVIRONMENT_IDENTIFICATION_MODE)),
   ),
+  // Fork: loose Snoozed threads show as full cards and grouped ones as two-line rows.
+  forkFullSnoozedCards: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   forkUiChanges: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   forkUseH3WorkspacePicker: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   forkUseH3Wordmark: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
@@ -2505,6 +2507,7 @@ export const ClientSettingsPatch = Schema.Struct({
   diffIgnoreWhitespace: Schema.optionalKey(Schema.Boolean),
   diffLayout: Schema.optionalKey(DiffLayout),
   environmentIdentificationMode: Schema.optionalKey(EnvironmentIdentificationMode),
+  forkFullSnoozedCards: Schema.optionalKey(Schema.Boolean),
   forkUiChanges: Schema.optionalKey(Schema.Boolean),
   forkUseH3WorkspacePicker: Schema.optionalKey(Schema.Boolean),
   forkUseH3Wordmark: Schema.optionalKey(Schema.Boolean),
