@@ -5,7 +5,7 @@ import * as Option from "effect/Option";
 import * as TestClock from "effect/testing/TestClock";
 
 import * as DesktopUpdates from "./DesktopUpdates.ts";
-import { makeHarness } from "./updatesTestHarness.ts";
+import { FORK_RELEASE_ASSET_FEED_URL, makeHarness } from "./updatesTestHarness.ts";
 
 describe("Fork desktop updates", () => {
   it.effect("checks after startup and continues polling without an explicit user check", () => {
@@ -91,7 +91,10 @@ describe("Fork desktop updates", () => {
           assert.isTrue(download.completed);
           assert.equal(download.state.status, "available");
           assert.isNull(download.state.downloadedVersion);
-          assert.deepEqual(harness.manifestUrls, [FORK_UPDATE_FEED_URL]);
+          assert.deepEqual(harness.manifestUrls, [
+            FORK_UPDATE_FEED_URL,
+            FORK_RELEASE_ASSET_FEED_URL,
+          ]);
           assert.deepEqual(harness.externalUrls, [
             `https://github.com/htylim/t3code/releases/download/fork-v0.1.0-fork.10/T3-Code-0.1.0-fork.10-${downloadArchitecture}.dmg`,
           ]);

@@ -1,6 +1,7 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { isForkDesktopVersion } from "@t3tools/shared/desktopBuildIdentity";
+import { FORK_UPDATE_FEED_URL } from "@t3tools/shared/forkDesktopRelease";
 import type { DesktopUpdateState } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -56,6 +57,10 @@ export interface UpdatesHarnessOptions {
   /** Adds a WSL backend beside the primary, as on a Windows host with WSL enabled. */
   readonly wslBackend?: boolean;
 }
+
+/** The URL that the fake GitHub feed redirects to. */
+export const FORK_RELEASE_ASSET_FEED_URL =
+  "https://github.com/htylim/t3code/releases/download/fork-v0.1.0-fork.10/fork-desktop-update.json";
 
 export function makeHarness(options: UpdatesHarnessOptions = {}) {
   let checkCount = 0;
@@ -325,6 +330,18 @@ export function makeHarness(options: UpdatesHarnessOptions = {}) {
         HttpClient.HttpClient,
         HttpClient.make((request) => {
           manifestUrls.push(request.url);
+          // Like GitHub, the latest-release URL redirects to the release's own asset URL.
+          if (request.url === FORK_UPDATE_FEED_URL) {
+            return Effect.succeed(
+              HttpClientResponse.fromWeb(
+                request,
+                new Response(null, {
+                  status: 302,
+                  headers: { location: FORK_RELEASE_ASSET_FEED_URL },
+                }),
+              ),
+            );
+          }
           return Effect.succeed(
             HttpClientResponse.fromWeb(
               request,

@@ -46,7 +46,9 @@ export const make = Effect.gen(function* () {
   const environment = yield* DesktopEnvironment.DesktopEnvironment;
   const config = yield* DesktopConfig.DesktopConfig;
   const policy = yield* DesktopUpdatePolicy.DesktopUpdatePolicy;
-  const http = yield* HttpClient.HttpClient;
+  // GitHub answers the latest-release feed URL with a redirect, and the desktop HTTP client
+  // does not follow redirects by itself.
+  const http = (yield* HttpClient.HttpClient).pipe(HttpClient.followRedirects());
   const shell = yield* ElectronShell.ElectronShell;
   const windows = yield* ElectronWindow.ElectronWindow;
   const mockUpdateHome = resolveDesktopMockUpdateHome({
