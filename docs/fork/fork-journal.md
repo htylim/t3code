@@ -78,7 +78,9 @@ Section template:
 - Why: The fork has no notarized auto-update path. Runtime writes must never change a signed bundle
   after install.
 - Merge notes: Procedure is in [making fork releases](making-fork-releases.md). Keep the fork
-  update-feed precedence over pending provider updates in the sidebar.
+  update-feed precedence over pending provider updates in the sidebar. GitHub answers the
+  latest-release feed URL with a redirect, and the desktop HTTP client does not follow redirects by
+  default, so the fork update check must follow them.
 
 #### Analytics and relay tracing disabled
 
@@ -109,9 +111,19 @@ Section template:
   The thread moves to Snoozed until woken. An indefinite snooze shows the thread age without
   an infinity mark. A timed snooze shows the wake time.
 - Why: Park a thread without choosing a wake time or marking it finished.
-- Merge notes: Keep the native Snoozed rows, groups, ordering, storage and wake rules.
+- Merge notes: Keep the native Snoozed rows, groups, storage and wake rules.
   Postpone uses Snooze → Indefinitely. Menus with icons show the bed icon; text-only menus and
   the command palette show no icon.
+
+#### Snoozed order matches wake labels
+
+- What: Snoozed sorts by the rounded wake time that the row label shows, not the exact wake time.
+  Rows with the same label put the youngest thread first. Thread groups still list first, and
+  members in a group use the same rule. Shared client runtime, so web, desktop and mobile.
+- Why: Two rows that both showed "3h" could appear in any age order.
+- Merge notes: The rule lives in `packages/client-runtime/src/state/threadSettled.ts` and
+  `threadList.ts`. The next wake timer looks for the earliest wake time itself, because the first
+  row is not always the earliest. Mobile reorders only at wake deadlines.
 
 #### Working threads leave their group
 
