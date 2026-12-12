@@ -103,36 +103,14 @@ Section template:
 
 ### Sidebar
 
-#### Workspace cards
-
-- What: Inside each section except Settled, threads with the same environment, physical project,
-  and workspace share one card. The card is upstream's customizable thread row split in three:
-  shared items (project icon and name, worktree name, environment, branch) render once on the
-  card's top and bottom lines, and all other items render on each thread's own line. The worktree
-  pill is the `worktree` row item in the Sidebar thread rows editor; mobile hides it. Single threads
-  keep upstream's card. Hovering the top line offers Postpone (Active only), **Snooze group**, and
-  Settle for the whole card; right-clicking the top or bottom line selects the card's threads and
-  opens the bulk menu. Settings → Fork → **Group threads by workspace** (device-local, on by
-  default) turns grouping off. Web and desktop only.
-- Why: Show which threads share a checkout and manage them as one group without merging thread
-  state.
-- Merge notes: Grouping is presentation only. Threads stay direct list children, so selection, drag,
-  file drops, rename, and per-thread actions use upstream's handlers. The first member draws the
-  top line and the last member draws the bottom line. The fork's default row layout ends the card
-  with the branch and hides the environment. A saved layout that never mentions a new item places
-  it after the item it follows by default, ahead of a trailing time. The layout editor preview
-  groups sample threads the same way.
-
 #### Postpone
 
-- What: Postpone is a one-click form of upstream's Snooze → Indefinitely. It is on the ↓ hover
-  button ("Snooze indefinitely"), the workspace card header, and the single and bulk thread menus.
-  Settings → Fork → **Full cards in Snoozed** (on by default) shows Snoozed threads as grouped
-  workspace cards; off shows compact rows like Settled. **Show ∞ on postponed threads** (off by
-  default) controls whether an indefinite snooze shows a wake mark.
+- What: Use the down arrow on an active thread or choose Postpone in the single or bulk menu.
+  The thread moves to Snoozed until woken. An indefinite snooze shows the thread age without
+  an infinity mark. A timed snooze shows the wake time.
 - Why: Park a thread without choosing a wake time or marking it finished.
-- Merge notes: Upstream owns snooze storage and wake rules (approvals, questions, errors, and new
-  messages wake the thread). The fork adds only the actions and the two display options.
+- Merge notes: Keep the native Snoozed rows, groups, ordering, storage and wake rules.
+  Postpone uses Snooze → Indefinitely.
 
 #### Shelf trays and Fork UI Changes
 
@@ -147,15 +125,11 @@ Section template:
 
 #### Sidebar row details
 
-- What: Settled and search-result project icons stay in full color. Displayed ages use the same
-  clock that orders each section, so a nine-hour-old thread never sorts above a five-minute-old
-  one. Snoozed rows show the wake time, when there is one, beside the Active age, and sort by wake
-  time, then by that age (newest first). Workspace cards keep their members' resolved order and
-  take their first member's position.
-- Why: Keep projects recognizable and make the order match the labels.
-- Merge notes: Upstream's shared thread-list partition decides section membership. The fork then
-  re-sorts each section by the same recency it displays, so upstream's wake-time-only Snoozed
-  order does not apply on web.
+- What: The default row shows the branch. Settled and search-result project icons keep their
+  colors. Ages use the relevant clock for the section.
+- Why: Identify the project and branch without opening the thread.
+- Merge notes: Upstream owns row layout, ordering, drag and drop, and thread groups. Preserve
+  custom layouts and the native Labs switch for groups.
 
 #### Hover sidebar reveal
 
@@ -207,32 +181,16 @@ Section template:
   queued turns still reserve their worktree. Keep detached checkout metadata in upstream's live
   checkout cache, and keep branch occupancy separate from physical checkout state.
 
-#### Named and colored worktrees
+#### Named worktrees and checkout changes
 
-- What: The New worktree row accepts an optional directory name and a color. A chosen name names
-  both the folder and the common Git branch in every selected repository; an empty name keeps
-  upstream's automatic naming. Assigned worktrees show a colored pill in the sidebar, breadcrumb,
-  details panel, and tooltips. Clicking a pill renames the directory and color for all threads in
-  that checkout; its menu offers **Change worktree** to move one idle thread to another checkout.
-  Threads in the project root show **Local checkout**.
-- Why: A chosen name must exist before checkout and setup scripts run, and colors make workspaces
-  easy to tell apart.
-- Merge notes: Preserve the optional `directoryName` in contracts, client launch forwarding, and
-  `ThreadLaunchService`. Task folders keep upstream's shared root, relative paths, common branch,
-  leases, and registry; root rename repairs all Git registrations and saved thread paths together,
-  with rollback. Explicit name collisions fail without suffixes. Colors and choices live in
-  `namedWorktreeStore` (local storage), never in the database. Existing-thread moves keep one
-  metadata update for branch and path, so the branch stays correct; its optional idle guard reuses
-  upstream's workspace-move check (unfinished work or a pending checkpoint). Upstream's thread
-  workspace move clears the branch, so the fork does not use it for checkout changes. Web seams:
-  `BranchToolbar`, `WorkspaceMenu`, and the first-send bootstrap in `ChatView`.
-
-#### Automatic workspace colors
-
-- What: Settings → Fork sets a default and fallback workspace color, Random, or Auto. Auto rules
-  classify the first prompt and project context with the title-generation model. Settings accept
-  custom hex colors.
-- Why: Identify workspaces by purpose without picking a color every time.
+- What: An optional name sets the directory and common branch before setup. An empty name
+  keeps automatic naming. Rename in the picker or Worktree Manager changes the directory
+  for every thread in that checkout. The Git branch keeps its name. Edit workspace moves
+  one idle thread to an existing checkout or a new named worktree.
+- Why: Reuse a checkout and keep its directory recognizable without moving other threads.
+- Merge notes: Keep explicit names through launch and reject collisions without adding suffixes.
+  Preserve task folder leases, relative paths and rollback of Git registrations and saved paths.
+  Update the branch and path together after the server checks that the thread is idle.
 
 #### Worktree management and cleanup
 
@@ -262,23 +220,13 @@ Section template:
   Prompt navigation moves by prompt index through the minimap's selection, not by scroll pixels.
   Keep the `chat.newSide` ID so saved bindings stay valid.
 
-#### Scoped thread references
-
-- What: In the composer, `%` searches the current project's threads and `%%` searches all projects
-  in the environment. Both exclude subagent threads. Embedded percentages such as `100%` do not
-  open the picker.
-- Why: Reference another thread quickly with a narrow scope.
-- Merge notes: Selection uses upstream's context records, the same path as `@` results.
-
 #### Selected-text actions
 
-- What: The selection toolbar beside **Cite** offers **Ask in new thread** (a draft with the quote
-  and source-thread reference), **Ask in side chat** (comment first, then an unsent draft in the
-  newest saved side chat, keeping the parent draft), and, inside a side chat, **Ask in parent**.
-  The same actions work on rendered HTML previews.
-- Why: Ask about a specific passage without losing its source.
-- Merge notes: Upstream owns side chats. These are thin extensions on its citation toolbar; use
-  upstream's stable-callback pattern for selection handlers.
+- What: Ask in new thread creates a draft with the quote and a source reference. Inside a
+  side chat, Ask in parent adds the quote to the parent draft. Both also support HTML selections.
+- Why: Keep the source when asking about a passage.
+- Merge notes: Upstream owns Ask in side chat and its shortcuts. It opens a fresh side chat
+  with an unsent quote. Keep the other destinations separate.
 
 #### HTML previews and citations
 
@@ -322,21 +270,12 @@ Section template:
 
 ### Providers
 
-#### Claude session cron jobs keep the process alive
+#### Claude session cron jobs and restarts
 
-- What: A job that Claude's `CronCreate` schedules keeps the Claude CLI process from idle release,
-  the same way a pending `ScheduleWakeup` does. A recurring job holds the process until
-  `CronDelete` removes it or the process exits. A one-shot job holds it until shortly after its
-  run time. Jobs do not show in the Waiting roster. A model or setting change that must restart
-  the process is refused with a message while a job can still fire, unlike for a wakeup.
-- Why: Session cron jobs live only in the CLI process. T3 released an idle Claude process after
-  about 2 minutes, so a job that ran every 10 minutes died after its first run, with no message.
-  A restart for a model change ended jobs the same way. A recurring job can live for days, so
-  the refusal does not follow upstream's choice to let a wakeup (at most an hour) be lost.
-- Merge notes: The tracking is in `ClaudeAdapterV2.ts`, beside the `ScheduleWakeup` tracking. It
-  hooks into the live message loop, the process reset, the stale-process check, and
-  `hasPendingBackgroundWork`. The idle pin limit in `ProviderSessionManager.ts` still bounds a
-  silent session.
+- What: Refuse a model or settings change that would restart Claude while a session job is pending.
+- Why: A restart silently discards the scheduled job.
+- Merge notes: Upstream tracks jobs from the Stop hook and keeps idle sessions alive. Use that
+  same state for stale-process and replacement checks. An explicit stop remains available.
 
 #### Claude agent threads (`/agent <name>`)
 
@@ -400,3 +339,4 @@ Each line: date, upstream target and commit count, and what upstream took over f
   customizable rows.
 - 2026-12-05 - `e6219c33a5` (1,677). Upstream's workspace-move busy check replaces the fork's own
   idle check for **Change worktree**.
+- 2026-12-12 - `bf03d61ac9` (1,929). Upstream owns thread groups and Snoozed layout, Ask in side chat and Claude session cron tracking. Retired workspace cards, colors, pills and scoped percent references.

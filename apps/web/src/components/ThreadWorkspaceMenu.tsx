@@ -3,7 +3,6 @@ import { useAtomValue } from "@effect/atom-react";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { AuthOrchestrationOperateScope, type ScopedThreadRef } from "@t3tools/contracts";
-import { chooseAutomaticWorkspaceColor } from "../workspaceColors";
 import { useRef, useState } from "react";
 import { create } from "zustand";
 
@@ -185,6 +184,7 @@ export function ThreadWorkspaceMenu({
         input: { cwd: seed.worktreePath },
       });
       if (status._tag === "Failure") throw squashAtomCommandFailure(status);
+      if ("omitted" in status.value) throw new Error("This workspace is unavailable.");
       let branch = status.value.refName;
       if (!status.value.isRepo) {
         if (!project) throw new Error("This workspace is unavailable. Choose another checkout.");
@@ -230,13 +230,6 @@ export function ThreadWorkspaceMenu({
       });
       if (created._tag === "Failure") throw squashAtomCommandFailure(created);
       const worktree = created.value.worktree;
-      const color =
-        selection.colorMode === "auto"
-          ? await chooseAutomaticWorkspaceColor(projectRef, thread ? { threadId: thread.id } : {})
-          : { color: selection.color };
-      useNamedWorktreeStore
-        .getState()
-        .setColor(projectRef, worktree.path, color.color, selection.colorMode, color.pending, true);
       try {
         await assignWorkspace({ worktreePath: worktree.path, branch: worktree.refName });
       } catch (cause) {

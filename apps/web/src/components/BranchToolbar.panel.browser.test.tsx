@@ -43,14 +43,14 @@ vi.mock(import("../state/entities"), async (original) => ({
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { __setClientSettingsForTests, persistClientSettingsPatch } from "../hooks/useSettings";
 import { BranchToolbar } from "./BranchToolbar";
-import { namedWorktreeKey, useNamedWorktreeStore } from "../namedWorktreeStore";
+import { useNamedWorktreeStore } from "../namedWorktreeStore";
 
 /** Own the rendered tree and fixture cleanup for one test. */
 async function createTestSurface(forkUseH3WorkspacePicker = true) {
   __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, forkUseH3WorkspacePicker });
   state.worktreePath = "/tmp/worktree";
   state.branch = "t3/1234abcd";
-  useNamedWorktreeStore.setState({ selections: {}, worktrees: {} });
+  useNamedWorktreeStore.setState({ selections: {} });
   state.showContextMenu.mockReset().mockResolvedValue("copy-path");
   state.writeTextToClipboard.mockReset().mockResolvedValue(true);
   const container = document.createElement("div");
@@ -185,111 +185,6 @@ it.each([
     }
   },
 );
-
-it.each([
-  ["/tmp/billing-fix", "#14b8a6", "billing-fix", true],
-  ["/tmp/billing-fix", null, "billing-fix", true],
-  ["/tmp/billing-fix", null, "billing-fix", false],
-  ["/tmp/t3-1234abcd", null, "t3-1234abcd", true],
-  ["/tmp/t3code-1234abcd", null, "t3code-1234abcd", false],
-  [null, null, null, true],
-] as const)(
-  "shows every assigned worktree below the branch for %s with saved color %s, label %s, Git controls %s",
-  async (worktreePath, savedColor, expectedName, showGitControls) => {
-    await using surface = await createTestSurface();
-    const { container, render } = surface;
-
-    state.worktreePath = worktreePath;
-    const projectRef = {
-      environmentId: EnvironmentId.make("local"),
-      projectId: ProjectId.make("project"),
-    };
-    useNamedWorktreeStore.setState({
-      selections: {},
-      worktrees:
-        worktreePath && savedColor
-          ? { [namedWorktreeKey(projectRef, worktreePath)]: { color: savedColor } }
-          : {},
-    });
-    await render({ panelSection: "branch", showGitControls, envMode: "worktree", envLocked: true });
-    const worktreeLabel = container.querySelector('[aria-label="Worktree"]');
-    if (expectedName) {
-      expect(worktreeLabel?.textContent).toBe(expectedName);
-      const worktreePill = worktreeLabel?.querySelector<HTMLElement>('[data-slot="soft-pill"]');
-      expect(worktreePill?.textContent).toBe(expectedName);
-      expect(worktreePill?.style.backgroundColor).toContain(
-        savedColor ? "20, 184, 166" : "128, 128, 128",
-      );
-    } else {
-      expect(worktreeLabel).toBeNull();
-    }
-  },
-);
-
-it("updates an automatic pill when first-prompt naming moves its directory", async () => {
-  await using surface = await createTestSurface();
-  const { container, render } = surface;
-
-  state.worktreePath = "/tmp/t3-1234abcd";
-  const props = { panelSection: "branch", envMode: "worktree", envLocked: true } as const;
-  await render(props);
-  expect(container.querySelector('[aria-label="Worktree"]')?.textContent).toBe("t3-1234abcd");
-  state.worktreePath = "/tmp/fix-sidebar-pills";
-  state.branch = "fix/sidebar-pills";
-  await render(props);
-  expect(container.querySelector('[aria-label="Worktree"]')?.textContent).toBe("fix-sidebar-pills");
-  expect(
-    container
-      .querySelector('[aria-label="Worktree"] [data-slot="soft-pill"]')
-      ?.getAttribute("style"),
-  ).toContain("128, 128, 128");
-});
-
-it("keeps the New worktree label for a color-only selection", async () => {
-  await using surface = await createTestSurface();
-  const { container, render } = surface;
-
-  state.worktreePath = null;
-  const projectRef = {
-    environmentId: EnvironmentId.make("local"),
-    projectId: ProjectId.make("project"),
-  };
-  useNamedWorktreeStore.getState().select(projectRef, ThreadId.make("thread"), {
-    name: "",
-    color: "#14b8a6",
-  });
-  await render({ envMode: "worktree" });
-  expect(container.querySelector('[aria-label="Run context"]')?.textContent).toBe("New worktree");
-});
-
-it("preserves the selected color when automatic naming moves the temporary worktree", async () => {
-  await using surface = await createTestSurface();
-  const { container, render } = surface;
-
-  const projectRef = {
-    environmentId: EnvironmentId.make("local"),
-    projectId: ProjectId.make("project"),
-  };
-  useNamedWorktreeStore.getState().select(projectRef, ThreadId.make("thread"), {
-    name: "",
-    color: "#14b8a6",
-  });
-  state.worktreePath = "/tmp/t3-1234abcd";
-  const props = { panelSection: "branch", envMode: "worktree", envLocked: true } as const;
-  await render(props);
-  expect(
-    container.querySelector<HTMLElement>('[aria-label="Worktree"] [data-slot="soft-pill"]')?.style
-      .backgroundColor,
-  ).toContain("20, 184, 166");
-  state.worktreePath = "/tmp/fix-sidebar-colors";
-  state.branch = "fix/sidebar-colors";
-  await render(props);
-  const worktreeLabel = container.querySelector('[aria-label="Worktree"]');
-  expect(worktreeLabel?.textContent).toBe("fix-sidebar-colors");
-  expect(
-    worktreeLabel?.querySelector<HTMLElement>('[data-slot="soft-pill"]')?.style.backgroundColor,
-  ).toContain("20, 184, 166");
-});
 
 it("switches an open panel between the H3 and T3 workspace controls", async () => {
   await using surface = await createTestSurface();

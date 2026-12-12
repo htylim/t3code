@@ -1,4 +1,3 @@
-import { buildComposerThreadPickerItems } from "../../composerThreadPicker";
 import { useGT, useMessages } from "gt-react";
 import {
   legacyThreadPullRequestKey,
@@ -32,6 +31,7 @@ import type { ComposerTrigger } from "../../composer-logic";
 import type { DraftId } from "../../composerDraftStore";
 import { basenameOfPath } from "../../pierre-icons";
 import {
+  dedupeSlashMenuItems,
   getProviderSkillsForSlashMenu,
   getProviderSlashCommandsForSlashMenu,
 } from "@t3tools/client-runtime/providerSkills";
@@ -71,7 +71,6 @@ export function useComposerMenuItems({
   linkedEnvironments,
   gitCwd,
   activeThreadId,
-  activeProjectId,
   pullRequestProjectId,
   pullRequestRepository,
   threadPullRequests,
@@ -93,7 +92,6 @@ export function useComposerMenuItems({
   readonly linkedEnvironments: ReadonlyMap<EnvironmentId, string>;
   readonly gitCwd: string | null;
   readonly activeThreadId: ThreadId | null;
-  readonly activeProjectId: ProjectId | null;
   readonly pullRequestProjectId: ProjectId | null;
   readonly pullRequestRepository: string | null;
   readonly threadPullRequests: ReadonlyArray<ThreadPullRequestLink> | undefined;
@@ -131,14 +129,13 @@ export function useComposerMenuItems({
   const settledPullRequestTextQuery =
     pullRequestTextQuery === debouncedPullRequestTextQuery ? pullRequestTextQuery : null;
   const isPathTrigger = composerTriggerKind === "path";
-  const isThreadTrigger = composerTriggerKind === "thread";
-  const environmentThreadShells = useVisibleThreadShells(isPathTrigger || isThreadTrigger);
+  const environmentThreadShells = useVisibleThreadShells(isPathTrigger);
   const projects = useProjects();
   // Mounts older settled threads matching the mention, here and on linked machines, which shells
   // may leave out.
   useThreadSearch(
-    isPathTrigger || isThreadTrigger ? [environmentId, ...linkedEnvironments.keys()] : [],
-    composerTrigger?.query ?? "",
+    isPathTrigger ? [environmentId, ...linkedEnvironments.keys()] : [],
+    pathTriggerQuery,
     { titlesOnly: true },
   );
   // The user's machines feed `@` machine matches; the catalog summary is cheap and stable.
@@ -218,17 +215,6 @@ export function useComposerMenuItems({
 
   const items = ((): ComposerCommandItem[] => {
     if (!composerTrigger) return [];
-    if (composerTrigger.kind === "thread") {
-      return buildComposerThreadPickerItems({
-        shells: environmentThreadShells,
-        projects,
-        environmentId,
-        projectId: activeProjectId,
-        excludeThreadId: activeThreadId,
-        scope: composerTrigger.threadScope ?? "project",
-        query: composerTrigger.query,
-      });
-    }
     if (composerTrigger.kind === "path") {
       return [
         ...matchComposerThreadItems(
@@ -338,6 +324,8 @@ export function useComposerMenuItems({
       const providerSlashCommandItems = getProviderSlashCommandsForSlashMenu(
         selectedProviderSlashCommands,
         selectedProviderSkills,
+        selectedProvider,
+        showSkillsInSlashMenu,
       ).map((command) => ({
         id: `provider-slash-command:${selectedProvider}:${command.name}`,
         type: "provider-slash-command" as const,
@@ -368,7 +356,7 @@ export function useComposerMenuItems({
         [...builtInSlashCommandItems, ...visibleProviderSlashCommandItems, ...skillItems],
         composerTrigger.rangeStart === 0,
       );
-      return searchSlashCommandItems(slashCommandItems, query);
+      return dedupeSlashMenuItems(searchSlashCommandItems(slashCommandItems, query));
     }
     if (composerTrigger.kind === "skill") {
       return searchProviderSkills(selectedProviderSkills, composerTrigger.query).map((skill) => ({

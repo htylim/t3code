@@ -12,7 +12,6 @@ import {
   BotIcon,
   ChevronDownIcon,
   ClockIcon,
-  FolderGitIcon,
   FolderIcon,
   GitBranchIcon,
   GripVerticalIcon,
@@ -52,13 +51,8 @@ import {
 } from "../../state/environments";
 import { projectGroupsSpanEnvironments } from "../../sidebarProjectGrouping";
 import { sidebarProviderEntriesAtom } from "../Sidebar";
-import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { SidebarPointerSensor } from "../Sidebar.pointer";
 import { SidebarThreadRow } from "../sidebar/SidebarThreadRow";
-import {
-  groupSidebarWorkspaceThreads,
-  sidebarWorkspaceRowPositions,
-} from "../Sidebar.workspaceGrouping";
 import {
   previewThreads,
   seededPreviewRandom,
@@ -705,7 +699,6 @@ function PreviewSidebar(props: { layout: SidebarRowLayout }) {
   const machines = useEnvironmentMachines();
   const providerEntries = useAtomValue(sidebarProviderEntriesAtom);
   const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
-  const groupWorkspaces = useClientSettings((settings) => settings.forkGroupSidebarWorkspaces);
   const spansEnvironments = projectGroupsSpanEnvironments(useSidebarProjectGroups());
   const [several, setSeveral] = useState<boolean | null>(null);
   const [seed, setSeed] = useState<number | null>(null);
@@ -722,17 +715,6 @@ function PreviewSidebar(props: { layout: SidebarRowLayout }) {
     now,
     random: seed === null ? null : seededPreviewRandom(seed),
   });
-  // Fork: samples sharing a worktree join one workspace card, as in the sidebar.
-  const sampleByThreadId = new Map(threads.map((sample) => [sample.thread.id, sample]));
-  const groupedThreads = groupSidebarWorkspaceThreads(
-    threads.map((sample) => sample.thread),
-    groupWorkspaces,
-  ).flat();
-  const samples = groupedThreads.flatMap((thread) => {
-    const sample = sampleByThreadId.get(thread.id);
-    return sample ? [sample] : [];
-  });
-  const workspaceRows = sidebarWorkspaceRowPositions([groupedThreads], groupWorkspaces);
   // With several machines, some sample threads run on a second one.
   const showsEnvironments = several ?? spansEnvironments;
   const { layout } = props;
@@ -795,15 +777,11 @@ function PreviewSidebar(props: { layout: SidebarRowLayout }) {
               event.stopPropagation();
             }}
           >
-            {samples.map((sample) => (
+            {threads.map((sample) => (
               <SidebarThreadRow
                 key={sample.thread.id}
                 preview
                 thread={sample.thread}
-                workspaceRow={workspaceRows.get(
-                  scopedThreadKey(scopeThreadRef(sample.thread.environmentId, sample.thread.id)),
-                )}
-                separateCards={groupWorkspaces}
                 variant="card"
                 layout={layout}
                 variantAction="settle"
@@ -869,7 +847,6 @@ const ITEM_ICONS: Record<Exclude<SidebarRowItemId, "spacer">, typeof TypeIcon> =
   title: TypeIcon,
   projectIcon: SquareDashedIcon,
   projectName: FolderIcon,
-  worktree: FolderGitIcon,
   environment: LaptopIcon,
   branch: GitBranchIcon,
   terminals: TerminalIcon,

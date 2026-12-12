@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @effect-diagnostics nodeBuiltinImport:off - This operator CLI sequences native Git and macOS verification tools.
+// oxlint-disable effecttsgo/node-builtin-import -- This operator CLI sequences native Git and macOS verification tools.
 import * as NodeCrypto from "node:crypto";
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFSP from "node:fs/promises";

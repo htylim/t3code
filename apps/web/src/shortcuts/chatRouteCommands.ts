@@ -1,5 +1,3 @@
-import { resolveSidebarNewChatAction } from "../sidebarProjectFilter.logic";
-import { resolveThreadActionProjectRef } from "../lib/chatThreadActions";
 import {
   handleProjectSwitchShortcut,
   handleShowAllProjectsShortcut,
@@ -18,7 +16,10 @@ import { useComposerDraftStore } from "../composerDraftStore";
 import { dispatchPreviewAction, type PreviewAction } from "../components/preview/previewActionBus";
 import { isAppModalPage } from "../components/sidebar/mainAppLocation";
 import { isBrowserSurfaceFocused, isPanelFindAvailable } from "../lib/previewFocus";
-import { shouldCreateNewThreadInCurrentProject } from "../components/Sidebar.logic";
+import {
+  resolveScopedNewThreadProjectRef,
+  shouldCreateNewThreadInCurrentProject,
+} from "../components/Sidebar.logic";
 import {
   createNewThreadHandler,
   readLastUsedProjectKey,
@@ -27,10 +28,16 @@ import {
 import { createScratchProjectActions } from "../hooks/useScratchProject";
 import { getClientSettings } from "../hooks/useSettings";
 import { startNewThreadFromContext } from "../lib/chatThreadActions";
-import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/project-grouping";
+import {
+  pickableProjectGroups,
+  selectProjectGroupingSettings,
+} from "@t3tools/client-runtime/state/project-grouping";
 import { isRightPanelOpen, selectActiveRightPanel, useRightPanelStore } from "../rightPanelStore";
 import { appAtomRegistry } from "../rpc/atomRegistry";
-import { buildSidebarProjectSnapshots } from "../sidebarProjectGrouping";
+import {
+  buildSidebarProjectSnapshots,
+  resolveSidebarProjectScopeKeys,
+} from "../sidebarProjectGrouping";
 import { readProjects, readThreadShell } from "../state/entities";
 import { defaultProjectFallbackReadyAtom } from "../state/projects";
 import { environmentPresentations } from "../state/presentation";
@@ -132,16 +139,10 @@ export function installChatRouteCommands(router: AnyRouter): () => void {
   const previewCommand =
     (action: PreviewAction): CommandHandler =>
     (event) => {
+      if (!isBrowserSurfaceFocused()) return false;
       claim(event);
       const environmentId = readRouteEnvironmentId();
       if (environmentId && canOperatePreview(environmentId)) dispatchPreviewAction(action);
-    };
-  // Unclaimed, zoom keys reach the desktop menu accelerators or the browser's own zoom.
-  const zoomCommand =
-    (action: PreviewAction): CommandHandler =>
-    (event) => {
-      if (!isBrowserSurfaceFocused()) return false;
-      previewCommand(action)(event);
     };
 
   return registerCommands(
@@ -185,21 +186,27 @@ export function installChatRouteCommands(router: AnyRouter): () => void {
         void scratch.startScratchThread(environmentId);
       },
       "chat.new": (event) => {
-        const scopeKeys = useUiStateStore.getState().sidebarProjectScopeKeys;
-        const selectedGroup =
-          scopeKeys.length === 1
-            ? (readProjectGroups().find((group) => group.projectKey === scopeKeys[0]) ?? null)
-            : null;
-        const scopedAction = resolveSidebarNewChatAction(
-          selectedGroup,
-          resolveThreadActionProjectRef(readThreadContext()),
-        );
-        if (scopedAction.projectRef !== null) {
+        const groups = readProjectGroups();
+        const settings = getClientSettings();
+        const scopeKeys = resolveSidebarProjectScopeKeys({
+          groups,
+          keys: useUiStateStore.getState().sidebarProjectScopeKeys,
+          settings: selectProjectGroupingSettings(settings),
+        });
+        const { activeThread, activeDraftThread } = readThreadContext();
+        const scopedProjectRef = resolveScopedNewThreadProjectRef({
+          shiftKey: false,
+          // The folder sidebar's header button always opens the picker.
+          scopedProjectGroups: settings.boringSidebarEnabled
+            ? []
+            : pickableProjectGroups(groups).filter((group) => scopeKeys.includes(group.projectKey)),
+          viewed: activeThread ?? activeDraftThread,
+        });
+        if (scopedProjectRef) {
           claim(event);
-          void handleNewThread(scopedAction.projectRef);
+          void handleNewThread(scopedProjectRef);
           return;
         }
-        const groups = readProjectGroups();
         if (
           !shouldCreateNewThreadInCurrentProject(
             false,
@@ -233,9 +240,9 @@ export function installChatRouteCommands(router: AnyRouter): () => void {
       },
       "preview.refresh": previewCommand("refresh"),
       "preview.focusUrl": previewCommand("focus-url"),
-      "preview.zoomIn": zoomCommand("zoom-in"),
-      "preview.zoomOut": zoomCommand("zoom-out"),
-      "preview.resetZoom": zoomCommand("reset-zoom"),
+      "preview.zoomIn": previewCommand("zoom-in"),
+      "preview.zoomOut": previewCommand("zoom-out"),
+      "preview.resetZoom": previewCommand("reset-zoom"),
       "preview.find": (event) => {
         if (!isPanelFindAvailable()) return false;
         const environmentId = readRouteEnvironmentId();
@@ -260,6 +267,7 @@ export function installChatRouteCommands(router: AnyRouter): () => void {
             : false,
           rightPanelOpen: isRightPanelOpen(threadRef),
           previewOpen: readPreviewOpen(),
+          draftThreadRoute: readRouteTarget()?.kind === "draft",
         };
       },
       onKeyDown: (event) => {

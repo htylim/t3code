@@ -46,11 +46,6 @@ const statusWithEquality = Atom.family((status: ReturnType<typeof vcs.status>) =
 export const vcsEnvironment = {
   ...vcs,
   status: (target: Parameters<typeof vcs.status>[0]) => statusWithEquality(vcs.status(target)),
-  workspaceColors: createEnvironmentRpcSubscriptionAtomFamily(connectionAtomRuntime, {
-    label: "environment-data:workspace:colors",
-    tag: WS_METHODS.workspaceColorsSubscribe,
-    idleTtlMs: 0,
-  }),
   worktreeCleanupProgress: createEnvironmentRpcSubscriptionAtomFamily(connectionAtomRuntime, {
     label: "environment-data:fork:worktree-cleanup-progress",
     tag: WS_METHODS.forkWorktreeCleanupProgress,
@@ -84,6 +79,7 @@ export const NO_CHAT_GIT_STATUS_ATOM: ReturnType<typeof chatGitStatusAtom> = Ato
  */
 export const vcsStatusRevalidation = createVcsStatusRevalidationAtomFamily({
   refreshStatus: vcsEnvironment.refreshStatus,
+  makeInput: (cwd) => ({ cwd, omitResult: true }),
   subscribeWake: subscribeDocumentReturn,
   wakeDebounceMs: 250,
 });

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- This CLI owns Playwright resources outside an Effect runtime.
+// oxlint-disable effecttsgo/node-builtin-import -- This CLI owns Playwright resources outside an Effect runtime.
 import * as NodePath from "node:path";
 import * as NodeFSP from "node:fs/promises";
 

@@ -1,14 +1,11 @@
-import { Tooltip, TooltipTrigger, TooltipPopup } from "../ui/tooltip";
-import { WorktreePill } from "../WorktreePill";
-import { useWorktreeDisplay } from "../../hooks/useWorktreeDisplay";
 import {
   AuthOrchestrationOperateScope,
   type EnvironmentId,
   type ScopedThreadRef,
   type ThreadId,
 } from "@t3tools/contracts";
-import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { contextMenuSourceOf } from "~/contextMenuSource";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   resolveProjectDisplayTitle,
   selectProjectGroupingSettings,
@@ -38,6 +35,8 @@ import { readLocalApi } from "~/localApi";
 import { useProjects } from "../../state/entities";
 import { threadEnvironment } from "../../state/threads";
 import { canShareWithGuestAtom } from "./guestShareAvailability";
+import { shortcutLabelForCommand } from "../../keybindings";
+import { primaryServerKeybindingsAtom } from "../../state/server";
 import { useAtomValue } from "@effect/atom-react";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
 import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
@@ -59,7 +58,6 @@ interface ChatHeaderProps {
   activeThreadEnvironmentId: EnvironmentId;
   activeThreadId: ThreadId;
   activeThreadTitle: string;
-  activeWorktreePath: string | null;
   activeThreadLinkOrigin?: string | null | undefined;
   /** The provider agent the thread's session runs as, from `/agent <name>`. */
   activeThreadProviderAgentName?: string | undefined;
@@ -71,7 +69,8 @@ interface ChatHeaderProps {
   } | null;
   onOpenThread: (threadId: ThreadId) => void;
   rightPanelOpen: boolean;
-  onNewThreadInProject: () => void;
+  /** Omitted where the project is a plain label: a thread pop-out starts no threads. */
+  onNewThreadInProject?: (() => void) | undefined;
   onOpenProjectSettings?: (() => void) | undefined;
   onFindInThread?: ((threadRef: ScopedThreadRef) => void) | undefined;
 }
@@ -97,7 +96,6 @@ export const ChatHeader = memo(function ChatHeader({
   activeThreadEnvironmentId,
   activeThreadId,
   activeThreadTitle,
-  activeWorktreePath,
   activeThreadLinkOrigin,
   activeThreadProviderAgentName,
   isServerThread,
@@ -122,17 +120,12 @@ export const ChatHeader = memo(function ChatHeader({
   const breadcrumbContainerRef = useRef<HTMLDivElement>(null);
   const [collapseParentTitle, setCollapseParentTitle] = useState(false);
   const activeThreadRef = scopeThreadRef(activeThreadEnvironmentId, activeThreadId);
-  const worktreeDisplay = useWorktreeDisplay(
-    activeProject ? scopeProjectRef(activeThreadEnvironmentId, activeProject.id) : null,
-    activeWorktreePath,
-    activeProjectCwd,
-    activeThreadId,
-  );
   const canOperateThread = useEnvironmentScope(
     activeThreadEnvironmentId,
     AuthOrchestrationOperateScope,
   );
   const canShareWithGuest = useAtomValue(canShareWithGuestAtom(activeThreadEnvironmentId));
+  const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const updateThreadMetadata = useOrchestrationCommand(threadEnvironment.updateMetadata, {
     reportFailure: false,
   });
@@ -192,7 +185,6 @@ export const ChatHeader = memo(function ChatHeader({
     // Title, font and rename changes resize the breadcrumb text without resizing the list, so it re-measures.
     activeProjectName,
     activeThreadTitle,
-    worktreeDisplay?.name,
     parentThreadLink,
     interfaceFont,
     isRenamingTitle,
@@ -248,6 +240,7 @@ export const ChatHeader = memo(function ChatHeader({
     onStartRename: startRename,
     onFind: onFindInThread,
     canShareWithGuest,
+    shortcutLabel: (command) => shortcutLabelForCommand(keybindings, command),
   });
   const openMenuFromTitle = (event: ReactMouseEvent<HTMLButtonElement>) => {
     if (isTrailingDoubleClick(event.detail)) return;
@@ -294,6 +287,17 @@ export const ChatHeader = memo(function ChatHeader({
       closeRename();
     }
   };
+  const projectLabel = activeProject ? (
+    <>
+      <ProjectFavicon project={activeProject} className="size-3.5" />
+      <MiddleTruncate
+        data-slot="workspace-breadcrumb-text"
+        value={activeProjectName ?? ""}
+        showTitle={false}
+        variant="cap-aligned"
+      />
+    </>
+  ) : null;
   return (
     <div
       ref={breadcrumbContainerRef}
@@ -310,60 +314,40 @@ export const ChatHeader = memo(function ChatHeader({
         {activeProject ? (
           <>
             <WorkspaceBreadcrumbItem className="shrink">
-              <SharedTooltipTrigger
-                render={
-                  <button
-                    type="button"
-                    aria-label={gt`New thread in ${{ project: activeProjectName }}`}
-                    onClick={onNewThreadInProject}
-                    className="inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                  />
-                }
-                label={
-                  <>
-                    <T>
-                      New thread in <Var>{activeProjectName}</Var>
-                    </T>
-                  </>
-                }
-              >
-                <ProjectFavicon project={activeProject} className="size-3.5" />
-                <MiddleTruncate
-                  data-slot="workspace-breadcrumb-text"
-                  value={activeProjectName ?? ""}
-                  showTitle={false}
-                  variant="cap-aligned"
-                />
-              </SharedTooltipTrigger>
+              {onNewThreadInProject === undefined ? (
+                <SharedTooltipTrigger
+                  render={
+                    <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-muted-foreground" />
+                  }
+                  label={activeProjectName}
+                >
+                  {projectLabel}
+                </SharedTooltipTrigger>
+              ) : (
+                <SharedTooltipTrigger
+                  render={
+                    <button
+                      type="button"
+                      aria-label={gt`New thread in ${{ project: activeProjectName }}`}
+                      onClick={onNewThreadInProject}
+                      className="inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                    />
+                  }
+                  label={
+                    <>
+                      <T>
+                        New thread in <Var>{activeProjectName}</Var>
+                      </T>
+                    </>
+                  }
+                >
+                  {projectLabel}
+                </SharedTooltipTrigger>
+              )}
             </WorkspaceBreadcrumbItem>
             <WorkspaceBreadcrumbSeparator>
               <WorkspaceBreadcrumbText>/</WorkspaceBreadcrumbText>
             </WorkspaceBreadcrumbSeparator>
-          </>
-        ) : null}
-        {worktreeDisplay ? (
-          <>
-            <WorkspaceBreadcrumbItem className="shrink">
-              <Tooltip>
-                <TooltipTrigger render={<span className="inline-flex min-w-0 items-center" />}>
-                  <WorkspaceBreadcrumbText className="max-w-40">
-                    <WorktreePill
-                      threadRef={activeThreadRef}
-                      projectRef={
-                        activeProject
-                          ? scopeProjectRef(activeThreadEnvironmentId, activeProject.id)
-                          : null
-                      }
-                      projectCwd={activeProjectCwd}
-                      worktreePath={activeWorktreePath}
-                      worktree={worktreeDisplay}
-                    />
-                  </WorkspaceBreadcrumbText>
-                </TooltipTrigger>
-                <TooltipPopup side="top">{activeWorktreePath}</TooltipPopup>
-              </Tooltip>
-            </WorkspaceBreadcrumbItem>
-            <WorkspaceBreadcrumbSeparator />
           </>
         ) : null}
         {parentThreadLink ? (

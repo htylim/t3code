@@ -36,12 +36,6 @@ afterEach(() => {
 
 describe("client settings hydration", () => {
   it.each([
-    ["forkGroupSidebarWorkspaces", true],
-    ["forkGroupSidebarWorkspaces", false],
-    ["forkFullSnoozedCards", true],
-    ["forkFullSnoozedCards", false],
-    ["forkShowIndefiniteSnoozeMark", true],
-    ["forkShowIndefiniteSnoozeMark", false],
     ["forkUseH3WorkspacePicker", true],
     ["forkUseH3WorkspacePicker", false],
   ] as const)("restores %s %s after fresh hydration", async (settingKey, enabled) => {

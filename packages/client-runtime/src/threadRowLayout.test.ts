@@ -92,23 +92,3 @@ describe.each([
     }
   });
 });
-
-describe("items a saved layout never mentions", () => {
-  it("land after the item they follow by default, ahead of the time in the status slot", () => {
-    const layout = resolveSidebarRowLayout({
-      top: ["projectIcon", "projectName", "spacer", "time"],
-      middle: ["title"],
-      bottom: ["environment:wide", "spacer", "agents"],
-    });
-    expect(ids(layout.top)).toEqual(["projectIcon", "projectName", "worktree", "spacer", "time"]);
-  });
-
-  it("stay ahead of a trailing time when the item they follow moved elsewhere", () => {
-    const layout = resolveSidebarRowLayout({
-      top: ["projectIcon", "spacer", "time"],
-      middle: ["title", "projectName"],
-      bottom: ["agents"],
-    });
-    expect(ids(layout.top)).toEqual(["projectIcon", "spacer", "worktree", "time"]);
-  });
-});

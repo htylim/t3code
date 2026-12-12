@@ -1,15 +1,10 @@
 import { useGT, T } from "gt-react";
-import { DEFAULT_SOFT_PILL_COLOR } from "@t3tools/client-runtime/soft-pill-colors";
 import { WorktreeDirectoryName } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { useId, useState } from "react";
 
-import { getWorkspaceColorPreferences } from "../workspaceColors";
-import { createWorkspaceColorSelection } from "../workspaceColorSelection";
 import { useWorkspaceChoices } from "../hooks/useWorkspaceChoices";
-import { namedWorktreeKey, useNamedWorktreeStore } from "../namedWorktreeStore";
 import { resolveWorktreeStatusWord } from "./BranchToolbar.logic";
-import { WorktreeColorPicker } from "./WorktreeColorPicker";
 import type { WorkspaceMenuProps } from "./WorkspaceMenu";
 import { Button } from "./ui/button";
 import {
@@ -45,15 +40,9 @@ const newWorktreeChoice = "new-worktree";
 export function WorkspaceChangeDialog(props: WorkspaceChangeDialogProps) {
   const gt = useGT();
   const { rows, localRef, refsQuery } = useWorkspaceChoices(props);
-  const colors = useNamedWorktreeStore((state) => state.worktrees);
   const currentPath = props.activeWorktreePath ?? props.projectCwd;
   const [destination, setDestination] = useState(currentPath);
   const [name, setName] = useState("");
-  const [initialColor] = useState(() =>
-    createWorkspaceColorSelection(getWorkspaceColorPreferences(props.projectRef).choice),
-  );
-  const [color, setColor] = useState(initialColor.color);
-  const [colorMode, setColorMode] = useState(initialColor.colorMode);
   const nameInputId = useId();
   const creating = destination === newWorktreeChoice;
   const directoryName = name.trim();
@@ -70,8 +59,6 @@ export function WorkspaceChangeDialog(props: WorkspaceChangeDialogProps) {
     const accepted = creating
       ? await props.onNewWorktreeSelect({
           name: directoryName,
-          color,
-          ...(colorMode ? { colorMode } : {}),
         })
       : await props.onUseWorktree({ branch: null, worktreePath: destination });
     if (accepted !== false) props.onOpenChange?.(false);
@@ -118,15 +105,6 @@ export function WorkspaceChangeDialog(props: WorkspaceChangeDialogProps) {
                 className="flex min-w-0 cursor-pointer items-center gap-3"
               >
                 <Radio value={row.worktreePath} aria-label={row.dirName} />
-                <span
-                  aria-hidden
-                  className="size-3 shrink-0 rounded-full"
-                  style={{
-                    backgroundColor:
-                      colors[namedWorktreeKey(props.projectRef, row.worktreePath)]?.color ??
-                      DEFAULT_SOFT_PILL_COLOR,
-                  }}
-                />
                 <span className="min-w-0 flex-1 text-sm">
                   <span className="block truncate">{row.dirName}</span>
                   <span className="block truncate text-xs text-muted-foreground">
@@ -163,15 +141,6 @@ export function WorkspaceChangeDialog(props: WorkspaceChangeDialogProps) {
                   disabled={props.envLocked}
                   aria-invalid={invalidName}
                   onChange={(event) => setName(event.target.value)}
-                />
-                <WorktreeColorPicker
-                  color={color}
-                  colorMode={colorMode}
-                  disabled={props.envLocked}
-                  onChange={(color, mode) => {
-                    setColor(color);
-                    setColorMode(mode);
-                  }}
                 />
               </div>
               {invalidName ? (

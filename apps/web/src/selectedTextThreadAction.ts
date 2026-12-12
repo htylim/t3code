@@ -9,7 +9,7 @@ import { formatInlineContextReference } from "./lib/composerContextReferences";
 import { threadContextRecord } from "@t3tools/shared/composerContextReferences";
 import { threadContextReference } from "./lib/composerContextRecords";
 
-type SelectionChatAction = "ask-in-side-chat" | "ask-in-parent";
+type SelectionChatAction = "ask-in-parent";
 
 export type SelectedTextThreadAction = "ask-in-new-thread" | SelectionChatAction;
 

@@ -18,11 +18,9 @@ import {
 } from "lucide-react";
 import { useContext, useEffect, useState, type ReactNode } from "react";
 
-import { DEFAULT_SOFT_PILL_COLOR } from "@t3tools/client-runtime/soft-pill-colors";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { useWorkspaceChoices } from "../../hooks/useWorkspaceChoices";
-import { namedWorktreeKey, useNamedWorktreeStore } from "../../namedWorktreeStore";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { formatBytes } from "../../lib/formatBytes";
 import type { SidebarProjectGroupMember } from "../../sidebarProjectGrouping";
@@ -462,8 +460,8 @@ function ProjectWorktrees({
         className={cn(
           "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 px-4 py-3",
           cleaning
-            ? "@min-[42rem]/worktree-list:grid-cols-[1rem_0.75rem_minmax(0,1fr)_6rem_5.5rem_5rem_5rem_1.75rem]"
-            : "@min-[42rem]/worktree-list:grid-cols-[0.75rem_minmax(0,1fr)_6rem_5.5rem_5rem_5rem_1.75rem]",
+            ? "@min-[42rem]/worktree-list:grid-cols-[1rem_minmax(0,1fr)_6rem_5.5rem_5rem_5rem_1.75rem]"
+            : "@min-[42rem]/worktree-list:grid-cols-[minmax(0,1fr)_6rem_5.5rem_5rem_5rem_1.75rem]",
         )}
       >
         {cleaning ? (
@@ -480,7 +478,7 @@ function ProjectWorktrees({
         ) : null}
         <div
           className={cn(
-            "min-w-0 space-y-1 @min-[42rem]/worktree-list:col-span-2",
+            "min-w-0 space-y-1 @min-[42rem]/worktree-list:col-span-1",
             !cleaning && "col-span-2",
           )}
         >
@@ -641,10 +639,6 @@ function ManagedWorktreeRow({
   readonly onSelectionChange: (targets: readonly WorktreeCleanupTarget[], checked: boolean) => void;
 }) {
   const gt = useGT();
-  const color =
-    useNamedWorktreeStore(
-      (state) => state.worktrees[namedWorktreeKey(projectRef, row.worktreePath)]?.color,
-    ) ?? DEFAULT_SOFT_PILL_COLOR;
   const busy = threads.some(
     (thread) =>
       (thread.worktreePath ?? projectCwd) === row.worktreePath && isWorktreeThreadRunning(thread),
@@ -717,8 +711,8 @@ function ManagedWorktreeRow({
       className={cn(
         "grid items-center gap-3 px-4 py-3 data-[selected=true]:bg-accent/30",
         cleaning
-          ? "grid-cols-[1rem_0.75rem_minmax(0,1fr)_auto] @min-[42rem]/worktree-list:grid-cols-[1rem_0.75rem_minmax(0,1fr)_6rem_5.5rem_5rem_5rem_1.75rem]"
-          : "grid-cols-[0.75rem_minmax(0,1fr)_auto] @min-[42rem]/worktree-list:grid-cols-[0.75rem_minmax(0,1fr)_6rem_5.5rem_5rem_5rem_1.75rem]",
+          ? "grid-cols-[1rem_minmax(0,1fr)_auto] @min-[42rem]/worktree-list:grid-cols-[1rem_minmax(0,1fr)_6rem_5.5rem_5rem_5rem_1.75rem]"
+          : "grid-cols-[minmax(0,1fr)_auto] @min-[42rem]/worktree-list:grid-cols-[minmax(0,1fr)_6rem_5.5rem_5rem_5rem_1.75rem]",
       )}
     >
       {cleaning ? (
@@ -734,7 +728,6 @@ function ManagedWorktreeRow({
           onCheckedChange={(checked) => onSelectionChange([target], checked)}
         />
       ) : null}
-      <span aria-hidden className="size-3 rounded-full" style={{ backgroundColor: color }} />
       <div className="min-w-0 space-y-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <Tooltip>

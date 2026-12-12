@@ -1,8 +1,8 @@
+import { namedWorktreeKey } from "../namedWorktreeStore";
 import { useMessages } from "gt-react";
 import { useGT, T } from "gt-react";
 import { useEnvironment } from "../state/environments";
 import { useEnvironmentScope } from "../state/session";
-import { DEFAULT_SOFT_PILL_COLOR } from "@t3tools/client-runtime/soft-pill-colors";
 import { useAtomValue } from "@effect/atom-react";
 import type { OrchestrationV2ThreadShell, ScopedProjectRef } from "@t3tools/contracts";
 import {
@@ -16,14 +16,11 @@ import * as Schema from "effect/Schema";
 import { useEffect, useId, useState } from "react";
 import { create } from "zustand";
 
-import { chooseAutomaticWorkspaceColor } from "../workspaceColors";
-import { useWorktreeDisplay } from "../hooks/useWorktreeDisplay";
 import { DraftId, useComposerDraftStore } from "../composerDraftStore";
 import {
   useArchivedThreadSnapshots,
   refreshArchivedThreadsForEnvironment,
 } from "../lib/archivedThreadsState";
-import { namedWorktreeKey, useNamedWorktreeStore } from "../namedWorktreeStore";
 import { useThreadShellsForProjectRefs } from "../state/entities";
 import { filesystemEnvironment } from "../state/filesystem";
 import { useEnvironmentQuery } from "../state/query";
@@ -33,11 +30,9 @@ import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { vcsEnvironment } from "../state/vcs";
 import { isThreadWorkspaceBusy, isWorktreeThreadRunning } from "./BranchToolbar.logic";
 import { resolveWorktreeRenameIssue } from "./NamedWorktreeDialog.logic";
-import { SoftPillColorPicker } from "./SoftPillColorPicker";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
-import { SoftPill } from "./ui/soft-pill";
 import {
   Dialog,
   DialogPopup,
@@ -92,17 +87,10 @@ function NamedWorktreeDialog({ request }: { request: WorktreeEditRequest }) {
   const worktreeRenameSupported = supportsForkWorktrees(
     environment?.serverConfig?.environment.capabilities,
   );
-  const worktreeDisplay = useWorktreeDisplay(projectRef, request.worktreePath, projectCwd);
   const [worktreePath, setWorktreePath] = useState(request.worktreePath);
-  const physicalPath = request.rootPath ?? worktreeDisplay?.rootPath ?? worktreePath;
+  const physicalPath = request.rootPath ?? worktreePath;
   const initialName = physicalPath.split(/[\\/]/).at(-1) ?? request.worktreePath;
-  const initialColor = worktreeDisplay?.color ?? DEFAULT_SOFT_PILL_COLOR;
-  const [name, setName] = useState(worktreeDisplay?.name ?? initialName);
-  const initialColorMode = useNamedWorktreeStore(
-    (state) => state.worktrees[namedWorktreeKey(projectRef, request.worktreePath)]?.colorMode,
-  );
-  const [color, setColor] = useState<string>(initialColor);
-  const [colorMode, setColorMode] = useState(initialColorMode ?? worktreeDisplay?.colorMode);
+  const [name, setName] = useState(initialName);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [rejectedName, setRejectedName] = useState<string | null>(null);
@@ -178,11 +166,7 @@ function NamedWorktreeDialog({ request }: { request: WorktreeEditRequest }) {
       validationMessage = "Checking directory names and thread history...";
   }
   if (running) validationMessage = "Stop running agents in this worktree before editing it.";
-  const unchanged =
-    !renaming &&
-    color === initialColor &&
-    colorMode === (initialColorMode ?? worktreeDisplay?.colorMode) &&
-    worktreePath === request.worktreePath;
+  const unchanged = !renaming && worktreePath === request.worktreePath;
   const disabled = saving || !!validationMessage || unchanged;
 
   /** Move once, then update every saved or draft thread before closing the editor. */
@@ -210,7 +194,6 @@ function NamedWorktreeDialog({ request }: { request: WorktreeEditRequest }) {
       savedPath = renamed.value.worktree.path;
       setWorktreePath(savedPath);
       refreshSiblings();
-      useNamedWorktreeStore.getState().move(projectRef, worktreePath, savedPath);
     }
     if (savedPath !== request.worktreePath) {
       for (const thread of threads) {
@@ -241,26 +224,6 @@ function NamedWorktreeDialog({ request }: { request: WorktreeEditRequest }) {
       }
       refreshArchivedThreadsForEnvironment(projectRef.environmentId);
     }
-    const contextThread = threads.find(
-      (thread) => thread.worktreePath === request.worktreePath || thread.worktreePath === savedPath,
-    );
-    const resolvedColor =
-      colorMode === "auto"
-        ? await chooseAutomaticWorkspaceColor(
-            projectRef,
-            contextThread ? { threadId: contextThread.id } : {},
-          )
-        : { color };
-    useNamedWorktreeStore
-      .getState()
-      .setColor(
-        projectRef,
-        savedPath,
-        resolvedColor.color,
-        colorMode,
-        resolvedColor.pending,
-        renaming ? true : undefined,
-      );
     setSaving(false);
     closeWorktreeEditor(request);
   }
@@ -278,9 +241,7 @@ function NamedWorktreeDialog({ request }: { request: WorktreeEditRequest }) {
             <T>Rename worktree</T>
           </DialogTitle>
           <DialogDescription>
-            <T>
-              Rename the worktree directory and choose its color. The Git branch keeps its name.
-            </T>
+            <T>Rename the worktree directory. The Git branch keeps its name.</T>
           </DialogDescription>
         </DialogHeader>
         <form
@@ -313,23 +274,6 @@ function NamedWorktreeDialog({ request }: { request: WorktreeEditRequest }) {
                     {validationMessage}
                   </p>
                 ) : null}
-              </div>
-              <SoftPillColorPicker
-                label={gt`Worktree`}
-                color={color}
-                colorMode={colorMode}
-                onModeChange={(nextColor, mode) => {
-                  setColor(nextColor);
-                  setColorMode(mode);
-                }}
-                disabled={saving || running}
-                onChange={(nextColor) => {
-                  setColor(nextColor ?? DEFAULT_SOFT_PILL_COLOR);
-                  setColorMode(undefined);
-                }}
-              />
-              <div className="min-w-0">
-                <SoftPill color={color}>{directoryName || currentName}</SoftPill>
               </div>
               {saveError ? (
                 <p role="alert" className="text-sm text-destructive">

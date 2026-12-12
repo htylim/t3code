@@ -17,14 +17,12 @@ export function createAssistantCitationTextTools(
     return text.replace(/\s+/g, " ");
   }
 
-  /** Prevents truncating a Unicode character when bounding surrounding context. */
   function splitsSurrogatePair(text: string, offset: number): boolean {
     const before = text.charCodeAt(offset - 1);
     const after = text.charCodeAt(offset);
     return before >= 0xd800 && before <= 0xdbff && after >= 0xdc00 && after <= 0xdfff;
   }
 
-  /** Saves the exact quote with normalized positions and bounded neighboring text. */
   function createAssistantTextSelector(
     text: string,
     rawStart: number,
@@ -53,11 +51,7 @@ export function createAssistantCitationTextTools(
     };
   }
 
-  /**
-   * All positions and context lengths use UTF-16 units in that normalized stream,
-   * not markdown offsets or Unicode code points. Even matching saved offsets cannot
-   * break a context tie, since those offsets may have drifted.
-   */
+  /** Offsets use normalized UTF-16 units. Saved offsets may drift, so they cannot break context ties. */
   function findAssistantCitationText(
     text: string,
     selector: AssistantTextSelector,
@@ -100,8 +94,5 @@ export function createAssistantCitationTextTools(
     return match ?? (quoteCount === 1 ? onlyQuote : null);
   }
 
-  return { createAssistantTextSelector, findAssistantCitationText };
+  return { createAssistantTextSelector, findAssistantCitationText, splitsSurrogatePair };
 }
-
-export const { createAssistantTextSelector, findAssistantCitationText } =
-  createAssistantCitationTextTools();

@@ -1,24 +1,18 @@
 import { useGT, T } from "gt-react";
-import { DEFAULT_SOFT_PILL_COLOR } from "@t3tools/client-runtime/soft-pill-colors";
 import { WorktreeDirectoryName } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 
-import type { WorkspaceColorMode, WorkspaceColorChoice } from "@t3tools/contracts";
-import { getClientSettings } from "../hooks/useSettings";
-import { createWorkspaceColorSelection } from "../workspaceColorSelection";
 import type { NamedWorktreeSelection } from "../namedWorktreeStore";
 import { Input } from "./ui/input";
 import { MenuRadioItem } from "./ui/menu";
-import { WorktreeColorPicker } from "./WorktreeColorPicker";
 
 const isWorktreeDirectoryName = Schema.is(WorktreeDirectoryName);
 
 /** Keep automatic and named creation in one selectable row, with no submit action. */
 export function NewWorktreeRow({
   selection,
-  defaultColorChoice,
   active = false,
   disabled,
   nameRequired = false,
@@ -26,7 +20,6 @@ export function NewWorktreeRow({
   onSelectionChange,
 }: {
   selection: NamedWorktreeSelection | null;
-  defaultColorChoice?: WorkspaceColorChoice;
   active?: boolean;
   disabled: boolean;
   nameRequired?: boolean;
@@ -35,42 +28,20 @@ export function NewWorktreeRow({
 }) {
   const gt = useGT();
   const [name, setName] = useState(selection?.name ?? "");
-  const [initialColor] = useState(
-    () =>
-      selection ??
-      createWorkspaceColorSelection(
-        defaultColorChoice ?? getClientSettings().forkDefaultWorkspaceColor,
-      ),
-  );
-  const [color, setColor] = useState(initialColor.color);
-  const [colorMode, setColorMode] = useState(initialColor.colorMode);
   const directoryName = name.trim();
   const invalid = directoryName.length > 0 && !isWorktreeDirectoryName(directoryName);
 
   /** Save valid choices while letting the caller decide whether to close the menu. */
-  function saveSelection(
-    nextName: string,
-    nextColor: string,
-    commit: typeof onSelectionChange,
-    nextMode: WorkspaceColorMode | null = colorMode ?? null,
-  ) {
+  function saveSelection(nextName: string, commit: typeof onSelectionChange) {
     const nextDirectoryName = nextName.trim();
     if (disabled || (nameRequired && !nextDirectoryName)) return;
     if (nextDirectoryName && !isWorktreeDirectoryName(nextDirectoryName)) return;
-    commit?.(
-      nextDirectoryName || nextColor !== DEFAULT_SOFT_PILL_COLOR || nextMode
-        ? {
-            name: nextDirectoryName,
-            color: nextColor,
-            ...(nextMode ? { colorMode: nextMode } : {}),
-          }
-        : null,
-    );
+    commit?.(nextDirectoryName ? { name: nextDirectoryName } : null);
   }
 
   /** Confirm creation when the row or Enter is pressed. */
   function select() {
-    saveSelection(name, color, onSelect);
+    saveSelection(name, onSelect);
   }
 
   return (
@@ -108,31 +79,11 @@ export function NewWorktreeRow({
               value={name}
               disabled={disabled}
               aria-invalid={invalid}
-              onFocus={() => saveSelection(name, color, onSelectionChange)}
+              onFocus={() => saveSelection(name, onSelectionChange)}
               onChange={(event) => {
                 const nextName = event.target.value;
                 setName(nextName);
-                saveSelection(nextName, color, onSelectionChange);
-              }}
-            />
-          </span>
-          <span
-            className="shrink-0"
-            onClick={(event) => event.stopPropagation()}
-            onFocus={(event) => event.stopPropagation()}
-            onKeyDown={(event) => {
-              if (event.key !== "Escape") event.stopPropagation();
-            }}
-          >
-            <WorktreeColorPicker
-              color={color}
-              colorMode={colorMode}
-              disabled={disabled}
-              onOpen={() => saveSelection(name, color, onSelectionChange)}
-              onChange={(nextColor, nextMode) => {
-                setColor(nextColor);
-                setColorMode(nextMode);
-                saveSelection(name, nextColor, onSelectionChange, nextMode ?? null);
+                saveSelection(nextName, onSelectionChange);
               }}
             />
           </span>

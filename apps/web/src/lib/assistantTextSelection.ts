@@ -1,11 +1,19 @@
-import type { AssistantCitation } from "@t3tools/contracts";
 import { assistantCitationSource } from "@t3tools/shared/assistantCitations";
+import { type AssistantCitation } from "@t3tools/contracts";
+
+import { MARKDOWN_CHROME_SELECTOR, mathWrapperOf } from "../markdown-clipboard";
+
+export {
+  createAssistantTextSelector,
+  findAssistantCitationText,
+} from "@t3tools/shared/assistantCitations";
 import {
   createAssistantTextSelector,
   findAssistantCitationText,
+  splitsSurrogatePair,
   type AssistantTextSelector,
 } from "@t3tools/shared/assistantCitations";
-import { mathWrapperOf } from "../markdown-clipboard";
+export type { AssistantTextSelector } from "@t3tools/shared/assistantCitations";
 
 type CitationAnchorElement = {
   source: HTMLElement;
@@ -42,7 +50,7 @@ export function findAssistantCitationSourceAnchor(
 }
 
 const CONTROL_SELECTOR = "button, input, textarea, select, [role=button], [contenteditable]";
-const EXCLUDED_SELECTOR = `${CONTROL_SELECTOR}, [hidden], [aria-hidden=true], script, style, template, noscript, svg`;
+const EXCLUDED_SELECTOR = `${CONTROL_SELECTOR}, ${MARKDOWN_CHROME_SELECTOR}, [hidden], [aria-hidden=true], script, style, template, noscript, svg`;
 const BLOCK_SELECTOR =
   "address, article, aside, blockquote, dd, div, dl, dt, figcaption, figure, footer, h1, h2, h3, h4, h5, h6, header, hr, li, main, nav, ol, p, pre, section, table, td, th, tr, ul";
 
@@ -111,6 +119,7 @@ function isUsableRange(root: HTMLElement, range: Range): boolean {
 
 function isUnselectable(text: Text): boolean {
   const element = mathWrapperOf(text.parentElement) ?? text.parentElement;
+  if (element?.closest(MARKDOWN_CHROME_SELECTOR)) return true;
   const view = element?.ownerDocument?.defaultView;
   return !!element && !!view && view.getComputedStyle(element).userSelect === "none";
 }
@@ -187,8 +196,7 @@ export function captureAssistantMessageOpening(
   const text = rendered.trim() ? rendered : fallbackText;
   const rawStart = text.length - text.trimStart().length;
   let rawEnd = Math.min(text.trimEnd().length, rawStart + RESPONSE_OPENING_LENGTH);
-  const lastCodeUnit = text.charCodeAt(rawEnd - 1);
-  if (lastCodeUnit >= 0xd800 && lastCodeUnit <= 0xdbff) rawEnd -= 1;
+  if (splitsSurrogatePair(text, rawEnd)) rawEnd -= 1;
   return createAssistantTextSelector(text, rawStart, rawEnd);
 }
 

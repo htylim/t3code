@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import * as Schema from "effect/Schema";
 
+import { DEFAULT_READ_ALOUD_SETTINGS } from "./readAloud.ts";
 import { type CommandId, ProjectId } from "./baseSchemas.ts";
 import {
   ProviderDriverKind,
@@ -321,7 +322,7 @@ describe("server model preferences", () => {
   });
 });
 
-describe.each(["forkGroupSidebarWorkspaces", "forkUiChanges", "forkUseH3WorkspacePicker"] as const)(
+describe.each(["forkUiChanges", "forkUseH3WorkspacePicker"] as const)(
   "ClientSettings %s",
   (settingKey) => {
     it("enables the preference for older saved settings", () => {
@@ -341,46 +342,24 @@ describe.each(["forkGroupSidebarWorkspaces", "forkUiChanges", "forkUseH3Workspac
   },
 );
 
-describe.each([
-  { settingKey: "forkFullSnoozedCards", defaultValue: true },
-  { settingKey: "forkShowIndefiniteSnoozeMark", defaultValue: false },
-] as const)("ClientSettings $settingKey", ({ settingKey, defaultValue }) => {
-  it("uses the fork default for older saved settings", () => {
-    expect(decodeClientSettings({})[settingKey]).toBe(defaultValue);
-  });
-
-  it.each([true, false])("preserves the preference %s", (enabled) => {
-    expect(decodeClientSettings({ [settingKey]: enabled })[settingKey]).toBe(enabled);
-  });
-});
-
-describe("ClientSettings workspace colors", () => {
-  it.each(["#123456", "#ABCDEF", "#808080", "random", "auto"])(
-    "round-trips the default workspace color %s",
-    (color) => {
-      const settings = decodeClientSettings({ forkDefaultWorkspaceColor: color });
-      expect(encodeClientSettings(settings).forkDefaultWorkspaceColor).toBe(color);
-      expect(decodeClientSettingsPatch({ forkDefaultWorkspaceColor: color })).toEqual({
-        forkDefaultWorkspaceColor: color,
-      });
-    },
-  );
-
-  it.each(["#123", "custom", "red"])("rejects an invalid default color %s", (color) => {
-    expect(() => decodeClientSettingsPatch({ forkDefaultWorkspaceColor: color })).toThrow();
-  });
-});
-
-describe("ClientSettings workspace fallback color", () => {
-  it.each(["#123456", "#ABCDEF", "#808080"])("round-trips fallback %s", (color) => {
-    const settings = decodeClientSettings({ forkWorkspaceFallbackColor: color });
-    expect(encodeClientSettings(settings).forkWorkspaceFallbackColor).toBe(color);
-    expect(decodeClientSettingsPatch({ forkWorkspaceFallbackColor: color })).toEqual({
-      forkWorkspaceFallbackColor: color,
+it.each(["chatgpt", "openai"])(
+  "disables retired %s read aloud without resetting other preferences",
+  (provider) => {
+    const settings = decodeClientSettings({
+      speechCorrectionWord: "correct",
+      readAloud: {
+        ...DEFAULT_READ_ALOUD_SETTINGS,
+        provider,
+        speed: 1.25,
+        backgroundPlayback: false,
+      },
     });
-  });
-
-  it.each(["random", "auto", "#123", "red"])("rejects invalid fallback %s", (color) => {
-    expect(() => decodeClientSettingsPatch({ forkWorkspaceFallbackColor: color })).toThrow();
-  });
-});
+    expect(settings.readAloud).toEqual({
+      ...DEFAULT_READ_ALOUD_SETTINGS,
+      provider: "off",
+      speed: 1.25,
+      backgroundPlayback: false,
+    });
+    expect(settings.speechCorrectionWord).toBe("correct");
+  },
+);

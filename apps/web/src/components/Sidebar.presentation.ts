@@ -6,9 +6,7 @@ import {
 } from "@t3tools/client-runtime/state/thread-inbox";
 import {
   activeThreadAnchorTimestampMs,
-  compareActiveThreadOrder,
   resolveSettledThreadTimestamp,
-  sortPinnedThreadsByOrderKey,
   toSortableTimestamp,
 } from "@t3tools/client-runtime/state/thread-sort";
 import { formatRelativeElapsed } from "../timestampFormat";
@@ -82,7 +80,7 @@ function resolveRecency(
 }
 
 /** Retain row identity while its shell and resolved clock stay unchanged. */
-function presentThread(
+export function presentThread(
   thread: EnvironmentThreadShell,
   order: SidebarThreadOrder,
 ): SidebarThreadPresentation {
@@ -99,44 +97,6 @@ function presentThread(
   cachedByOrder.set(order.kind, presentation);
   presentationCache.set(thread, cachedByOrder);
   return presentation;
-}
-
-/** The thread's wake time for ordering Snoozed rows; a malformed time sorts first. */
-function wakeTimestamp(thread: EnvironmentThreadShell): number {
-  return toSortableTimestamp(thread.snoozedUntil ?? undefined) ?? 0;
-}
-
-/** Sort by the very recency object that the row's age component must consume. */
-export function presentSidebarThreadSection(
-  threads: readonly EnvironmentThreadShell[],
-  order: SidebarThreadOrder,
-): SidebarThreadPresentation[] {
-  const orderedThreads = order.kind === "pinned" ? sortPinnedThreadsByOrderKey(threads) : threads;
-  const presentations = orderedThreads.map((thread) => presentThread(thread, order));
-  if (order.kind === "pinned") return presentations;
-  return presentations.sort((left, right) => {
-    const leftTimestamp = left.recency.timestamp ?? 0;
-    const rightTimestamp = right.recency.timestamp ?? 0;
-    if (order.kind === "active") {
-      return compareActiveThreadOrder(left.thread, right.thread, leftTimestamp, rightTimestamp);
-    }
-    // The soonest wake comes first; equal wake times, such as postponed threads, put newer first.
-    const wakeOrder =
-      order.kind === "snoozed" ? wakeTimestamp(left.thread) - wakeTimestamp(right.thread) : 0;
-    const timestampOrder = rightTimestamp - leftTimestamp;
-    let identityOrder = left.thread.id.localeCompare(right.thread.id);
-    if (order.kind === "settled") {
-      identityOrder = 0;
-      if (left.thread.id < right.thread.id) identityOrder = -1;
-      if (left.thread.id > right.thread.id) identityOrder = 1;
-    }
-    return (
-      wakeOrder ||
-      timestampOrder ||
-      identityOrder ||
-      left.thread.environmentId.localeCompare(right.thread.environmentId)
-    );
-  });
 }
 
 /** Format the sorted row's clock without accepting another timestamp from the renderer. */

@@ -16,7 +16,6 @@ import { useState, type ReactNode } from "react";
 import { requestConfirmDialog } from "../confirmDialog";
 import { writeTextToClipboard } from "../hooks/useCopyToClipboard";
 import { readLocalApi } from "../localApi";
-import { useNamedWorktreeStore } from "../namedWorktreeStore";
 import { useEnvironment } from "../state/environments";
 import { useEnvironmentScope } from "../state/session";
 import { useAtomCommand } from "../state/use-atom-command";
@@ -129,7 +128,10 @@ export function WorktreeActionsMenu(props: WorktreeActionsMenuProps) {
         environmentId,
         input: { cwd: row.worktreePath },
       });
-      const status = refreshedStatus._tag === "Success" ? refreshedStatus.value : null;
+      const status =
+        refreshedStatus._tag === "Success" && !("omitted" in refreshedStatus.value)
+          ? refreshedStatus.value
+          : null;
       const details = [
         failure.detail,
         status?.isRepo
@@ -159,7 +161,6 @@ export function WorktreeActionsMenu(props: WorktreeActionsMenuProps) {
       });
       return;
     }
-    useNamedWorktreeStore.getState().forget(props.projectRef, row.worktreePath);
     await refreshStatus({ environmentId, input: { cwd: props.projectCwd } });
     props.close();
   }

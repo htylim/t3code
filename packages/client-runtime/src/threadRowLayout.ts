@@ -8,8 +8,6 @@ export const SIDEBAR_ROW_ITEMS = [
   { id: "title", label: msg("Thread title") },
   { id: "projectIcon", label: msg("Project icon") },
   { id: "projectName", label: msg("Project name") },
-  // Fork: the worktree's name pill. Web only; mobile hides it like terminals.
-  { id: "worktree", label: msg("Worktree name") },
   { id: "environment", label: msg("Environment") },
   { id: "branch", label: msg("Branch and worktree") },
   { id: "terminals", label: msg("Running terminals") },
@@ -79,7 +77,7 @@ type DefaultStoredLayout = Readonly<Record<SidebarRowLine, ReadonlyArray<string>
 // The card as it looked before rows could be arranged, so nobody's sidebar changes until they edit
 // it. Running subagents is new; it only shows while a thread runs some.
 const DEFAULT_STORED_LAYOUT: DefaultStoredLayout = {
-  top: ["projectIcon", "projectName", "worktree", "spacer", "time"],
+  top: ["projectIcon", "projectName", "spacer", "time"],
   middle: ["title"],
   // Fork: the branch, not the environment, ends a card by default.
   bottom: ["branch:wide", "spacer", "terminals", "subagents", "pullRequest", "issues", "agents"],
@@ -103,7 +101,7 @@ export const MOBILE_DEFAULT_STORED_LAYOUT: DefaultStoredLayout = {
   top: ["projectIcon", "title:wrap", "time"],
   middle: [],
   bottom: ["environment:wide", "spacer", "pullRequest", "agents"],
-  hidden: ["projectName", "worktree", "branch:wide", "terminals", "subagents", "issues"],
+  hidden: ["projectName", "branch:wide", "terminals", "subagents", "issues"],
   keep: ["middle", "bottom"],
 };
 
@@ -148,27 +146,9 @@ export function resolveSidebarRowLayout(
   }
   // Items a saved layout never mentions, such as ones added later, take their default line.
   for (const line of SIDEBAR_ROW_LINES) {
-    let previousId: string | null = null;
     for (const value of defaults[line]) {
       const token = parseToken(value);
-      if (token === null) continue;
-      if (token.id === "spacer") {
-        previousId = null;
-        continue;
-      }
-      const missing = !placed.has(token.id);
-      place(line, token);
-      // Fork: a new item lands right after the item it directly follows by default when that item
-      // shares its line, and otherwise ahead of a time ending the line, so it never displaces the
-      // time from the status slot.
-      const tokens = layout[line];
-      if (missing && line !== "hidden" && tokens.at(-1)?.id === token.id) {
-        const afterIndex = tokens.findIndex((candidate) => candidate.id === previousId);
-        const timeEndsLine = tokens.at(-2)?.id === "time";
-        const insertAt = afterIndex >= 0 ? afterIndex + 1 : timeEndsLine ? tokens.length - 2 : -1;
-        if (insertAt >= 0) tokens.splice(insertAt, 0, tokens.pop()!);
-      }
-      previousId = token.id;
+      if (token && token.id !== "spacer") place(line, token);
     }
   }
   return layout;

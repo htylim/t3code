@@ -41,8 +41,6 @@ interface PreviewSpec {
   /** Running subagents; a thread waiting on them reads as Waiting, as in the sidebar. */
   readonly subagents: number;
   readonly pinned?: boolean;
-  /** Fork: the sample's worktree folder name, so the preview shows worktree pills and cards. */
-  readonly worktree?: string;
 }
 
 export interface PreviewThread {
@@ -64,8 +62,6 @@ const TITLES = [
   msg({
     context: "sample thread title, deliberately long",
   })`Find out why the sidebar jumps when the window is resized in split view`,
-  // Fork: title of the second thread in the grouped workspace card sample.
-  msg({ context: "sample thread title" })`Cover the deploy check with tests`,
 ] as const;
 
 const BRANCHES = [
@@ -89,7 +85,6 @@ const EXAMPLES: ReadonlyArray<PreviewSpec> = [
     remote: false,
     subagents: 0,
     pinned: true,
-    worktree: "mobile-workflows",
   },
   {
     title: 3,
@@ -112,20 +107,6 @@ const EXAMPLES: ReadonlyArray<PreviewSpec> = [
     minutesAgo: 35,
     remote: false,
     subagents: 0,
-    worktree: "deploy-check",
-  },
-  // Fork: shares the worktree above, so workspace grouping shows a card with two threads.
-  {
-    title: 8,
-    status: "idle",
-    project: 0,
-    branch: BRANCHES[1],
-    pullRequest: null,
-    issues: 0,
-    minutesAgo: 40,
-    remote: false,
-    subagents: 0,
-    worktree: "deploy-check",
   },
   {
     title: 6,
@@ -216,12 +197,11 @@ function randomSpecs(random: () => number): ReadonlyArray<PreviewSpec> {
     const status = pick(STATUSES);
     const running =
       status === "working" || status === "waiting" || status === "input" || status === "approval";
-    const branch = random() < 0.7 ? pick(BRANCHES) : null;
     return {
       title,
       status,
       project: random() < 0.6 ? 0 : 1,
-      branch,
+      branch: random() < 0.7 ? pick(BRANCHES) : null,
       pullRequest:
         random() < 0.5
           ? {
@@ -236,7 +216,6 @@ function randomSpecs(random: () => number): ReadonlyArray<PreviewSpec> {
       remote: random() < 0.4,
       subagents: status === "waiting" ? 1 + Math.floor(random() * 3) : 0,
       pinned: random() < 0.15,
-      ...(branch !== null && random() < 0.6 ? { worktree: branch.split("/").at(-1)! } : {}),
     };
   });
 }
@@ -299,7 +278,7 @@ function previewThread(
     runtimeMode: "full-access",
     interactionMode: "default",
     branch: spec.branch,
-    worktreePath: spec.worktree ? `${project.workspaceRoot}-worktrees/${spec.worktree}` : null,
+    worktreePath: null,
     activeProviderThreadId: null,
     lineage: { rootThreadId: id, parentThreadId: null, relationshipToParent: null },
     forkedFrom: null,

@@ -3,13 +3,6 @@ vi.mock("./ui/toast", () => ({
   toastManager: { add: vi.fn() },
   stackedThreadToast: (copy: unknown) => copy,
 }));
-vi.mock("../hooks/useSettings", () => ({
-  getClientSettings: () => ({ forkDefaultWorkspaceColor: "#808080" }),
-}));
-vi.mock("../workspaceColors", () => ({
-  chooseAutomaticWorkspaceColor: async () => ({ color: "#808080" }),
-  getWorkspaceColorPreferences: () => ({ choice: "#808080", fallbackColor: "#808080", rules: [] }),
-}));
 import { act, render as renderScreen } from "../../test/render";
 import "../index.css";
 import { EnvironmentId, GitCommandError, ProjectId, ThreadId } from "@t3tools/contracts";
@@ -167,12 +160,10 @@ vi.mock("../composerDraftStore", () => ({
 }));
 
 import { NamedWorktreeDialogHost, requestNamedWorktreeEdit } from "./NamedWorktreeDialog";
-import { WorktreePill } from "./WorktreePill";
 import { dismissContextMenu } from "../contextMenuFallback";
-import { Tooltip, TooltipTrigger, TooltipPopup } from "./ui/tooltip";
 import { ConfirmDialogHost } from "./ConfirmDialogHost";
-import { ThreadWorkspaceMenuHost } from "./ThreadWorkspaceMenu";
-import { namedWorktreeKey, useNamedWorktreeStore } from "../namedWorktreeStore";
+import { ThreadWorkspaceMenuHost, requestThreadWorkspaceEdit } from "./ThreadWorkspaceMenu";
+import { useNamedWorktreeStore } from "../namedWorktreeStore";
 const projectRef = {
   environmentId: EnvironmentId.make("remote"),
   projectId: ProjectId.make("project"),
@@ -191,7 +182,7 @@ async function renameTo(name: string) {
   await userEvent.fill(page.getByLabelText("Worktree directory name"), name);
 }
 
-/** Publish fixture runtime changes to mounted pills and dialogs. */
+/** Publish fixture runtime changes to mounted dialogs. */
 async function publishThreadUpdate() {
   await act(async () => {
     state.threadRevision += 1;
@@ -217,7 +208,7 @@ async function createTestSurface() {
   state.live = [{ id: "live", projectId: "project", worktreePath, status: "completed" }];
   state.archived = [{ id: "archived", projectId: "project", worktreePath, status: "completed" }];
   state.draftStore.setDraftThreadContext.mockClear();
-  useNamedWorktreeStore.setState({ selections: {}, worktrees: {} });
+  useNamedWorktreeStore.setState({ selections: {} });
   const container = document.createElement("div");
   const screen = await renderScreen(null, { container });
 
@@ -232,18 +223,6 @@ async function createTestSurface() {
     await act(async () =>
       screen.rerender(
         <>
-          <div onContextMenu={state.parentContextMenu}>
-            <WorktreePill
-              threadRef={{
-                environmentId: projectRef.environmentId,
-                threadId: ThreadId.make("live"),
-              }}
-              projectRef={projectRef}
-              projectCwd="/repo"
-              worktreePath={worktreePath}
-              worktree={{ name: "alpha", color: "#d3d3d3" }}
-            />
-          </div>
           <NamedWorktreeDialogHost />
           <ThreadWorkspaceMenuHost />
           <ConfirmDialogHost />
@@ -255,19 +234,10 @@ async function createTestSurface() {
   async function openWorkspacePicker() {
     await renderWorkspaceEditors();
     await act(async () =>
-      page
-        .getByRole("button", { name: "Rename worktree alpha" })
-        .element()
-        .dispatchEvent(
-          new MouseEvent("contextmenu", {
-            bubbles: true,
-            cancelable: true,
-            clientX: 20,
-            clientY: 20,
-          }),
-        ),
+      requestThreadWorkspaceEdit({
+        threadRef: { environmentId: projectRef.environmentId, threadId: ThreadId.make("live") },
+      }),
     );
-    await userEvent.click(page.getByText("Change worktree", { exact: true }));
   }
   return {
     screen,
@@ -289,148 +259,6 @@ async function createTestSurface() {
     },
   };
 }
-
-it.each([
-  ["/trees/alpha", "alpha", "alpha"],
-  ["/trees/t3-abcd1234", "t3-abcd1234", "t3-abcd1234"],
-])(
-  "opens the rename dialog for %s without activating its containing sidebar row",
-  async (path, label, directoryName) => {
-    await using surface = await createTestSurface();
-    const { screen } = surface;
-
-    const activateThread = vi.fn();
-    state.live[0]!.worktreePath = path;
-    await act(async () =>
-      screen.rerender(
-        <div onClick={activateThread}>
-          <WorktreePill
-            threadRef={{ environmentId: projectRef.environmentId, threadId: ThreadId.make("live") }}
-            projectRef={projectRef}
-            projectCwd="/repo"
-            worktreePath={path}
-            worktree={{ name: label, color: "#d3d3d3" }}
-          />
-          <NamedWorktreeDialogHost />
-        </div>,
-      ),
-    );
-    await userEvent.click(
-      page.getByRole("button", { name: `Rename worktree ${label}`, exact: true }),
-    );
-    expect(activateThread).not.toHaveBeenCalled();
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Rename worktree");
-    expect(document.querySelector<HTMLInputElement>('[role="dialog"] input')!.value).toBe(
-      directoryName,
-    );
-    expect(document.querySelector('[role="menu"]')).toBeNull();
-    await userEvent.keyboard("{Escape}");
-    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull());
-  },
-);
-
-it.each([
-  ["Rename worktree", "mouse"],
-  ["Rename worktree", "keyboard"],
-  ["Change worktree", "mouse"],
-  ["Change worktree", "keyboard"],
-])(
-  "restores pill focus only when %s was opened by keyboard: %s",
-  async (dialogTitle, openingMethod) => {
-    await using surface = await createTestSurface();
-    const { screen } = surface;
-
-    await act(async () =>
-      screen.rerender(
-        <>
-          <Tooltip>
-            <TooltipTrigger render={<div role="button" aria-label="Thread row" tabIndex={0} />}>
-              <WorktreePill
-                threadRef={{
-                  environmentId: projectRef.environmentId,
-                  threadId: ThreadId.make("live"),
-                }}
-                projectRef={projectRef}
-                projectCwd="/repo"
-                worktreePath={worktreePath}
-                worktree={{ name: "alpha", color: "#808080" }}
-              />
-            </TooltipTrigger>
-            <TooltipPopup>Thread details</TooltipPopup>
-          </Tooltip>
-          <NamedWorktreeDialogHost />
-          <ThreadWorkspaceMenuHost />
-        </>,
-      ),
-    );
-    const pill = page.getByRole("button", { name: "Rename worktree alpha", exact: true });
-    await (async () => {
-      if (openingMethod === "keyboard") {
-        await userEvent.tab();
-        await userEvent.tab();
-      }
-      if (dialogTitle === "Change worktree") {
-        if (openingMethod === "mouse") {
-          await userEvent.click(pill, { button: "right" });
-        } else {
-          pill
-            .element()
-            .dispatchEvent(
-              new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 0 }),
-            );
-        }
-        await userEvent.click(page.getByText("Change worktree", { exact: true }));
-      } else {
-        if (openingMethod === "mouse") await userEvent.click(pill);
-        else await userEvent.keyboard("{Enter}");
-      }
-    })();
-    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(dialogTitle);
-    await userEvent.keyboard("{Escape}");
-    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull());
-    if (openingMethod === "keyboard") {
-      await vi.waitFor(() => expect(document.activeElement).toBe(pill.element()));
-    } else {
-      expect(document.activeElement).not.toBe(pill.element());
-      expect(pill.element().matches(":focus-visible")).toBe(false);
-      expect(document.querySelector('[role="tooltip"]')).toBeNull();
-    }
-  },
-);
-
-it("changes worktrees from the pill context menu without opening the parent thread menu", async () => {
-  await using surface = await createTestSurface();
-  const { openWorkspacePicker } = surface;
-
-  await openWorkspacePicker();
-  expect(state.parentContextMenu).not.toHaveBeenCalled();
-  expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Change worktree");
-  expect(document.querySelector('[role="menu"]')).toBeNull();
-  expect(page.getByRole("radio", { name: /alpha/ }).element().getAttribute("aria-checked")).toBe(
-    "true",
-  );
-  expect(state.rename).not.toHaveBeenCalled();
-  expect(state.update).not.toHaveBeenCalled();
-  await userEvent.keyboard("{Escape}");
-  await act(async () =>
-    page
-      .getByRole("button", { name: "Rename worktree alpha" })
-      .element()
-      .dispatchEvent(
-        new MouseEvent("contextmenu", {
-          bubbles: true,
-          cancelable: true,
-          clientX: 20,
-          clientY: 20,
-        }),
-      ),
-  );
-  await userEvent.click(page.getByText("Rename worktree", { exact: true }));
-  expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Rename worktree");
-  expect(state.parentContextMenu).not.toHaveBeenCalled();
-  await userEvent.click(button("Cancel"));
-});
 
 it("disables rename when the destination lacks the fork API", async () => {
   await using surface = await createTestSurface();
@@ -469,22 +297,6 @@ it("disables Save for a sibling collision and recovers when the name changes", a
     input: { threadId: "archived", worktreePath: "/trees/gamma" },
   });
   expect(document.querySelector('[role="dialog"]')).toBeNull();
-});
-
-it("saves color without calling Git or changing thread paths", async () => {
-  await using surface = await createTestSurface();
-  const { openEditor } = surface;
-
-  await openEditor();
-  await userEvent.click(
-    document.querySelector<HTMLButtonElement>('[aria-label="Teal worktree color"]')!,
-  );
-  await userEvent.click(button("Save"));
-  expect(state.rename).not.toHaveBeenCalled();
-  expect(state.update).not.toHaveBeenCalled();
-  expect(
-    useNamedWorktreeStore.getState().worktrees[namedWorktreeKey(projectRef, worktreePath)]?.color,
-  ).toBe("#14b8a6");
 });
 
 it("keeps a race-time collision open and disables resubmission of that name", async () => {
@@ -536,73 +348,16 @@ it("locks the entire rename editor while an agent is running", async () => {
   expect(document.querySelector<HTMLInputElement>('[role="dialog"] input')!.disabled).toBe(true);
   expect(button("Save").disabled).toBe(true);
   expect(document.querySelector('[role="status"]')?.textContent).toContain("Stop running agents");
-  expect(
-    document.querySelector<HTMLButtonElement>('[aria-label="Teal worktree color"]')!.disabled,
-  ).toBe(true);
   expect(state.rename).not.toHaveBeenCalled();
   expect(state.update).not.toHaveBeenCalled();
 });
 
-it.each(["preparing", "queued", "starting", "running", "waiting"] as const)(
-  "keeps the pill undimmed with disabled actions while the thread is %s and restores them afterward",
-  async (status) => {
-    await using surface = await createTestSurface();
-    const { renderWorkspaceEditors } = surface;
-
-    state.live[0]!.status = status;
-    await renderWorkspaceEditors();
-    const pill = page.getByRole("button", { name: "Rename worktree alpha", exact: true });
-    expect((pill.element() as HTMLButtonElement).disabled).toBe(false);
-    expect(getComputedStyle(pill.element()).opacity).toBe("1");
-    await userEvent.click(pill);
-    expect(document.querySelector('[role="dialog"]')).toBeNull();
-    await act(async () => {
-      pill
-        .element()
-        .dispatchEvent(
-          new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2 }),
-        );
-    });
-    expect(document.querySelector('[role="dialog"]')).toBeNull();
-    expect(button("Rename worktree").disabled).toBe(true);
-    expect(button("Change worktree").disabled).toBe(true);
-    expect(state.parentContextMenu).not.toHaveBeenCalled();
-    await userEvent.keyboard("{Escape}");
-    state.live[0]!.status = "completed";
-    await renderWorkspaceEditors();
-    await userEvent.click(pill);
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Rename worktree");
-  },
-);
-
-it.each(["Rename worktree", "Change worktree"])(
-  "rejects %s if a run starts while the pill context menu is open",
-  async (action) => {
-    await using surface = await createTestSurface();
-    const { renderWorkspaceEditors } = surface;
-
-    await renderWorkspaceEditors();
-    await userEvent.click(
-      page.getByRole("button", { name: "Rename worktree alpha", exact: true }),
-      {
-        button: "right",
-      },
-    );
-    state.live[0]!.status = "running";
-    await userEvent.click(page.getByText(action, { exact: true }));
-    expect(document.querySelector('[role="dialog"]')).toBeNull();
-    expect(state.rename).not.toHaveBeenCalled();
-    expect(state.update).not.toHaveBeenCalled();
-  },
-);
-
-it("locks pending rename and color edits when a run starts, then unlocks after it stops", async () => {
+it("locks pending rename edits when a run starts, then unlocks after it stops", async () => {
   await using surface = await createTestSurface();
   const { openEditor } = surface;
 
   await openEditor();
   await renameTo("gamma");
-  await userEvent.click(page.getByRole("button", { name: "Teal worktree color" }));
   state.live[0]!.status = "running";
   await publishThreadUpdate();
   expect(button("Save").disabled).toBe(true);
@@ -698,11 +453,6 @@ it("creates a named worktree only after the dialog's final confirmation", async 
   await openWorkspacePicker();
   await userEvent.click(page.getByRole("radio", { name: "New worktree", exact: true }));
   await userEvent.fill(page.getByLabelText("Worktree name"), "billing-fix");
-  await userEvent.click(page.getByRole("button", { name: "Worktree color", exact: true }));
-  await userEvent.click(page.getByRole("button", { name: "Teal worktree color" }));
-  await expect
-    .element(page.getByRole("button", { name: "Worktree color", exact: true }))
-    .toHaveAttribute("aria-expanded", "false");
   expect(state.rename).not.toHaveBeenCalled();
   expect(state.update).not.toHaveBeenCalled();
   await userEvent.click(page.getByRole("button", { name: "Change worktree", exact: true }));
@@ -720,9 +470,6 @@ it("creates a named worktree only after the dialog's final confirmation", async 
     }),
   );
   expect(state.update).toHaveBeenCalled();
-  expect(
-    useNamedWorktreeStore.getState().worktrees[namedWorktreeKey(projectRef, "/trees/gamma")]?.color,
-  ).toBe("#14b8a6");
   expect(document.querySelector('[role="alertdialog"]')).toBeNull();
   await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull());
 });

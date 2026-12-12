@@ -1,11 +1,7 @@
-import { Tooltip, TooltipTrigger, TooltipPopup } from "./ui/tooltip";
 import { useClientSettings } from "../hooks/useSettings";
 import { ComposerControl } from "./chat/ComposerControl";
 import { MiddleTruncate } from "./ui/middle-truncate";
 import { useEffect } from "react";
-import { ThreadWorkspaceMenu } from "./ThreadWorkspaceMenu";
-import { WorktreePill } from "./WorktreePill";
-import { useWorktreeDisplay } from "../hooks/useWorktreeDisplay";
 import { ComposerContextLabel } from "./ComposerContextLabel";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { contextMenuSourceOf } from "../contextMenuSource";
@@ -24,6 +20,7 @@ import { msg, T, useGT, useMessages } from "gt-react";
 import { m as resolveMessage } from "../i18n/messages";
 import { FolderGit2Icon, FolderGitIcon, FolderIcon, PlusIcon, ScaleIcon } from "lucide-react";
 import {
+  Fragment,
   type Ref,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
@@ -34,6 +31,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 
+import { useAtomValue } from "@effect/atom-react";
 import { useComposerDraftStore, type DraftId } from "../composerDraftStore";
 import {
   namedWorktreeKey,
@@ -42,6 +40,16 @@ import {
 } from "../namedWorktreeStore";
 import { EnvironmentMachineIcon } from "./EnvironmentMachineIcon";
 import { useProject, useQuietThreadShell, useThreadShellsForProjectRefs } from "../state/entities";
+import {
+  handleHighlightedPinKeyDown,
+  isPinnedSectionBoundary,
+  useSetEnvironmentPinned,
+} from "../hooks/useEnvironmentPin";
+import { useOrderWhileOpen } from "../hooks/useOrderWhileOpen";
+import { shortcutLabelForCommand } from "../keybindings";
+import { primaryServerKeybindingsAtom } from "../state/server";
+
+import { ProjectPinButton } from "./ProjectPinButton";
 import {
   ADD_TO_MACHINE_LABEL_CLASS,
   type EnvMode,
@@ -68,10 +76,7 @@ import { PreviousWorktreeItemContent } from "./PreviousWorktreeItemContent";
 import { WorktreeRepositoriesControl } from "./WorktreeRepositoriesControl";
 import { useWorktreeBaseBranch } from "../worktreeRepositoryChoiceStore";
 import { ThreadDetailsControl } from "./chat/ThreadDetailsControl";
-import {
-  THREAD_DETAILS_PANEL_ICON_CLASS,
-  THREAD_DETAILS_PANEL_ROW_CONTENT_CLASS,
-} from "./chat/threadDetailsPanelStyles";
+import { THREAD_DETAILS_PANEL_ICON_CLASS } from "./chat/threadDetailsPanelStyles";
 
 import {
   Menu,
@@ -223,7 +228,16 @@ const RunContextSelector = memo(function RunContextSelector({
   );
   const gt = useGT();
   const m = useMessages();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const setEnvironmentPinned = useSetEnvironmentPinned();
+  const keybindings = useAtomValue(primaryServerKeybindingsAtom);
+  const pinShortcutLabel = shortcutLabelForCommand(keybindings, "thread.pin");
   const composerFloatingLayerProps = useComposerMenuProps();
+  const orderedEnvironments = useOrderWhileOpen(
+    availableEnvironments ?? [],
+    (env) => env.environmentId,
+    menuOpen,
+  );
   const activeEnvironment =
     availableEnvironments?.find((env) => env.environmentId === environmentId) ?? null;
   // A folder no worktree can come from runs threads in place, whatever mode was requested.
@@ -249,9 +263,6 @@ const RunContextSelector = memo(function RunContextSelector({
     forceNewWorktree || (effectiveEnvMode === "worktree" && !activeWorktreePath)
       ? null
       : (activeWorktreePath ?? workspaceRoot);
-  const workspaceColor = activeWorktreePath
-    ? workspaceProps.activeWorktreeColor
-    : workspaceProps.namedWorktreeSelection?.color;
   const workspaceIcon = (
     <SharedTooltipTrigger
       render={<span className="inline-flex shrink-0" />}
@@ -263,19 +274,7 @@ const RunContextSelector = memo(function RunContextSelector({
           : workspaceLabel
       }
     >
-      {forkUseH3WorkspacePicker &&
-      !isPanel &&
-      workspaceColor &&
-      effectiveEnvMode === "worktree" &&
-      !forceNewWorktree ? (
-        <span
-          aria-hidden
-          className="size-3 shrink-0 rounded-full"
-          style={{ backgroundColor: workspaceColor }}
-        />
-      ) : (
-        <WorkspaceIcon className={isPanel ? THREAD_DETAILS_PANEL_ICON_CLASS : "size-3 shrink-0"} />
-      )}
+      <WorkspaceIcon className={isPanel ? THREAD_DETAILS_PANEL_ICON_CLASS : "size-3 shrink-0"} />
     </SharedTooltipTrigger>
   );
   const environmentIcon = (
@@ -425,7 +424,7 @@ const RunContextSelector = memo(function RunContextSelector({
     );
   }
   return (
-    <Menu>
+    <Menu open={menuOpen} onOpenChange={setMenuOpen}>
       <MenuTrigger
         render={isPanel ? <ThreadDetailsControl part="select" /> : <ComposerControl size="xs" />}
         aria-label={gt`Run context`}
@@ -448,6 +447,22 @@ const RunContextSelector = memo(function RunContextSelector({
       <MenuPopup
         align="start"
         side={isPanel ? "bottom" : "top"}
+        className={
+          isPanel
+            ? "w-(--anchor-width)"
+            : previousWorktreeSeed
+              ? "w-[min(21rem,calc(100vw-2rem))]"
+              : undefined
+        }
+        onKeyDown={(event) =>
+          handleHighlightedPinKeyDown(
+            event,
+            keybindings,
+            orderedEnvironments,
+            (env) => env.environmentId,
+            (env) => setEnvironmentPinned(env.environmentId, !env.pinned),
+          )
+        }
         {...(!isPanel ? composerFloatingLayerProps : {})}
       >
         {availableEnvironments &&
@@ -482,21 +497,37 @@ const RunContextSelector = memo(function RunContextSelector({
                     </span>
                   </MenuRadioItem>
                 )}
-                {availableEnvironments.map((env) => (
-                  <MenuRadioItem
-                    key={env.environmentId}
-                    disabled={
-                      envLocked || (!onEnvironmentChange && env.environmentId !== environmentId)
-                    }
-                    value={env.environmentId}
-                    closeOnClick
-                  >
-                    <span className="flex min-w-0 items-center gap-1.5">
-                      <EnvironmentMachineIcon kind={env.machine} className="size-3" />
-                      <span className="min-w-0 truncate">{env.label}</span>
-                    </span>
-                  </MenuRadioItem>
-                ))}
+                {orderedEnvironments.map((env, index) => {
+                  const showPinnedBreak = isPinnedSectionBoundary(
+                    orderedEnvironments,
+                    index,
+                    (candidate) => candidate.pinned === true,
+                  );
+                  return (
+                    <Fragment key={env.environmentId}>
+                      {showPinnedBreak ? <MenuSeparator /> : null}
+                      <MenuRadioItem
+                        data-pin-item-id={env.environmentId}
+                        disabled={
+                          envLocked || (!onEnvironmentChange && env.environmentId !== environmentId)
+                        }
+                        value={env.environmentId}
+                        closeOnClick
+                      >
+                        <span className="flex w-full min-w-0 items-center gap-1.5">
+                          <EnvironmentMachineIcon kind={env.machine} className="size-3 shrink-0" />
+                          <span className="min-w-0 flex-1 truncate">{env.label}</span>
+                          <ProjectPinButton
+                            name={env.label}
+                            pinned={env.pinned === true}
+                            shortcutLabel={pinShortcutLabel}
+                            onToggle={() => setEnvironmentPinned(env.environmentId, !env.pinned)}
+                          />
+                        </span>
+                      </MenuRadioItem>
+                    </Fragment>
+                  );
+                })}
               </MenuRadioGroup>
               {addTargets.length > 0 ? (
                 <MenuSub>
@@ -764,7 +795,6 @@ export const BranchToolbar = memo(function BranchToolbar({
   onEnvironmentChange,
   trailing,
 }: BranchToolbarProps) {
-  const gt = useGT();
   const forkUseH3WorkspacePicker = useClientSettings(
     (settings) => settings.forkUseH3WorkspacePicker,
   );
@@ -783,28 +813,13 @@ export const BranchToolbar = memo(function BranchToolbar({
       ? (state.selections[namedWorktreeKey(activeProjectRef, threadId)] ?? null)
       : null,
   );
-  const worktreeDisplay = useWorktreeDisplay(
-    activeProjectRef,
-    activeWorktreePath,
-    activeProject?.workspaceRoot,
-    threadId,
-  );
-  const workspaceStatus = serverThread?.runtime?.status;
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- records a draft workspace assignment in the named-worktree store when server bootstrap completes
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- clears the draft name when server bootstrap completes
   useEffect(() => {
     if (activeProjectRef && activeWorktreePath && namedWorktreeSelection) {
-      useNamedWorktreeStore
-        .getState()
-        .record(activeProjectRef, [
-          { id: threadId, worktreePath: activeWorktreePath, status: workspaceStatus },
-        ]);
+      useNamedWorktreeStore.getState().select(activeProjectRef, threadId, null);
     }
-  }, [activeProjectRef, activeWorktreePath, namedWorktreeSelection, threadId, workspaceStatus]);
+  }, [activeProjectRef, activeWorktreePath, namedWorktreeSelection, threadId]);
   const effectiveEnvMode = forceNewWorktree ? "worktree" : envMode;
-  const isLocalCheckout =
-    !activeWorktreePath &&
-    !forceNewWorktree &&
-    (serverThread !== null || effectiveEnvMode === "local");
   const envModeLocked = envLocked || (serverThread !== null && activeWorktreePath !== null);
   /** Points an unsent draft at a selected existing checkout. */
   const onUseWorktree = (seed: PreviousWorktreeSeed) => {
@@ -875,8 +890,7 @@ export const BranchToolbar = memo(function BranchToolbar({
   const [attachStrip, labelsOverflow] = useLabelsOverflow();
   const plainProjectBaseBranch = useWorktreeBaseBranch(activeProject ?? null);
   if (!activeProject || !activeProjectRef) return null;
-  const activeWorktreeColor = worktreeDisplay?.color ?? null;
-  /** Keep the draft's workspace and pending name or color in sync while editing. */
+  /** Keep the draft's workspace and pending name in sync while editing. */
   function selectNewWorktree(selection: NamedWorktreeSelection | null, focusComposer = true) {
     if (!activeProjectRef) return;
     useNamedWorktreeStore.getState().select(activeProjectRef, threadId, selection);
@@ -897,7 +911,6 @@ export const BranchToolbar = memo(function BranchToolbar({
     effectiveEnvMode,
     onEnvModeChange,
     namedWorktreeSelection,
-    activeWorktreeColor,
     onNewWorktreeSelect: selectNewWorktree,
     onNewWorktreeSelectionChange: (selection) => selectNewWorktree(selection, false),
     onUseWorktree,
@@ -961,52 +974,6 @@ export const BranchToolbar = memo(function BranchToolbar({
                 {...(onCheckoutPullRequestRequest ? { onCheckoutPullRequestRequest } : {})}
                 {...(onComposerFocusRequest ? { onComposerFocusRequest } : {})}
               />
-            ) : null}
-            {forkUseH3WorkspacePicker && (worktreeDisplay || isLocalCheckout) ? (
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <div
-                      className="w-full"
-                      aria-label={isLocalCheckout ? gt`Local checkout` : gt`Worktree`}
-                    />
-                  }
-                >
-                  {worktreeDisplay ? (
-                    <div
-                      className={cn(
-                        "flex h-8 min-w-0 items-center",
-                        THREAD_DETAILS_PANEL_ROW_CONTENT_CLASS,
-                      )}
-                    >
-                      <FolderGitIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} />
-                      <WorktreePill
-                        threadRef={threadRef}
-                        projectRef={activeProjectRef}
-                        projectCwd={activeProject.workspaceRoot}
-                        worktreePath={activeWorktreePath}
-                        worktree={worktreeDisplay}
-                      />
-                    </div>
-                  ) : (
-                    <ThreadWorkspaceMenu
-                      threadRef={threadRef}
-                      {...(draftId ? { draftId } : {})}
-                      displayMode="panel"
-                      ariaLabel={gt`Edit workspace`}
-                      trigger={
-                        <>
-                          <FolderIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} />
-                          <span className="min-w-0 flex-1 text-left">
-                            <T>Local checkout</T>
-                          </span>
-                        </>
-                      }
-                    />
-                  )}
-                </TooltipTrigger>
-                <TooltipPopup>{activeWorktreePath ?? activeProject.workspaceRoot}</TooltipPopup>
-              </Tooltip>
             ) : null}
           </>
         ) : null}

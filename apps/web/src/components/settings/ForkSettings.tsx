@@ -1,7 +1,6 @@
 import { useGT } from "gt-react";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 
-import { WorkspaceColorSettings } from "./WorkspaceColorSettings";
 import { FORK_SETTINGS_AVAILABLE } from "./forkSettingsAvailability";
 import { useClientSettings, persistClientSettingsPatch } from "../../hooks/useSettings";
 import { Switch } from "../ui/switch";
@@ -18,13 +17,6 @@ export function ForkSettings() {
   const gt = useGT();
   const searchableSetting = useSearchableSetting();
   const forkUiChanges = useClientSettings((settings) => settings.forkUiChanges);
-  const forkGroupSidebarWorkspaces = useClientSettings(
-    (settings) => settings.forkGroupSidebarWorkspaces,
-  );
-  const forkFullSnoozedCards = useClientSettings((settings) => settings.forkFullSnoozedCards);
-  const forkShowIndefiniteSnoozeMark = useClientSettings(
-    (settings) => settings.forkShowIndefiniteSnoozeMark,
-  );
   const forkUseH3WorkspacePicker = useClientSettings(
     (settings) => settings.forkUseH3WorkspacePicker,
   );
@@ -37,7 +29,7 @@ export function ForkSettings() {
       <SettingsSection id="fork-interface" title={gt`Interface`}>
         <SettingsRow
           {...searchableSetting("fork-workspace-picker")}
-          description={gt`Use named worktrees, colors, and workspace management. Turn off to use the original T3 workspace picker. Saved on this device.`}
+          description={gt`Use named worktrees and workspace management. Turn off to use the original T3 workspace picker. Saved on this device.`}
           resetAction={
             forkUseH3WorkspacePicker !== DEFAULT_CLIENT_SETTINGS.forkUseH3WorkspacePicker ? (
               <SettingResetButton
@@ -84,83 +76,6 @@ export function ForkSettings() {
           }
         />
         <SettingsRow
-          {...searchableSetting("fork-group-sidebar-workspaces")}
-          description={gt`Combine threads in the same project and workspace into one card in the current sidebar. Applies within each section except Settled. Saved on this device.`}
-          resetAction={
-            forkGroupSidebarWorkspaces !== DEFAULT_CLIENT_SETTINGS.forkGroupSidebarWorkspaces ? (
-              <SettingResetButton
-                ariaLabel={gt`workspace grouping`}
-                onClick={() =>
-                  persistClientSettingsPatch({
-                    forkGroupSidebarWorkspaces: DEFAULT_CLIENT_SETTINGS.forkGroupSidebarWorkspaces,
-                  })
-                }
-              />
-            ) : null
-          }
-          control={
-            <Switch
-              aria-label={gt`Group threads by workspace`}
-              checked={forkGroupSidebarWorkspaces}
-              onCheckedChange={(checked) =>
-                persistClientSettingsPatch({ forkGroupSidebarWorkspaces: checked })
-              }
-            />
-          }
-        />
-        <SettingsRow
-          {...searchableSetting("fork-full-snoozed-cards")}
-          description={gt`Show Snoozed threads as full cards, grouped by workspace like Active. Turn off for one compact row per thread, like Settled. Saved on this device.`}
-          resetAction={
-            forkFullSnoozedCards !== DEFAULT_CLIENT_SETTINGS.forkFullSnoozedCards ? (
-              <SettingResetButton
-                ariaLabel={gt`Snoozed cards`}
-                onClick={() =>
-                  persistClientSettingsPatch({
-                    forkFullSnoozedCards: DEFAULT_CLIENT_SETTINGS.forkFullSnoozedCards,
-                  })
-                }
-              />
-            ) : null
-          }
-          control={
-            <Switch
-              aria-label={gt`Full cards in Snoozed`}
-              checked={forkFullSnoozedCards}
-              onCheckedChange={(checked) =>
-                persistClientSettingsPatch({ forkFullSnoozedCards: checked })
-              }
-            />
-          }
-        />
-        <SettingsRow
-          {...searchableSetting("fork-indefinite-snooze-mark")}
-          description={gt`Show ∞ where a wake time would be on threads snoozed until woken, such as postponed threads. Turn off to show nothing there. Saved on this device.`}
-          resetAction={
-            forkShowIndefiniteSnoozeMark !==
-            DEFAULT_CLIENT_SETTINGS.forkShowIndefiniteSnoozeMark ? (
-              <SettingResetButton
-                ariaLabel={gt`indefinite snooze mark`}
-                onClick={() =>
-                  persistClientSettingsPatch({
-                    forkShowIndefiniteSnoozeMark:
-                      DEFAULT_CLIENT_SETTINGS.forkShowIndefiniteSnoozeMark,
-                  })
-                }
-              />
-            ) : null
-          }
-          control={
-            <Switch
-              aria-label={gt`Show ∞ on postponed threads`}
-              checked={forkShowIndefiniteSnoozeMark}
-              onCheckedChange={(checked) =>
-                persistClientSettingsPatch({ forkShowIndefiniteSnoozeMark: checked })
-              }
-            />
-          }
-        />
-        <SettingsRow
           {...searchableSetting("fork-wordmark")}
           description={gt`Show H3 Code above the sidebar. Turn off to use T3 Code. Saved on this device.`}
           resetAction={
@@ -186,7 +101,6 @@ export function ForkSettings() {
           }
         />
       </SettingsSection>
-      <WorkspaceColorSettings />
     </SettingsPageContainer>
   );
 }

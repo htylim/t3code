@@ -1,7 +1,5 @@
 import { useGT, T } from "gt-react";
-import { getWorkspaceColorPreferences } from "../workspaceColors";
 import { WorktreeActionsMenu } from "./WorktreeActionsMenu";
-import { DEFAULT_SOFT_PILL_COLOR } from "@t3tools/client-runtime/soft-pill-colors";
 import { useAtomValue } from "@effect/atom-react";
 import type {
   EnvironmentId,
@@ -24,11 +22,7 @@ import {
   type ReactNode,
   type MouseEventHandler,
 } from "react";
-import {
-  namedWorktreeKey,
-  useNamedWorktreeStore,
-  type NamedWorktreeSelection,
-} from "../namedWorktreeStore";
+import { type NamedWorktreeSelection } from "../namedWorktreeStore";
 import { useWorkspaceChoices } from "../hooks/useWorkspaceChoices";
 import { formatRelativeTimeLabel } from "../timestampFormat";
 import { NewWorktreeRow } from "./NewWorktreeRow";
@@ -76,7 +70,6 @@ export interface WorkspaceMenuProps {
   effectiveEnvMode: EnvMode;
   onEnvModeChange: (mode: EnvMode) => void | Promise<boolean>;
   namedWorktreeSelection?: NamedWorktreeSelection | null;
-  activeWorktreeColor?: string | null;
   onNewWorktreeSelect: (selection: NamedWorktreeSelection | null) => void | Promise<boolean>;
   onNewWorktreeSelectionChange?: (selection: NamedWorktreeSelection | null) => void;
   onUseWorktree: (seed: PreviousWorktreeSeed) => void | Promise<boolean>;
@@ -300,7 +293,6 @@ function WorkspaceMenuContents(
             </span>
           </MenuRadioItem>
           <NewWorktreeRow
-            defaultColorChoice={getWorkspaceColorPreferences(props.projectRef).choice}
             active={!props.activeWorktreePath && props.effectiveEnvMode === "worktree"}
             selection={props.namedWorktreeSelection ?? null}
             disabled={props.envLocked || props.canCreateWorktree === false}
@@ -419,10 +411,6 @@ function WorkspaceRow(
 ) {
   const gt = useGT();
   const { row } = props;
-  const metadata = useNamedWorktreeStore(
-    (state) => state.worktrees[namedWorktreeKey(props.projectRef, row.worktreePath)],
-  );
-  const color = metadata?.color || DEFAULT_SOFT_PILL_COLOR;
   const [actionsOpen, setActionsOpen] = useState(false);
   const statusQuery = useEnvironmentQuery(
     vcsEnvironment.status({ environmentId: props.environmentId, input: { cwd: row.worktreePath } }),
@@ -453,15 +441,7 @@ function WorkspaceRow(
       }}
     >
       <span className="grid min-w-0 grid-cols-[0.75rem_minmax(0,1fr)_auto_auto_1.25rem] items-start gap-x-2">
-        {color ? (
-          <span
-            aria-hidden
-            className="mt-1 size-3 shrink-0 rounded-full"
-            style={{ backgroundColor: color }}
-          />
-        ) : (
-          <FolderGitIcon className="mt-1 size-3 shrink-0" />
-        )}
+        <FolderGitIcon className="mt-1 size-3 shrink-0" />
         <span className="min-w-0 flex-1">
           <span className="block truncate">{row.dirName}</span>
           {row.refName !== row.dirName ? (

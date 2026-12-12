@@ -18,7 +18,6 @@ export function sidebarRowItemFlexClassName(token: SidebarRowToken, titleStretch
         ? "min-w-12 basis-0 grow-[100]"
         : "min-w-12 max-w-max basis-0 grow-[100]";
     case "projectName":
-    case "worktree":
       return SHARED_TEXT_CLASS_NAME;
     case "branch":
     case "environment":
@@ -26,16 +25,4 @@ export function sidebarRowItemFlexClassName(token: SidebarRowToken, titleStretch
     default:
       return "shrink-0";
   }
-}
-
-/** Lines joined into one keep a spacer only where it separates two items. */
-export function withoutStraySpacers(tokens: ReadonlyArray<SidebarRowToken>) {
-  return tokens.filter(
-    (token, index) =>
-      token.id !== "spacer" ||
-      (index > 0 &&
-        index < tokens.length - 1 &&
-        tokens[index - 1]?.id !== "spacer" &&
-        tokens.slice(index + 1).some((next) => next.id !== "spacer")),
-  );
 }

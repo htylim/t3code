@@ -14,7 +14,6 @@ import { useContext, useRef, useState } from "react";
 import { executeAtomQuery } from "@t3tools/client-runtime/state/runtime";
 import { requestConfirmDialog } from "../../confirmDialog";
 import { formatBytes } from "../../lib/formatBytes";
-import { useNamedWorktreeStore } from "../../namedWorktreeStore";
 import { readEnvironment, useEnvironments } from "../../state/environments";
 import { readProjects, readThreadShells } from "../../state/entities";
 import { formatEnvironmentQueryError } from "../../state/query";
@@ -245,7 +244,7 @@ export function useWorktreeCleanup(
       environmentId,
       input: { cwd: target.path, localOnly: true },
     });
-    if (status._tag === "Failure" || !status.value.isRepo)
+    if (status._tag === "Failure" || "omitted" in status.value || !status.value.isRepo)
       throw new Error(`Unable to check uncommitted changes in ${target.name}.`);
     const uncommittedFiles = Math.max(
       status.value.workingTree.files.length,
@@ -318,7 +317,6 @@ export function useWorktreeCleanup(
           );
       },
       onRemoved: (target) => {
-        useNamedWorktreeStore.getState().forget(target.projectRef, target.path);
         onRemoved(target);
       },
     });

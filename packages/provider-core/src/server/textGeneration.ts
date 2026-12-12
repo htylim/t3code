@@ -5,8 +5,8 @@ import type {
   ProjectId,
   PullRequestReviewGuide,
   TextGenerationError,
-  WorkspaceColorRule,
 } from "@t3tools/contracts";
+import type * as Duration from "effect/Duration";
 import type * as Effect from "effect/Effect";
 
 import type { TextGenerationPolicy } from "./textGenerationPolicy.ts";
@@ -56,6 +56,8 @@ export interface BranchNameGenerationInput {
   attachments?: ReadonlyArray<ChatAttachment> | undefined;
   modelSelection: ModelSelection;
   projectId?: ProjectId | null | undefined;
+  /** How long to wait for the model's answer once the provider is ready, not for it to start. */
+  responseTimeout?: `${number} ${Duration.Unit}` | undefined;
 }
 
 export interface BranchNameGenerationResult {
@@ -109,16 +111,6 @@ export type ReviewGuideGenerationResult = Omit<
   "headSha" | "generatedAt" | "modelSelection"
 >;
 
-export interface WorkspaceColorGenerationInput {
-  cwd: string;
-  projectId?: ProjectId | null | undefined;
-  projectName: string;
-  message: string;
-  rules: ReadonlyArray<WorkspaceColorRule>;
-  fallbackColor: string;
-  modelSelection: ModelSelection;
-}
-
 export interface TranscriptionPostProcessingInput {
   cwd: string;
   prompt: string;
@@ -133,10 +125,6 @@ export interface ProviderTextGeneration {
   readonly generateTranscriptionPostProcessing: (
     input: TranscriptionPostProcessingInput,
   ) => Effect.Effect<TranscriptionPostProcessingResult, TextGenerationError>;
-  /** Classify the first prompt against user-authored workspace color rules. */
-  readonly generateWorkspaceColor?: (
-    input: WorkspaceColorGenerationInput,
-  ) => Effect.Effect<{ color: string }, TextGenerationError>;
 
   readonly generateCommitMessage: (
     input: CommitMessageGenerationInput,

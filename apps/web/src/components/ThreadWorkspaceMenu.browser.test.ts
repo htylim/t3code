@@ -1,11 +1,7 @@
-vi.mock("../workspaceColors", () => ({
-  chooseAutomaticWorkspaceColor: async () => ({ color: "#808080" }),
-  getWorkspaceColorPreferences: () => ({ choice: "#808080", fallbackColor: "#808080", rules: [] }),
-}));
 import { act, render as renderScreen } from "../../test/render";
 import { createElement, useLayoutEffect } from "react";
 import { expect, it, vi } from "vite-plus/test";
-import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { AsyncResult } from "effect/reactivity";
 import * as Cause from "effect/Cause";
 
@@ -69,13 +65,12 @@ vi.mock("./WorkspaceChangeDialog", () => ({
 
 import { ThreadWorkspaceMenu } from "./ThreadWorkspaceMenu";
 import type { WorkspaceChangeDialogProps } from "./WorkspaceChangeDialog";
-import { namedWorktreeKey, useNamedWorktreeStore } from "../namedWorktreeStore";
+import { useNamedWorktreeStore } from "../namedWorktreeStore";
 
 const threadRef = {
   environmentId: EnvironmentId.make("remote"),
   threadId: ThreadId.make("thread"),
 };
-const projectRef = { environmentId: threadRef.environmentId, projectId: ProjectId.make("project") };
 
 /** Read the latest error and availability after an asynchronous workspace operation. */
 function pickerProps(): WorkspaceChangeDialogProps {
@@ -105,7 +100,7 @@ async function createTestSurface() {
       AsyncResult.success({ worktree: { path: "/trees/billing-fix", refName: "billing-fix" } }),
     );
   state.update.mockReset().mockResolvedValue(AsyncResult.success(undefined));
-  useNamedWorktreeStore.setState({ selections: {}, worktrees: {} });
+  useNamedWorktreeStore.setState({ selections: {} });
 
   async function openPicker(): Promise<WorkspaceChangeDialogProps> {
     await act(async () => {
@@ -166,13 +161,13 @@ it("represents the project's local checkout with a null worktree path", async ()
   expect(state.update.mock.calls[0]![0].input.worktreePath).toBeNull();
 });
 
-it("creates the same-named branch from the original thread branch and saves its color", async () => {
+it("creates the same-named branch from the original thread branch", async () => {
   await using surface = await createTestSurface();
   const { openPicker } = surface;
 
   const picker = await openPicker();
   await act(async () => {
-    expect(await picker.onNewWorktreeSelect({ name: "billing-fix", color: "#14b8a6" })).toBe(true);
+    expect(await picker.onNewWorktreeSelect({ name: "billing-fix" })).toBe(true);
   });
   expect(state.create).toHaveBeenCalledWith({
     environmentId: "remote",
@@ -189,13 +184,9 @@ it("creates the same-named branch from the original thread branch and saves its 
     branch: "billing-fix",
     worktreePath: "/trees/billing-fix",
   });
-  expect(
-    useNamedWorktreeStore.getState().worktrees[namedWorktreeKey(projectRef, "/trees/billing-fix")]
-      ?.color,
-  ).toBe("#14b8a6");
 });
 
-it.each([null, { name: " ", color: "#14b8a6" }])(
+it.each([null, { name: " " }])(
   "rejects creation without an explicit worktree name: %j",
   async (selection) => {
     await using surface = await createTestSurface();
@@ -237,7 +228,7 @@ it("does not create two worktrees when the creation row is selected twice", asyn
     }),
   );
   const picker = await openPicker();
-  const selection = { name: "billing-fix", color: "#14b8a6" };
+  const selection = { name: "billing-fix" };
   await act(async () => {
     const first = picker.onNewWorktreeSelect(selection);
     expect(await picker.onNewWorktreeSelect(selection)).toBe(false);
@@ -257,9 +248,7 @@ it.each(["queued", "preparing", "starting", "running", "waiting"])(
     const picker = await openPicker();
     state.thread.runtime = { status };
     await act(async () => {
-      expect(await picker.onNewWorktreeSelect({ name: "billing-fix", color: "#14b8a6" })).toBe(
-        false,
-      );
+      expect(await picker.onNewWorktreeSelect({ name: "billing-fix" })).toBe(false);
     });
     expect(state.create).not.toHaveBeenCalled();
     expect(state.update).not.toHaveBeenCalled();
@@ -273,7 +262,7 @@ it("rechecks thread permission before creating a checkout", async () => {
   const picker = await openPicker();
   state.canOperate = false;
   await act(async () => {
-    expect(await picker.onNewWorktreeSelect({ name: "billing-fix", color: "#14b8a6" })).toBe(false);
+    expect(await picker.onNewWorktreeSelect({ name: "billing-fix" })).toBe(false);
   });
   expect(state.create).not.toHaveBeenCalled();
 });
@@ -317,7 +306,7 @@ it("keeps a newly created checkout available for retry if the thread changes bef
   state.update.mockResolvedValue(AsyncResult.failure(Cause.fail(new Error("Workspace changed"))));
   const picker = await openPicker();
   await act(async () => {
-    expect(await picker.onNewWorktreeSelect({ name: "billing-fix", color: "#14b8a6" })).toBe(false);
+    expect(await picker.onNewWorktreeSelect({ name: "billing-fix" })).toBe(false);
   });
   expect(pickerProps().selectionHint).toContain("Select it from the worktree list to retry");
   expect(state.create).toHaveBeenCalledTimes(1);

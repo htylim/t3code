@@ -14,6 +14,7 @@ const threadRef = {
 };
 
 it("cites assistant text and offers the destination for the current chat", async () => {
+  const askSide = vi.fn(() => true);
   const onCite = vi.fn<HtmlCitationContext["onCite"]>(() => true);
   const onAskAboutSelection = vi.fn<SelectedTextThreadActionHandler>().mockResolvedValue(undefined);
   /** Supplies the message identity that the actual timeline puts on rendered replies. */
@@ -32,9 +33,10 @@ it("cites assistant text and offers the destination for the current chat", async
           viewport={viewport}
           threadRef={threadRef}
           onCite={onCite}
+          {...(sideChat ? {} : { onAskInSideChat: askSide })}
           selectionThreadActions={{
             ask: onAskAboutSelection,
-            chatAction: sideChat ? "ask-in-parent" : "ask-in-side-chat",
+            chatAction: sideChat ? "ask-in-parent" : null,
           }}
         />
       </div>
@@ -56,45 +58,16 @@ it("cites assistant text and offers the destination for the current chat", async
   await expect.element(cite).toBeVisible();
   await userEvent.click(cite);
   expect(onCite.mock.calls[0]?.[0]).toMatchObject({
-    version: 2,
+    version: 1,
     text: "Use a native table.",
-    source: {
-      kind: "assistant-message",
-      ...threadRef,
-      messageId: MessageId.make("assistant-message"),
-    },
+    ...threadRef,
+    messageId: MessageId.make("assistant-message"),
   });
 
   await selectMessage();
   await userEvent.click(page.getByRole("button", { name: "Ask in side chat" }));
   expect(onAskAboutSelection).not.toHaveBeenCalled();
-  const comment = page.getByRole("textbox", { name: "Comment on selected text" });
-  await expect.element(comment).toHaveFocus();
-  await userEvent.fill(comment, "Why is this preferable?");
-  await userEvent.click(page.getByRole("button", { name: "Save", exact: true }));
-  expect(onAskAboutSelection).toHaveBeenCalledWith(
-    "ask-in-side-chat",
-    { ...onCite.mock.calls[0]![0], comment: "Why is this preferable?" },
-    "Use a native table.",
-  );
-
-  await selectMessage();
-  await userEvent.click(page.getByRole("button", { name: "Ask in side chat" }));
-  await userEvent.fill(comment, "Discard this comment");
-  await userEvent.click(page.getByRole("button", { name: "Cancel", exact: true }));
-  await expect.element(comment).not.toBeInTheDocument();
-  expect(onAskAboutSelection).toHaveBeenCalledTimes(1);
-
-  await selectMessage();
-  await userEvent.click(page.getByRole("button", { name: "Ask in side chat" }));
-  await userEvent.click(page.getByRole("button", { name: "Save", exact: true }));
-  expect(onAskAboutSelection).toHaveBeenLastCalledWith(
-    "ask-in-side-chat",
-    onCite.mock.calls[0]![0],
-    "Use a native table.",
-  );
-  expect(onAskAboutSelection).toHaveBeenCalledTimes(2);
-
+  expect(askSide).toHaveBeenCalledWith(onCite.mock.calls[0]![0]);
   await screen.rerender(<MessagePreview sideChat />);
   await selectMessage();
   const askInParent = page.getByRole("button", { name: "Ask in parent" });

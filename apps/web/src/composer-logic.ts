@@ -11,11 +11,11 @@ import {
 } from "@t3tools/shared/assistantCitations";
 import {
   detectComposerPullRequestTrigger,
-  isCurrencyAmountQuery,
+  detectComposerPathTrigger,
+  detectComposerSkillTrigger,
   isPathWord,
 } from "@t3tools/shared/composerTrigger";
 import {
-  collectComposerPromptInlineTokens,
   splitPromptIntoComposerSegments,
   type ComposerPromptSegment,
 } from "./composer-editor-mentions";
@@ -26,16 +26,15 @@ import {
   type ShortcutMatchContext,
 } from "./keybindings";
 
-export type ComposerTriggerKind = "path" | "pull-request" | "slash-command" | "skill" | "thread";
+export type ComposerTriggerKind = "path" | "pull-request" | "slash-command" | "skill";
 export type ComposerSlashCommand = "model" | "side" | "btw" | "clear" | "agent";
-export type ComposerSubmissionIntent = "foreground" | "background" | "alternate";
+export type ComposerSubmissionIntent = "foreground" | "background" | "next" | "alternate";
 
 export interface ComposerTrigger {
   kind: ComposerTriggerKind;
   query: string;
   rangeStart: number;
   rangeEnd: number;
-  threadScope?: "project" | "environment";
 }
 
 export function isPathSuggestionCurrent(
@@ -70,7 +69,7 @@ export function composerSubmissionIntentForKey(input: {
   event: ShortcutEventLike & { isComposing?: boolean; keyCode?: number; repeat?: boolean };
   keybindings: ResolvedKeybindingsConfig;
   /** The when-clause context ChatView's shortcut listeners see, so both resolve Enter alike. */
-  context: Partial<ShortcutMatchContext>;
+  context: Partial<ShortcutMatchContext> | (() => Partial<ShortcutMatchContext>);
   platform?: string;
   isSoftwareKeyboardOpen: boolean;
   isDraftThread: boolean;
@@ -87,18 +86,37 @@ export function composerSubmissionIntentForKey(input: {
     return null;
   const command = resolveShortcutCommand(event, input.keybindings, {
     ...(input.platform === undefined ? {} : { platform: input.platform }),
-    context: {
-      ...input.context,
+    ...(event.key === "Enter"
+      ? {}
+      : {
+          matchCommand: (candidate) =>
+            candidate === "composer.sendAlternate" ||
+            candidate === "composer.sendBackground" ||
+            candidate === "composer.sendAndNewThread" ||
+            candidate === "composer.sendAndNextThread",
+        }),
+    readContext: () => ({
+      ...(typeof input.context === "function" ? input.context() : input.context),
       composerFocus: true,
+      editableFocus: true,
       draftThreadRoute: input.isDraftThread,
       turnRunning: input.isRunning === true,
       composerRequiresModifier: composerRequiresModifier(input.sendShortcut, input.prompt ?? ""),
-    },
+    }),
   });
   if (command === "composer.sendAlternate" && input.isRunning) return "alternate";
   if (command === "composer.sendBackground" && input.isDraftThread) return "background";
   if (command === "composer.sendAndNewThread" && !input.isDraftThread) return "background";
-  if (command !== null || event.key !== "Enter" || event.shiftKey || event.altKey) return null;
+  if (command === "composer.sendAndNextThread" && !input.isDraftThread) return "next";
+  // `useChatShortcuts` consumes `thread.steerQueuedMessage` whenever a queued message exists,
+  // so reaching here means the queue is empty.
+  if (
+    (command !== null && command !== "thread.steerQueuedMessage") ||
+    event.key !== "Enter" ||
+    event.shiftKey ||
+    event.altKey
+  )
+    return null;
   if (
     composerRequiresModifier(input.sendShortcut, input.prompt ?? "") &&
     !event.metaKey &&
@@ -264,7 +282,6 @@ export function collapseExpandedComposerCursor(
   return collapsedCursor;
 }
 
-/** Find the suggestion at the caret; thread queries may contain spaces but cannot cross chips. */
 export function detectComposerTrigger(text: string, cursorInput: number): ComposerTrigger | null {
   const cursor = clampCursor(text, cursorInput);
   const tokenStart = tokenStartForCursor(text, cursor);
@@ -280,52 +297,9 @@ export function detectComposerTrigger(text: string, cursorInput: number): Compos
   }
   const pullRequestTrigger = detectComposerPullRequestTrigger(token, cursor);
   if (pullRequestTrigger) return pullRequestTrigger;
-  const skillPrefix = /^\p{Sc}/u.exec(token);
-  if (skillPrefix) {
-    if (isCurrencyAmountQuery(token.slice(skillPrefix[0].length))) return null;
-    return {
-      kind: "skill",
-      query: token.slice(skillPrefix[0].length),
-      rangeStart: tokenStart,
-      rangeEnd: cursor,
-    };
-  }
-  if (token.startsWith("@")) {
-    return {
-      kind: "path",
-      query: token.slice(1),
-      rangeStart: tokenStart,
-      rangeEnd: cursor,
-    };
-  }
-
-  const lineStart = text.lastIndexOf("\n", cursor - 1) + 1;
-  let rangeStart = cursor - 1;
-  while (rangeStart >= lineStart) {
-    if (
-      text[rangeStart] === "%" &&
-      (rangeStart === 0 || isWhitespace(text[rangeStart - 1] ?? ""))
-    ) {
-      break;
-    }
-    rangeStart -= 1;
-  }
-  if (rangeStart < lineStart) return null;
-  const marker = text.slice(rangeStart, cursor);
-  if (marker.startsWith("%%%")) return null;
-  // Selected context, citation, file, and skill chips end an earlier thread query.
-  for (const inlineToken of collectComposerPromptInlineTokens(text)) {
-    if (inlineToken.start >= cursor) break;
-    if (inlineToken.end > rangeStart) return null;
-  }
-  const markerLength = marker.startsWith("%%") ? 2 : 1;
-  return {
-    kind: "thread",
-    threadScope: markerLength === 2 ? "environment" : "project",
-    query: text.slice(rangeStart + markerLength, cursor),
-    rangeStart,
-    rangeEnd: cursor,
-  };
+  const skillTrigger = detectComposerSkillTrigger(token, tokenStart, cursor);
+  if (skillTrigger !== undefined) return skillTrigger;
+  return detectComposerPathTrigger(token, tokenStart, cursor);
 }
 
 export function pastedPathQueryLength(

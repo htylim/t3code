@@ -1,6 +1,3 @@
-vi.mock("../hooks/useSettings", () => ({
-  getClientSettings: () => ({ forkDefaultWorkspaceColor: "#808080" }),
-}));
 import { act, render as renderScreen } from "../../test/render";
 import { EnvironmentId, ProjectId } from "@t3tools/contracts";
 import { useState } from "react";
@@ -38,7 +35,7 @@ const projectRef = { environmentId, projectId: ProjectId.make("project") };
 
 /** Own the rendered tree and fixture cleanup for one test. */
 async function createTestSurface() {
-  useNamedWorktreeStore.setState({ selections: {}, worktrees: {} });
+  useNamedWorktreeStore.setState({ selections: {} });
   const container = document.createElement("div");
   document.body.append(container);
   const screen = await renderScreen(null, { container });
@@ -55,7 +52,7 @@ async function createTestSurface() {
           envLocked={false}
           canUseWorktree
           effectiveEnvMode="local"
-          namedWorktreeSelection={{ name: "billing-fix", color: "#14b8a6" }}
+          namedWorktreeSelection={{ name: "billing-fix" }}
           onEnvModeChange={vi.fn()}
           onUseWorktree={vi.fn()}
           onNewWorktreeSelect={vi.fn()}

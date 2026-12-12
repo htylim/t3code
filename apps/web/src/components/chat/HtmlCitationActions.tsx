@@ -2,7 +2,7 @@ import type { AssistantCitation, AssistantCitationSource } from "@t3tools/contra
 import { readHtmlCitationMessage } from "@t3tools/shared/htmlRenderCitation";
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import type { AssistantCitationSourceAnchor } from "~/lib/assistantTextSelection";
-import { isSelectionRectVisible, resolveSelectionActionPosition } from "~/lib/selectionActions";
+import { isSelectionRectVisible } from "~/lib/selectionActions";
 import type { SelectedTextThreadActions } from "~/selectedTextThreadAction";
 import type { AssistantCitationTarget } from "./AssistantCitationSource";
 import {
@@ -143,12 +143,11 @@ export function HtmlCitationActions({
         citation,
         sourceAnchor: anchor,
         selectedMarkdown: citation.text,
-        position: resolveSelectionActionPosition({
+        placement: {
           bounds: viewport.getBoundingClientRect(),
-          selectionRect: rect,
-          pointer: null,
-          viewport: { width: window.innerWidth, height: window.innerHeight },
-        }),
+          selection: rect,
+          anchorLeft: rect.left,
+        },
       },
     });
   });

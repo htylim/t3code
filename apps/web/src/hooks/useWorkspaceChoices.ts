@@ -1,8 +1,7 @@
 import type { OrchestrationV2ThreadShell, ScopedProjectRef } from "@t3tools/contracts";
-import { useEffect } from "react";
 
 import { useArchivedThreadSnapshots } from "../lib/archivedThreadsState";
-import { isNamedWorktree, namedWorktreeKey, useNamedWorktreeStore } from "../namedWorktreeStore";
+import { isNamedWorktree } from "../namedWorktreeStore";
 import { useThreadShellsForProjectRefs } from "../state/entities";
 import { useEnvironmentQuery } from "../state/query";
 import { vcsEnvironment } from "../state/vcs";
@@ -36,22 +35,6 @@ export function useWorkspaceChoices(props: {
     for (const thread of liveThreads) byId.set(thread.id, thread.source);
     return [...byId.values()];
   })();
-  const namedWorktrees = useNamedWorktreeStore((state) => state.worktrees);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- records discovered workspace assignments in the persistent named-worktree store
-  useEffect(() => {
-    const taskFolderRoots = new Map(
-      refsQuery.data?.taskFolders?.map((folder) => [folder.projectPath, folder.root]),
-    );
-    useNamedWorktreeStore.getState().record(
-      props.projectRef,
-      threads.map((thread) => ({
-        id: thread.id,
-        worktreePath: thread.worktreePath,
-        status: thread.status,
-        rootPath: thread.worktreePath ? taskFolderRoots.get(thread.worktreePath) : undefined,
-      })),
-    );
-  }, [props.projectRef, threads, refsQuery.data?.taskFolders]);
   const rows = resolveWorktreeRows({
     refs,
     threads: threads.map((thread) => ({
@@ -82,10 +65,7 @@ export function useWorkspaceChoices(props: {
       (row) =>
         props.includeUnnamed ||
         row.worktreePath === props.activeWorktreePath ||
-        isNamedWorktree(
-          row.worktreePath,
-          namedWorktrees[namedWorktreeKey(props.projectRef, row.worktreePath)]?.color,
-        ),
+        isNamedWorktree(row.worktreePath),
     );
   const localRef = refs.find((ref) => ref.worktreePath === props.projectCwd);
   return { refsQuery, archived, threads, rows, localRef };

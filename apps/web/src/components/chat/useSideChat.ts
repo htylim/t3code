@@ -6,7 +6,6 @@ import {
   type ModelSelection,
   type RuntimeMode,
   type ScopedThreadRef,
-  type ThreadId,
 } from "@t3tools/contracts";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { StartThreadTurnInput } from "@t3tools/client-runtime/operations";
@@ -21,18 +20,12 @@ import {
   sideChatHasStarted,
 } from "@t3tools/client-runtime/unconfirmed-side-chat-fork";
 import { useRef } from "react";
-import { requestWorkspaceFocus } from "../../lib/workspaceFocus";
 
-import { useComposerDraftStore } from "../../composerDraftStore";
-import { appendSelectionToThreadDraft } from "../../selectedTextThreadAction";
 import { newMessageId, newThreadId, randomUUID } from "~/lib/utils";
+import { useComposerDraftStore } from "../../composerDraftStore";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { useRightPanelStore } from "../../rightPanelStore";
-import {
-  readEnvironmentThreadRefs,
-  readThreadShell,
-  waitForThreadShell,
-} from "../../state/entities";
+import { readThreadShell, waitForThreadShell } from "../../state/entities";
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
@@ -44,11 +37,14 @@ export type SideChatMessage = Pick<
   "text" | "attachments" | "context"
 > & { readonly titleSeed: string };
 
+/** What a new side chat starts with: a message it sends, or a prompt left unsent in its composer. */
+type SideChatStart = { readonly message?: SideChatMessage; readonly draft?: string };
+
 /**
- * Starts side chats from `threadRef`, or offers none when it is null. `open` forks the
- * thread's latest stable point, sends `message` there with `readSettings()`, the parent
- * composer's settings, and shows the tab. It resolves false when the side chat did not
- * start, or another one is still starting. Quoted drafts reuse the newest side chat without sending.
+ * Starts side chats from `threadRef`, or offers none when it is null. `open` forks the thread,
+ * sends `message` with `readSettings()` and shows the tab; it resolves false when the side chat did
+ * not start. `openDraft` leaves `draft` unsent in the side chat's composer instead, and returns false
+ * at once when another side chat is still starting, so the caller can keep what it would have sent.
  */
 export function useSideChat(input: {
   readonly threadRef: ScopedThreadRef | null;
@@ -77,10 +73,10 @@ export function useSideChat(input: {
   };
   const start = async (
     threadRef: ScopedThreadRef,
-    message: SideChatMessage | undefined,
-    draftPrompt?: string,
+    content: SideChatStart,
     reuseUnconfirmed = true,
   ): Promise<boolean> => {
+    const { message, draft } = content;
     const { runtimeMode, modelSelection } = input.readSettings();
     const reused = reuseUnconfirmed
       ? unconfirmedForks.readReusable(threadRef, (targetThreadId) =>
@@ -121,7 +117,7 @@ export function useSideChat(input: {
     if (!(await waitForThreadShell(targetRef))) {
       discard();
       // The resent fork's side chat was deleted since; start a new one instead.
-      if (reused !== null) return start(threadRef, message, draftPrompt, false);
+      if (reused !== null) return start(threadRef, content, false);
       input.onError(m(msg("The side chat was created, but it did not reach this client.")));
       return false;
     }
@@ -132,8 +128,7 @@ export function useSideChat(input: {
       return false;
     }
     // A reused side chat not yet loaded at the retry may turn out to have its own run.
-    if (reused !== null && sideChatHasStarted(sideChat))
-      return start(threadRef, message, draftPrompt, false);
+    if (reused !== null && sideChatHasStarted(sideChat)) return start(threadRef, content, false);
     if (runtimeMode !== sideChat.runtimeMode) {
       const mode = await setThreadRuntimeMode({
         environmentId: threadRef.environmentId,
@@ -168,56 +163,29 @@ export function useSideChat(input: {
         discard();
         return false;
       }
-    } else if (modelSelection !== undefined) {
-      useComposerDraftStore.getState().setModelSelection(targetRef, modelSelection);
+    } else {
+      const drafts = useComposerDraftStore.getState();
+      if (modelSelection !== undefined) drafts.setModelSelection(targetRef, modelSelection);
+      if (draft !== undefined) drafts.setPrompt(targetRef, draft);
     }
-    if (draftPrompt !== undefined) {
-      useComposerDraftStore
-        .getState()
-        .setPrompt(scopeThreadRef(threadRef.environmentId, targetThreadId), draftPrompt);
-    }
-    revealSideChat(threadRef, targetThreadId, draftPrompt !== undefined);
+    useRightPanelStore.getState().openThread(threadRef, targetThreadId);
     return true;
   };
-  const open = async (message?: SideChatMessage, options?: { readonly draftPrompt: string }) => {
+  const begin = async (content: SideChatStart) => {
     const { threadRef } = input;
     if (!threadRef || pendingRef.current) return false;
     pendingRef.current = true;
-    if (options) {
-      const sideChats = readEnvironmentThreadRefs(threadRef.environmentId)
-        .map(readThreadShell)
-        .filter((shell) => shell !== null)
-        .filter(
-          (shell) =>
-            shell.lineage.sideChat === true &&
-            shell.lineage.parentThreadId === threadRef.threadId &&
-            shell.archivedAt === null,
-        );
-      const newestSideChat = sideChats.sort((left, right) =>
-        right.createdAt.localeCompare(left.createdAt),
-      )[0];
-      if (newestSideChat) {
-        const targetRef = scopeThreadRef(threadRef.environmentId, newestSideChat.id);
-        appendSelectionToThreadDraft(targetRef, options.draftPrompt);
-        revealSideChat(threadRef, newestSideChat.id, true);
-        pendingRef.current = false;
-        return true;
-      }
-    }
-    return start(threadRef, message, options?.draftPrompt).finally(() => {
+    return start(threadRef, content).finally(() => {
       pendingRef.current = false;
     });
   };
-  return { available: input.threadRef !== null, open: useStableCallback(open) };
-}
-
-/** Reveals the destination tab and waits for its composer to mount before focusing it. */
-function revealSideChat(parentRef: ScopedThreadRef, threadId: ThreadId, focusComposer: boolean) {
-  useRightPanelStore.getState().openThread(parentRef, threadId);
-  if (focusComposer) {
-    requestWorkspaceFocus({
-      area: "panel",
-      selector: `[data-side-chat-pane="${CSS.escape(threadId)}"] [contenteditable="true"]`,
-    });
-  }
+  return {
+    available: input.threadRef !== null,
+    open: useStableCallback((message?: SideChatMessage) => begin(message ? { message } : {})),
+    openDraft: useStableCallback((draft: string) => {
+      if (!input.threadRef || pendingRef.current) return false;
+      void begin({ draft });
+      return true;
+    }),
+  };
 }

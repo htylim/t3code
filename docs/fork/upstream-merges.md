@@ -85,17 +85,16 @@ stored data must remain readable; authorized cleanup is a separate operation, ne
 
 Use these established intents when assessing overlaps:
 
-- Adopt upstream's parent-composer permission and reasoning inheritance for side chats. Keep
-  selection comments and newest-side-chat quote reuse as narrow extensions. Preserve upstream's
-  organization ceilings and policy failures.
+- Use upstream Ask in side chat, including its draft, permissions, and reasoning inheritance.
+  Keep Ask in parent, Ask in new thread, and HTML citations as separate actions.
+- Use upstream Claude session cron tracking and retain the guard against accidental restarts.
 - Usage exclusions omit a provider account from Cost and Tokens. Provider/model filters do not
   replace this. Compose account selection with upstream aggregation and cache invalidation.
-- Worktree controls identify the physical checkout, group its threads, and allow manual management,
-  including directory rename and removal. Git performance or cleanup fixes do not replace them.
-- Native thread tags do not replace worktree names or colors. Do not revive retired fork tags.
-- Workspace cards extend upstream's customizable thread rows; keep them on its layout model
-  rather than a parallel card. Postpone is Snooze → Indefinitely; do not revive a Postponed
-  section or store.
+- Keep worktree naming, directory rename, the H3 picker, Edit workspace and Worktree Manager.
+  Preserve the branch on rename. Use upstream thread groups and layout. Do not restore workspace
+  cards, colored pills, automatic color classification, or scoped percent references.
+- Postpone uses Snooze → Indefinitely. Show age for an indefinite snooze and wake time for a
+  timed snooze. Keep branch as the row default.
 - Shared sidebar, citation, browser, and desktop files can change without replacing fork behavior.
   Retain upstream accessibility, rendering optimizations, authorization, and failure handling.
 
