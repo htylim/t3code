@@ -7523,7 +7523,7 @@
   "63017a5a1c6eb4e8": "오프라인",
   "6268469827bc3657": "계획 준비됨",
   "f1d12fbd4454d96d": ["Postpone (", ["count"], ")"],
-  "037b6a7c9466b5ca": "Postpone thread",
+  "9e45144d61762626": "Postpone",
   "974f936b02489a31": "Returned to inbox",
   "406d59bdc4434e43": "Last message sent",
   "bd6cbc8673a32967": "Active since; manually placed rows keep their position",
@@ -8273,7 +8273,6 @@
   "f80e32a081fb3147": "정리 취소",
   "aefb74928bd5de6a": "정리",
   "9d28d58651b90271": "읽지 않음으로 표시",
-  "2e7d9ae2117247f8": "Edit workspace",
   "37217296b2d03faf": "프로젝트로 이동…",
   "be9c6f9e4e9bd781": "프로젝트로 전환",
   "73b1134b02efda15": "다른 머신에서 계속…",
@@ -8281,6 +8280,7 @@
   "73d28359cd450c43": "이름 바꾸기…",
   "3c857a9759c68dc6": "다시 생성하는 중…",
   "a63790d180d14271": "제목 다시 생성",
+  "2e7d9ae2117247f8": "Edit workspace",
   "fcdec2506ba52c87": "그룹 및 프로젝트",
   "4e4aef4304d3d46b": "메인 창으로 돌아가기",
   "fdce7a834dd0dc4e": "별도 창으로 열기",
@@ -16699,6 +16699,9 @@
   "47dac319519dd3cf": "다시 알림에 전체 카드 표시",
   "918197a8f8fc7f11": "Show H3 Code above the sidebar. Turn off to use T3 Code. Saved on this device.",
   "ed58e2dcb061073e": "Use H3 wordmark",
+  "ab7c4cec64d37126": "그룹 안에서 작업 중인 스레드는 작업 중 섹션으로 이동합니다. 멈추면 그룹으로 돌아갑니다. 작업 중 섹션과 스레드 그룹이 필요합니다. 이 기기에 저장됩니다.",
+  "d4087332f67dc45a": "그룹의 작업 중인 스레드",
+  "e5120e02854fd140": "작업 중인 스레드는 그룹에서 나옵니다",
   "babaad43bb823a21": "Include in usage dashboard",
   "01f48ef153f37b93": "Include this account's history in Cost and Tokens. Limits are unchanged. Accounts sharing a history directory count together.",
   "53a8473c6782e4a9": "No threads",
@@ -21073,6 +21076,7 @@
   "3289313a9cc92802": "완료",
   "915c92ecde05b381": "대기 중",
   "5d951bbad16901a1": "고정됨",
+  "037b6a7c9466b5ca": "Postpone thread",
   "c44f94c59e5d5430": [
     [
       "count",
@@ -22427,8 +22431,5 @@
   "8a7fde7c3ead39fc": "검토 가이드 준비됨",
   "6d7f7e9d1c304fbf": "검토 가이드 실패",
   "3c0251c48f1b09b1": "가이드 열기",
-  "f105ebba00bd4f07": "검토 가이드를 시작할 수 없습니다",
-  "ab7c4cec64d37126": "그룹 안에서 작업 중인 스레드는 작업 중 섹션으로 이동합니다. 멈추면 그룹으로 돌아갑니다. 작업 중 섹션과 스레드 그룹이 필요합니다. 이 기기에 저장됩니다.",
-  "d4087332f67dc45a": "그룹의 작업 중인 스레드",
-  "e5120e02854fd140": "작업 중인 스레드는 그룹에서 나옵니다"
+  "f105ebba00bd4f07": "검토 가이드를 시작할 수 없습니다"
 }

@@ -1,6 +1,6 @@
 import type { SidebarThreadPresentation } from "../Sidebar.presentation";
 import { SidebarThreadRecency } from "./SidebarThreadRecency";
-import { ArrowDownIcon } from "lucide-react";
+import { BedIcon } from "lucide-react";
 import { isIndefiniteSnooze } from "@t3tools/client-runtime/state/thread-settled";
 import { formatModelSlugName } from "@t3tools/shared/model";
 import { useSharedThreadPullRequestBadge } from "~/state/pullRequests";
@@ -1535,7 +1535,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           />
         }
       >
-        <ArrowDownIcon aria-hidden className="size-3.5" />
+        <BedIcon aria-hidden className="size-3.5" />
       </SharedTooltipTrigger>
     ) : null;
   const runningSubagents = thread.runningSubagentCount ?? 0;

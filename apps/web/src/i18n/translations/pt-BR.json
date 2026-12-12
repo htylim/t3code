@@ -8009,7 +8009,7 @@
   "63017a5a1c6eb4e8": "Offline",
   "6268469827bc3657": "Plano pronto",
   "f1d12fbd4454d96d": ["Postpone (", ["count"], ")"],
-  "037b6a7c9466b5ca": "Postpone thread",
+  "9e45144d61762626": "Postpone",
   "974f936b02489a31": "Returned to inbox",
   "406d59bdc4434e43": "Last message sent",
   "bd6cbc8673a32967": "Active since; manually placed rows keep their position",
@@ -8870,7 +8870,6 @@
   "f80e32a081fb3147": "Reabrir",
   "aefb74928bd5de6a": "Concluir",
   "9d28d58651b90271": "Marcar como não lida",
-  "2e7d9ae2117247f8": "Edit workspace",
   "37217296b2d03faf": "Mover para projeto…",
   "be9c6f9e4e9bd781": "Transformar em projeto",
   "73b1134b02efda15": "Continuar em outra máquina…",
@@ -8878,6 +8877,7 @@
   "73d28359cd450c43": "Renomear…",
   "3c857a9759c68dc6": "Gerando novamente…",
   "a63790d180d14271": "Gerar título novamente",
+  "2e7d9ae2117247f8": "Edit workspace",
   "fcdec2506ba52c87": "Organizar",
   "4e4aef4304d3d46b": "Voltar para a janela principal",
   "fdce7a834dd0dc4e": "Abrir em janela separada",
@@ -17696,6 +17696,9 @@
   "47dac319519dd3cf": "Cartões completos em Adiadas",
   "918197a8f8fc7f11": "Show H3 Code above the sidebar. Turn off to use T3 Code. Saved on this device.",
   "ed58e2dcb061073e": "Use H3 wordmark",
+  "ab7c4cec64d37126": "Uma thread trabalhando em um grupo vai para a seção Trabalhando. Ela volta ao grupo quando para. Requer a seção Trabalhando e os grupos de threads. Salvo neste dispositivo.",
+  "d4087332f67dc45a": "threads trabalhando em grupos",
+  "e5120e02854fd140": "Threads trabalhando saem do grupo",
   "babaad43bb823a21": "Include in usage dashboard",
   "01f48ef153f37b93": "Include this account's history in Cost and Tokens. Limits are unchanged. Accounts sharing a history directory count together.",
   "53a8473c6782e4a9": "No threads",
@@ -22181,6 +22184,7 @@
   "3289313a9cc92802": "Pronta",
   "915c92ecde05b381": "Pendente",
   "5d951bbad16901a1": "Fixadas",
+  "037b6a7c9466b5ca": "Postpone thread",
   "c44f94c59e5d5430": [
     [
       "count",
@@ -23636,8 +23640,5 @@
   "8a7fde7c3ead39fc": "Guia de revisão pronto",
   "6d7f7e9d1c304fbf": "O guia de revisão falhou",
   "3c0251c48f1b09b1": "Abrir guia",
-  "f105ebba00bd4f07": "Não foi possível iniciar um guia de revisão",
-  "ab7c4cec64d37126": "Uma thread trabalhando em um grupo vai para a seção Trabalhando. Ela volta ao grupo quando para. Requer a seção Trabalhando e os grupos de threads. Salvo neste dispositivo.",
-  "d4087332f67dc45a": "threads trabalhando em grupos",
-  "e5120e02854fd140": "Threads trabalhando saem do grupo"
+  "f105ebba00bd4f07": "Não foi possível iniciar um guia de revisão"
 }

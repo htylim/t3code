@@ -8773,7 +8773,7 @@
   "63017a5a1c6eb4e8": "Offline",
   "6268469827bc3657": "Plan gotowy",
   "f1d12fbd4454d96d": ["Postpone (", ["count"], ")"],
-  "037b6a7c9466b5ca": "Postpone thread",
+  "9e45144d61762626": "Postpone",
   "974f936b02489a31": "Returned to inbox",
   "406d59bdc4434e43": "Last message sent",
   "bd6cbc8673a32967": "Active since; manually placed rows keep their position",
@@ -9743,7 +9743,6 @@
   "f80e32a081fb3147": "Cofnij dokończenie",
   "aefb74928bd5de6a": "Dokończ",
   "9d28d58651b90271": "Oznacz jako nieprzeczytane",
-  "2e7d9ae2117247f8": "Edit workspace",
   "37217296b2d03faf": "Przenieś do projektu…",
   "be9c6f9e4e9bd781": "Przekształć w projekt",
   "73b1134b02efda15": "Kontynuuj na innym komputerze…",
@@ -9751,6 +9750,7 @@
   "73d28359cd450c43": "Zmień nazwę…",
   "3c857a9759c68dc6": "Ponowne generowanie…",
   "a63790d180d14271": "Wygeneruj ponownie tytuł",
+  "2e7d9ae2117247f8": "Edit workspace",
   "fcdec2506ba52c87": "Uporządkuj",
   "4e4aef4304d3d46b": "Wróć do głównego okna",
   "fdce7a834dd0dc4e": "Otwórz w osobnym oknie",
@@ -19081,6 +19081,9 @@
   "47dac319519dd3cf": "Pełne karty w Uśpionych",
   "918197a8f8fc7f11": "Show H3 Code above the sidebar. Turn off to use T3 Code. Saved on this device.",
   "ed58e2dcb061073e": "Use H3 wordmark",
+  "ab7c4cec64d37126": "Pracujący wątek w grupie przechodzi do sekcji roboczej. Wraca do grupy, gdy się zatrzyma. Wymaga sekcji roboczej i grup wątków. Zapisywane na tym urządzeniu.",
+  "d4087332f67dc45a": "pracujące wątki w grupach",
+  "e5120e02854fd140": "Pracujące wątki opuszczają grupę",
   "babaad43bb823a21": "Include in usage dashboard",
   "01f48ef153f37b93": "Include this account's history in Cost and Tokens. Limits are unchanged. Accounts sharing a history directory count together.",
   "53a8473c6782e4a9": "No threads",
@@ -23732,6 +23735,7 @@
   "3289313a9cc92802": "Gotowe",
   "915c92ecde05b381": "Oczekujące",
   "5d951bbad16901a1": "Przypięty",
+  "037b6a7c9466b5ca": "Postpone thread",
   "c44f94c59e5d5430": [
     [
       "count",
@@ -25266,8 +25270,5 @@
   "8a7fde7c3ead39fc": "Przewodnik przeglądu gotowy",
   "6d7f7e9d1c304fbf": "Przewodnik przeglądu nie powiódł się",
   "3c0251c48f1b09b1": "Otwórz przewodnik",
-  "f105ebba00bd4f07": "Nie udało się rozpocząć przewodnika przeglądu",
-  "ab7c4cec64d37126": "Pracujący wątek w grupie przechodzi do sekcji roboczej. Wraca do grupy, gdy się zatrzyma. Wymaga sekcji roboczej i grup wątków. Zapisywane na tym urządzeniu.",
-  "d4087332f67dc45a": "pracujące wątki w grupach",
-  "e5120e02854fd140": "Pracujące wątki opuszczają grupę"
+  "f105ebba00bd4f07": "Nie udało się rozpocząć przewodnika przeglądu"
 }

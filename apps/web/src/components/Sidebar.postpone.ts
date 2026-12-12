@@ -21,8 +21,8 @@ export function withPostponeThreadMenu<ActionId extends string>(
       }
     : {
         id: "postpone",
-        label: resolve(msg("Postpone thread")),
-        icon: "arrow-down",
+        label: resolve(msg({ context: "verb, postpone the thread" })`Postpone`),
+        icon: "bed",
       };
   const snoozeIndex = combinedMenu.findIndex((entry) => entry.id === "snooze");
   const settleIndex = combinedMenu.findIndex((entry) => entry.id === "settle");

@@ -7629,7 +7629,7 @@
   "63017a5a1c6eb4e8": "オフライン",
   "6268469827bc3657": "プランの準備完了",
   "f1d12fbd4454d96d": ["Postpone (", ["count"], ")"],
-  "037b6a7c9466b5ca": "Postpone thread",
+  "9e45144d61762626": "Postpone",
   "974f936b02489a31": "Returned to inbox",
   "406d59bdc4434e43": "Last message sent",
   "bd6cbc8673a32967": "Active since; manually placed rows keep their position",
@@ -8369,7 +8369,6 @@
   "f80e32a081fb3147": "対応済みを解除",
   "aefb74928bd5de6a": "対応済みにする",
   "9d28d58651b90271": "未読にする",
-  "2e7d9ae2117247f8": "Edit workspace",
   "37217296b2d03faf": "プロジェクトに移動…",
   "be9c6f9e4e9bd781": "プロジェクトに変換",
   "73b1134b02efda15": "別のマシンで続ける…",
@@ -8377,6 +8376,7 @@
   "73d28359cd450c43": "名前を変更…",
   "3c857a9759c68dc6": "再生成しています…",
   "a63790d180d14271": "タイトルを再生成",
+  "2e7d9ae2117247f8": "Edit workspace",
   "fcdec2506ba52c87": "整理",
   "4e4aef4304d3d46b": "メインウィンドウに戻る",
   "fdce7a834dd0dc4e": "別ウィンドウで開く",
@@ -16802,6 +16802,9 @@
   "47dac319519dd3cf": "スヌーズ中をフルカードで表示",
   "918197a8f8fc7f11": "Show H3 Code above the sidebar. Turn off to use T3 Code. Saved on this device.",
   "ed58e2dcb061073e": "Use H3 wordmark",
+  "ab7c4cec64d37126": "グループ内で作業中のスレッドは「作業中」セクションに移動します。停止するとグループに戻ります。「作業中」セクションとスレッドグループが必要です。このデバイスに保存されます。",
+  "d4087332f67dc45a": "グループ内の作業中スレッド",
+  "e5120e02854fd140": "作業中のスレッドはグループから離れる",
   "babaad43bb823a21": "Include in usage dashboard",
   "01f48ef153f37b93": "Include this account's history in Cost and Tokens. Limits are unchanged. Accounts sharing a history directory count together.",
   "53a8473c6782e4a9": "No threads",
@@ -21234,6 +21237,7 @@
   "3289313a9cc92802": "完了",
   "915c92ecde05b381": "保留中",
   "5d951bbad16901a1": "ピン留め済み",
+  "037b6a7c9466b5ca": "Postpone thread",
   "c44f94c59e5d5430": [
     [
       "count",
@@ -22594,8 +22598,5 @@
   "8a7fde7c3ead39fc": "レビューガイドの準備ができました",
   "6d7f7e9d1c304fbf": "レビューガイドの作成に失敗しました",
   "3c0251c48f1b09b1": "ガイドを開く",
-  "f105ebba00bd4f07": "レビューガイドを開始できませんでした",
-  "ab7c4cec64d37126": "グループ内で作業中のスレッドは「作業中」セクションに移動します。停止するとグループに戻ります。「作業中」セクションとスレッドグループが必要です。このデバイスに保存されます。",
-  "d4087332f67dc45a": "グループ内の作業中スレッド",
-  "e5120e02854fd140": "作業中のスレッドはグループから離れる"
+  "f105ebba00bd4f07": "レビューガイドを開始できませんでした"
 }

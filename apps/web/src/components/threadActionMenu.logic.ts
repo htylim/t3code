@@ -445,9 +445,6 @@ export function buildSidebarThreadMenuItems(
             : []),
         ]
       : []),
-    ...(state.canEditWorkspace
-      ? [{ id: "edit-workspace" as const, label: resolve(msg("Edit workspace")) }]
-      : []),
     ...(state.canMoveWorkspace
       ? [
           {
@@ -500,6 +497,9 @@ export function buildSidebarThreadMenuItems(
               disabled: state.isRegeneratingTitle,
             },
           ]
+        : []),
+      ...(state.canEditWorkspace
+        ? [{ id: "edit-workspace" as const, label: resolve(msg("Edit workspace")) }]
         : []),
       ...submenuOrSingle(
         {
