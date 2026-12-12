@@ -105,12 +105,13 @@ Section template:
 
 #### Postpone
 
-- What: Use the down arrow on an active thread or choose Postpone in the single or bulk menu.
+- What: Use the bed button on an active thread or choose Postpone in the single or bulk menu.
   The thread moves to Snoozed until woken. An indefinite snooze shows the thread age without
   an infinity mark. A timed snooze shows the wake time.
 - Why: Park a thread without choosing a wake time or marking it finished.
 - Merge notes: Keep the native Snoozed rows, groups, ordering, storage and wake rules.
-  Postpone uses Snooze → Indefinitely.
+  Postpone uses Snooze → Indefinitely. Menus with icons show the bed icon; text-only menus and
+  the command palette show no icon.
 
 #### Working threads leave their group
 
@@ -216,7 +217,8 @@ Section template:
 - Why: Reuse a checkout and keep its directory recognizable without moving other threads.
 - Merge notes: Keep explicit names through launch and reject collisions without adding suffixes.
   Preserve task folder leases, relative paths and rollback of Git registrations and saved paths.
-  Update the branch and path together after the server checks that the thread is idle.
+  Update the branch and path together after the server checks that the thread is idle. In the
+  sidebar row menu, Edit workspace sits directly above upstream's Organize submenu, not inside it.
 
 #### Worktree management and cleanup
 
