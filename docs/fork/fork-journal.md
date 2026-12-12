@@ -134,8 +134,8 @@ Section template:
 - Why: Tell a shelf row from an Active row even when its header has scrolled away.
 - Merge notes: Upstream theme CSS can only target `data-` attributes and exposes none for shelf
   rows, so the trays stay fork CSS. The list stays flat for drag and drop, so each row paints its
-  own part of the tray. Mix the tint in sRGB; OKLab gives a near-black tray on the default dark
-  sidebar.
+  own part of the tray. Thread group headings are tray rows too; members a collapsed group hides
+  are not. Mix the tint in sRGB; OKLab gives a near-black tray on the default dark sidebar.
 
 #### Snoozed and Settled row layouts
 

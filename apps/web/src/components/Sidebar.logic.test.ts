@@ -1122,6 +1122,22 @@ describe("sidebarShelfTrayEdges", () => {
     expect(edges.get("s1")).toBe("middle");
     expect(edges.get(SIDEBAR_SETTLED_FOOTER_TRAY_ID)).toBe("bottom");
   });
+
+  it("puts group headings on the tray and skips members a collapsed group hides", () => {
+    const groupedItems: readonly SidebarListItem[] = [
+      marker("snoozed-header"),
+      { kind: "group", key: "g1", section: "snoozed", group: "g1" },
+      { kind: "thread", key: "m1", section: "snoozed", group: "g1" },
+      { kind: "group", key: "g2", section: "snoozed", group: "g2", collapsed: true },
+      { kind: "thread", key: "m2", section: "snoozed", group: "g2", hidden: true },
+    ];
+    expect(Object.fromEntries(sidebarShelfTrayEdges(groupedItems, false))).toEqual({
+      [sidebarMarkerId("snoozed-header")]: "top",
+      g1: "middle",
+      m1: "middle",
+      g2: "bottom",
+    });
+  });
 });
 
 describe("resolveScopedNewThreadProjectRef", () => {

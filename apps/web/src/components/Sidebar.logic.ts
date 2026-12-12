@@ -274,8 +274,8 @@ const SIDEBAR_SHELF_SECTIONS: ReadonlySet<SidebarSection> = new Set([
 
 /**
  * Map each shelf header and row (by `sidebarListItemId`) to its tray edge. A tray runs from a
- * shelf header to the last row before the next header; placeholders, pinned, and active rows
- * get none. The list stays flat for drag and drop, so each row paints its own part of the tray.
+ * shelf header to the last row before the next header. Group headings are shelf rows too.
+ * Placeholders, pinned, active, and hidden rows get none. The list stays flat for drag and drop, so each row paints its own part of the tray.
  */
 export function sidebarShelfTrayEdges(
   items: readonly SidebarListItem[],
@@ -284,7 +284,9 @@ export function sidebarShelfTrayEdges(
   const trayMembers: Array<{ readonly id: string; readonly isHeader: boolean }> = [];
   for (const item of items) {
     const isHeader = item.kind === "marker" && SIDEBAR_SHELF_HEADER_MARKERS.has(item.marker);
-    const isShelfRow = item.kind === "thread" && SIDEBAR_SHELF_SECTIONS.has(item.section);
+    // Members of a collapsed group draw no row, so they take no part of the tray.
+    const drawsRow = item.kind === "group" || (item.kind === "thread" && !item.hidden);
+    const isShelfRow = drawsRow && SIDEBAR_SHELF_SECTIONS.has(item.section);
     if (isHeader || isShelfRow) trayMembers.push({ id: sidebarListItemId(item), isHeader });
   }
   // Settled is always the last shelf, so its footer closes the last tray.
