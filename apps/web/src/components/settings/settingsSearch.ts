@@ -501,6 +501,13 @@ const SETTINGS_SEARCH_ITEMS = [
     forkOnly: true,
   },
   {
+    id: "fork-working-threads-leave-group",
+    title: msg("Working threads leave their group"),
+    to: "/settings/fork",
+    searchTerms: ["sidebar thread groups working section shelf running"],
+    forkOnly: true,
+  },
+  {
     id: "interface-font",
     title: msg("Interface font"),
     to: "/settings/appearance",

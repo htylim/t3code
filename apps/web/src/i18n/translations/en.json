@@ -23321,5 +23321,8 @@
   "8a7fde7c3ead39fc": "Review guide ready",
   "6d7f7e9d1c304fbf": "Review guide failed",
   "3c0251c48f1b09b1": "Open guide",
-  "f105ebba00bd4f07": "Could not start a review guide"
+  "f105ebba00bd4f07": "Could not start a review guide",
+  "ab7c4cec64d37126": "A working thread in a group moves to the Working section. It returns to its group when it stops. Needs the Working section and thread groups. Saved on this device.",
+  "d4087332f67dc45a": "working threads in groups",
+  "e5120e02854fd140": "Working threads leave their group"
 }

@@ -112,6 +112,20 @@ Section template:
 - Merge notes: Keep the native Snoozed rows, groups, ordering, storage and wake rules.
   Postpone uses Snooze → Indefinitely.
 
+#### Working threads leave their group
+
+- What: Settings → Fork → **Working threads leave their group** (device-local, on by default).
+  With the Working section and thread groups on, a running thread in a group lists alone in
+  Working and returns to its group in Active when it stops. A pinned group keeps its members in
+  Pinned. The group can show a heading in Active and in Working. Web and desktop only; mobile keeps
+  upstream behavior because it has no Fork settings.
+- Why: Threads at the top of the sidebar wait for the user, and threads that work leave. Upstream
+  keeps a whole group in place while members run (#51571).
+- Merge notes: The seam is the `groupedThreadsEnterWorking` input of `partitionThreadList` and the
+  sidebar's optimistic-drop section check. Do not restore upstream's old whole-group move into
+  Working. Working uses a section-scoped collapse key, so collapsing a group in Active does not hide
+  its working member.
+
 #### Shelf trays and Fork UI Changes
 
 - What: Settings → Fork → **Fork UI Changes** (device-local, on by default) gates small interface

@@ -1435,4 +1435,94 @@ describe("sidebar thread group collapse", () => {
     await expect.element(heading("snoozed")).toHaveAttribute("aria-expanded", "true");
     expect(heading("active").getAttribute("aria-expanded")).toBe("true");
   });
+
+  // Fork: Settings → Fork → Working threads leave their group.
+  it("moves only the working member of a group to Working, with its own collapse state", async () => {
+    using stack = new DisposableStack();
+    const previousSettings = getClientSettings();
+    stack.defer(() => __setClientSettingsForTests(previousSettings));
+    __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
+    for (const key of ["t3code:sidebar:collapsed-groups", "t3code:sidebar:working-expanded"]) {
+      const previous = window.localStorage.getItem(key);
+      stack.defer(() =>
+        previous === null
+          ? window.localStorage.removeItem(key)
+          : window.localStorage.setItem(key, previous),
+      );
+    }
+    window.localStorage.removeItem("t3code:sidebar:collapsed-groups");
+    window.localStorage.setItem("t3code:sidebar:working-expanded", "true");
+
+    const proj = project("t3code");
+    const group = { id: "shared-group", name: "Shared Group" };
+    const idleMember = makeThreadFixture({
+      environmentId: proj.environmentId,
+      id: ThreadId.make("idle-member"),
+      projectId: proj.id,
+      title: "idle-member",
+      group,
+    });
+    const workingMember = makeThreadFixture({
+      environmentId: proj.environmentId,
+      id: ThreadId.make("working-member"),
+      projectId: proj.id,
+      title: "working-member",
+      group,
+      runtime: {
+        status: "running",
+        activeRunId: RunId.make("run-member"),
+        providerInstanceId: ProviderInstanceId.make("codex"),
+        providerName: "codex",
+        lastError: null,
+        updatedAt: "2026-06-20T00:05:00.000Z",
+      },
+      latestRun: {
+        runId: RunId.make("run-member"),
+        status: "running",
+        requestedAt: "2026-06-20T00:00:00.000Z",
+        startedAt: "2026-06-20T00:00:00.000Z",
+        completedAt: null,
+        assistantMessageId: null,
+      },
+      pendingBackgroundTasks: [],
+    });
+
+    vi.mocked(useProjects).mockReturnValue([proj]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([idleMember, workingMember]);
+    vi.mocked(useServerConfigs).mockReturnValue(
+      new Map([
+        [proj.environmentId, { environment: { environmentId: proj.environmentId } } as never],
+      ]),
+    );
+    vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+    vi.mocked(useHandleNewThread).mockReturnValue({
+      activeDraftThread: null,
+      activeThread: null,
+      defaultProjectRef: { environmentId: proj.environmentId, projectId: proj.id },
+      defaultProjectFallbackReady: true,
+      handleNewThread: vi.fn().mockResolvedValue(null),
+      routeDraftId: null,
+      routeThreadRef: null,
+    });
+
+    await using screen = await render(
+      <SidebarProvider>
+        <div className="flex w-64 min-w-0 flex-col overflow-hidden">
+          <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+        </div>
+      </SidebarProvider>,
+    );
+
+    const heading = (section: string) =>
+      screen.container.querySelector<HTMLButtonElement>(
+        `button[data-sidebar-row="group:${section}:shared-group"]`,
+      );
+    await expect.element(screen.getByText("working-member")).toBeVisible();
+    expect(heading("active")).not.toBeNull();
+    expect(heading("working")).not.toBeNull();
+    await userEvent.click(heading("active")!);
+    await expect.element(heading("active")!).toHaveAttribute("aria-expanded", "false");
+    expect(heading("working")!.getAttribute("aria-expanded")).toBe("true");
+    await expect.element(screen.getByText("working-member")).toBeVisible();
+  });
 });

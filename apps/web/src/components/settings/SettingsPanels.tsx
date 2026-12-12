@@ -558,6 +558,10 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.forkUseH3Wordmark !== DEFAULT_UNIFIED_SETTINGS.forkUseH3Wordmark
       ? [gt`Fork wordmark`]
       : []),
+    ...(settings.forkWorkingThreadsLeaveGroup !==
+    DEFAULT_UNIFIED_SETTINGS.forkWorkingThreadsLeaveGroup
+      ? [gt`Working threads leave their group`]
+      : []),
     ...(settings.language !== DEFAULT_UNIFIED_SETTINGS.language ? [gt`Language`] : []),
     ...(settings.usageLimitsShowUsed ? [gt`Show usage consumed`] : []),
     ...(settings.timestampFormat !== DEFAULT_UNIFIED_SETTINGS.timestampFormat
@@ -776,6 +780,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       environmentIdentificationMode: DEFAULT_UNIFIED_SETTINGS.environmentIdentificationMode,
       forkUseH3WorkspacePicker: DEFAULT_UNIFIED_SETTINGS.forkUseH3WorkspacePicker,
       forkUseH3Wordmark: DEFAULT_UNIFIED_SETTINGS.forkUseH3Wordmark,
+      forkWorkingThreadsLeaveGroup: DEFAULT_UNIFIED_SETTINGS.forkWorkingThreadsLeaveGroup,
       glassOpacity: DEFAULT_UNIFIED_SETTINGS.glassOpacity,
       panelAnimationDurationMs: DEFAULT_UNIFIED_SETTINGS.panelAnimationDurationMs,
       sidebarProjectGroupingMode: DEFAULT_UNIFIED_SETTINGS.sidebarProjectGroupingMode,

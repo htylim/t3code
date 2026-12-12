@@ -89,10 +89,11 @@ const startsCollapsed = (section: SidebarSection) => section === "snoozed" || se
 
 // A saved key is a group toggled away from how its section starts. Pinned and Active cannot
 // list the same group together, so sharing the bare group id preserves the state across
-// pin/unpin and keeps existing saved entries working. Parked shelves keep section-scoped keys
+// pin/unpin and keeps existing saved entries working. Shelves keep section-scoped keys
 // so toggling there never collapses or expands the same group above the viewport.
 function collapseKey(section: SidebarSection, groupId: string) {
-  return startsCollapsed(section) ? `${section}:${groupId}` : groupId;
+  // Fork: Working lists a group beside Active, so it gets its own key too.
+  return startsCollapsed(section) || section === "working" ? `${section}:${groupId}` : groupId;
 }
 
 // One outline for each group in each section. `toggled` holds collapse keys.

@@ -25263,5 +25263,8 @@
   "8a7fde7c3ead39fc": "Przewodnik przeglądu gotowy",
   "6d7f7e9d1c304fbf": "Przewodnik przeglądu nie powiódł się",
   "3c0251c48f1b09b1": "Otwórz przewodnik",
-  "f105ebba00bd4f07": "Nie udało się rozpocząć przewodnika przeglądu"
+  "f105ebba00bd4f07": "Nie udało się rozpocząć przewodnika przeglądu",
+  "ab7c4cec64d37126": "Pracujący wątek w grupie przechodzi do sekcji roboczej. Wraca do grupy, gdy się zatrzyma. Wymaga sekcji roboczej i grup wątków. Zapisywane na tym urządzeniu.",
+  "d4087332f67dc45a": "pracujące wątki w grupach",
+  "e5120e02854fd140": "Pracujące wątki opuszczają grupę"
 }

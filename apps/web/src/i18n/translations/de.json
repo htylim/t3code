@@ -23695,5 +23695,8 @@
   "8a7fde7c3ead39fc": "Review-Leitfaden bereit",
   "6d7f7e9d1c304fbf": "Review-Leitfaden fehlgeschlagen",
   "3c0251c48f1b09b1": "Leitfaden öffnen",
-  "f105ebba00bd4f07": "Review-Leitfaden konnte nicht gestartet werden"
+  "f105ebba00bd4f07": "Review-Leitfaden konnte nicht gestartet werden",
+  "ab7c4cec64d37126": "Ein arbeitender Thread in einer Gruppe wechselt in den Bereich „In Arbeit“. Er kehrt in seine Gruppe zurück, wenn er stoppt. Benötigt den Bereich „In Arbeit“ und Thread-Gruppen. Auf diesem Gerät gespeichert.",
+  "d4087332f67dc45a": "arbeitende Threads in Gruppen",
+  "e5120e02854fd140": "Arbeitende Threads verlassen ihre Gruppe"
 }

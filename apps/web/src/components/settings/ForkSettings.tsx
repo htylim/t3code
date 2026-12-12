@@ -21,6 +21,9 @@ export function ForkSettings() {
     (settings) => settings.forkUseH3WorkspacePicker,
   );
   const forkUseH3Wordmark = useClientSettings((settings) => settings.forkUseH3Wordmark);
+  const forkWorkingThreadsLeaveGroup = useClientSettings(
+    (settings) => settings.forkWorkingThreadsLeaveGroup,
+  );
 
   if (!FORK_SETTINGS_AVAILABLE) return null;
 
@@ -96,6 +99,33 @@ export function ForkSettings() {
               checked={forkUseH3Wordmark}
               onCheckedChange={(checked) =>
                 persistClientSettingsPatch({ forkUseH3Wordmark: checked })
+              }
+            />
+          }
+        />
+        <SettingsRow
+          {...searchableSetting("fork-working-threads-leave-group")}
+          description={gt`A working thread in a group moves to the Working section. It returns to its group when it stops. Needs the Working section and thread groups. Saved on this device.`}
+          resetAction={
+            forkWorkingThreadsLeaveGroup !==
+            DEFAULT_CLIENT_SETTINGS.forkWorkingThreadsLeaveGroup ? (
+              <SettingResetButton
+                ariaLabel={gt`working threads in groups`}
+                onClick={() =>
+                  persistClientSettingsPatch({
+                    forkWorkingThreadsLeaveGroup:
+                      DEFAULT_CLIENT_SETTINGS.forkWorkingThreadsLeaveGroup,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <Switch
+              aria-label={gt`Working threads leave their group`}
+              checked={forkWorkingThreadsLeaveGroup}
+              onCheckedChange={(checked) =>
+                persistClientSettingsPatch({ forkWorkingThreadsLeaveGroup: checked })
               }
             />
           }

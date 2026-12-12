@@ -23625,5 +23625,8 @@
   "8a7fde7c3ead39fc": "Guía de revisión lista",
   "6d7f7e9d1c304fbf": "Falló la guía de revisión",
   "3c0251c48f1b09b1": "Abrir guía",
-  "f105ebba00bd4f07": "No se pudo iniciar una guía de revisión"
+  "f105ebba00bd4f07": "No se pudo iniciar una guía de revisión",
+  "ab7c4cec64d37126": "Un hilo en curso dentro de un grupo pasa a la sección En curso. Vuelve a su grupo cuando se detiene. Requiere la sección En curso y los grupos de hilos. Se guarda en este dispositivo.",
+  "d4087332f67dc45a": "hilos en curso en grupos",
+  "e5120e02854fd140": "Los hilos en curso salen de su grupo"
 }

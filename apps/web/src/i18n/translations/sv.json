@@ -23466,5 +23466,8 @@
   "8a7fde7c3ead39fc": "Granskningsguiden är klar",
   "6d7f7e9d1c304fbf": "Granskningsguiden misslyckades",
   "3c0251c48f1b09b1": "Öppna guiden",
-  "f105ebba00bd4f07": "Kunde inte starta en granskningsguide"
+  "f105ebba00bd4f07": "Kunde inte starta en granskningsguide",
+  "ab7c4cec64d37126": "En tråd som arbetar i en grupp flyttas till avsnittet Arbetar. Den återvänder till sin grupp när den stoppar. Kräver avsnittet Arbetar och trådgrupper. Sparas på den här enheten.",
+  "d4087332f67dc45a": "arbetande trådar i grupper",
+  "e5120e02854fd140": "Arbetande trådar lämnar sin grupp"
 }
