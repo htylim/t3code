@@ -7390,7 +7390,7 @@
   "59bb4331e9a8536d": "Publicera",
   "f22254f79a6d8ae3": "Publicera repo...",
   "895e269833827873": "Ligger efter upstream. Pulla/rebasa först.",
-  "c99954855ac6f362": "Worktree unavailable",
+  "c99954855ac6f362": "Arbetsträdet är inte tillgängligt",
   "d4e1500a5209951c": "The assigned directory is missing or is no longer a Git checkout.",
   "f1f3d81d2a97f0ed": "Initierar...",
   "463a465f7da99e88": "Initiera Git",
@@ -22064,6 +22064,7 @@
     ]
   ],
   "4eee0e126aaba815": "Stäng aviseringen Väckt",
+  "869760fca79f9b94": ["Arbetsträdet är inte tillgängligt. Senast kända gren: ", ["branch"]],
   "2e39e8c8279662d7": "Väck tråden nu",
   "a8f30f631e2b010e": "Väntar på synkronisering med sin miljö",
   "374dac09151d4578": "Väntar",

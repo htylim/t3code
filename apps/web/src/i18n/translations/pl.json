@@ -8196,7 +8196,7 @@
   "59bb4331e9a8536d": "Opublikuj",
   "f22254f79a6d8ae3": "Opublikuj repozytorium...",
   "895e269833827873": "Za upstreamem. Najpierw pull/rebase.",
-  "c99954855ac6f362": "Worktree unavailable",
+  "c99954855ac6f362": "Drzewo robocze niedostępne",
   "d4e1500a5209951c": "The assigned directory is missing or is no longer a Git checkout.",
   "f1f3d81d2a97f0ed": "Inicjalizowanie...",
   "463a465f7da99e88": "Zainicjalizuj git",
@@ -23749,6 +23749,7 @@
     ]
   ],
   "4eee0e126aaba815": "Ukryj powiadomienie o obudzeniu",
+  "869760fca79f9b94": ["Drzewo robocze niedostępne. Ostatnia znana gałąź: ", ["branch"]],
   "2e39e8c8279662d7": "Obudź wątek teraz",
   "a8f30f631e2b010e": "Oczekiwanie na synchronizację ze swoim środowiskiem",
   "374dac09151d4578": "Oczekujące",

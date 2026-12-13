@@ -164,11 +164,15 @@ Section template:
 
 #### Sidebar row details
 
-- What: The default row shows the branch. Settled and search-result project icons keep their
-  colors. Ages use the relevant clock for the section.
+- What: The default row shows the branch. If Git reports that the assigned worktree is no
+  longer a checkout, the branch slot shows **Worktree unavailable** with a warning icon.
+  Compact layouts show only the icon. Both show the last known branch on hover.
+  Settled and search-result project icons keep their colors. Ages use the relevant clock
+  for the section.
 - Why: Identify the project and branch without opening the thread.
 - Merge notes: Upstream owns row layout, ordering, drag and drop, and thread groups. Preserve
-  custom layouts and the native Labs switch for groups.
+  custom layouts and the native Labs switch for groups. Use the existing checkout status
+  so project roots, plain task folders and pending Git queries do not trigger the warning.
 
 #### Hover sidebar reveal
 

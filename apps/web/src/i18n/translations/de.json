@@ -7524,7 +7524,7 @@
   "59bb4331e9a8536d": "Veröffentlichen",
   "f22254f79a6d8ae3": "Repository veröffentlichen...",
   "895e269833827873": "Hinter dem Upstream. Zuerst pullen/rebasen.",
-  "c99954855ac6f362": "Worktree unavailable",
+  "c99954855ac6f362": "Worktree nicht verfügbar",
   "d4e1500a5209951c": "The assigned directory is missing or is no longer a Git checkout.",
   "f1f3d81d2a97f0ed": "Wird initialisiert...",
   "463a465f7da99e88": "Git initialisieren",
@@ -22260,6 +22260,7 @@
     ]
   ],
   "4eee0e126aaba815": "Aufgeweckt-Hinweis schließen",
+  "869760fca79f9b94": ["Worktree nicht verfügbar. Zuletzt bekannter Branch: ", ["branch"]],
   "2e39e8c8279662d7": "Thread jetzt aufwecken",
   "a8f30f631e2b010e": "Wartet auf die Synchronisierung mit seiner Umgebung",
   "374dac09151d4578": "Ausstehend",

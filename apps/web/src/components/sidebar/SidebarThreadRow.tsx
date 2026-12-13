@@ -53,6 +53,7 @@ import {
   CircleDotDashedIcon,
   ClockIcon,
   FolderGit2Icon,
+  FolderXIcon,
   GitBranchIcon,
   MessageCircleQuestionIcon,
   PinIcon,
@@ -1647,6 +1648,31 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           </span>
         );
       case "branch":
+        if (thread.branch && thread.worktreePath && checkoutThread.worktreePath === null) {
+          const tooltip = gt`Worktree unavailable. Last known branch: ${{ branch: thread.branch }}`;
+          return (
+            <SharedTooltipTrigger
+              label={tooltip}
+              render={
+                <span
+                  role="img"
+                  aria-label={tooltip}
+                  className={cn(
+                    "flex items-center gap-1.5 text-muted-foreground text-xs",
+                    sidebarRowItemFlexClassName(token, titleStretches),
+                  )}
+                />
+              }
+            >
+              <FolderXIcon aria-hidden className="size-3.5 shrink-0 text-warning" />
+              {token.form !== "compact" && (
+                <span className="truncate">
+                  <T>Worktree unavailable</T>
+                </span>
+              )}
+            </SharedTooltipTrigger>
+          );
+        }
         if (!checkoutThread.branch) return null;
         return token.form === "compact" ? (
           compactBranch
