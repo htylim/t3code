@@ -45,6 +45,7 @@ import {
   RunId,
   RuntimeRequestId,
   ScheduledTaskId,
+  ThreadGroupName,
   ThreadId,
   TrimmedNonEmptyString,
   TurnItemId,
@@ -578,7 +579,7 @@ export function missingWorkspacePath(message: string | null | undefined): string
 // A group is joined across environments by id. A name alone can collide on unrelated machines.
 export const ThreadGroup = Schema.Struct({
   id: TrimmedNonEmptyString.check(Schema.isMaxLength(64), Schema.isPattern(/^[a-zA-Z0-9_-]+$/)),
-  name: TrimmedNonEmptyString.check(Schema.isMaxLength(80), Schema.isPattern(/^[^\p{Cc}]+$/u)),
+  name: ThreadGroupName,
 });
 export type ThreadGroup = typeof ThreadGroup.Type;
 
@@ -4575,7 +4576,14 @@ const OrchestrationV2InternalCommand = Schema.Union([
 ]);
 export type OrchestrationV2InternalCommand = typeof OrchestrationV2InternalCommand.Type;
 
-export type OrchestrationV2ServerCommand = OrchestrationV2Command | OrchestrationV2InternalCommand;
+// Automatic placement only fills an untouched group and never inherits a snooze.
+// This option is internal and never decoded from client commands.
+export type OrchestrationV2ServerCommand =
+  | Exclude<OrchestrationV2Command, { type: "thread.group.set" }>
+  | (Extract<OrchestrationV2Command, { type: "thread.group.set" }> & {
+      readonly automaticPlacement?: true;
+    })
+  | OrchestrationV2InternalCommand;
 
 export const ORCHESTRATION_V2_WS_METHODS = {
   dispatchCommand: "orchestration.dispatchCommand",

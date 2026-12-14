@@ -23,6 +23,7 @@ const OpenCodeTextGenerationOperation = Schema.Literals([
   "generateCommitMessage",
   "generatePrContent",
   "generateBranchName",
+  "generateThreadGroup",
   "generateThreadTitle",
   "generateReviewGuide",
   "generateTranscriptionPostProcessing",

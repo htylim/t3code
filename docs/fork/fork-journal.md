@@ -125,6 +125,17 @@ Section template:
   `threadList.ts`. The next wake timer looks for the earliest wake time itself, because the first
   row is not always the earliest. Mobile reorders only at wake deadlines.
 
+#### Automatic thread groups
+
+- What: Settings → Fork → Options saves ordered group names and conditions on one server.
+  With Labs → Thread groups on, the first user message and project can place a new thread
+  in a native group. The first matching rule wins. Manual choices take precedence.
+- Why: Recurring requests such as PR reviews belong together even across projects.
+- Merge notes: Keep the listener on live first runs only. Use the title model selection and
+  fallback, with a separate Text Generation request. Rules live in settings JSON. The native
+  group command can skip snooze inheritance for automatic placement. Keep this option private
+  to the server. Do not add a persistent effect, event, or migration.
+
 #### Working threads leave their group
 
 - What: Settings → Fork → **Working threads leave their group** (device-local, on by default).

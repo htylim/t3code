@@ -1,6 +1,7 @@
 import { useGT } from "gt-react";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 
+import { AutomaticThreadGroupSettings } from "./AutomaticThreadGroupSettings";
 import { FORK_SETTINGS_AVAILABLE } from "./forkSettingsAvailability";
 import { useClientSettings, persistClientSettingsPatch } from "../../hooks/useSettings";
 import { Switch } from "../ui/switch";
@@ -12,7 +13,7 @@ import {
   SettingsSection,
 } from "./settingsLayout";
 
-/** Edit the fork preferences saved on this device. */
+/** Edit device preferences and server rules for the fork. */
 export function ForkSettings() {
   const gt = useGT();
   const searchableSetting = useSearchableSetting();
@@ -157,6 +158,7 @@ export function ForkSettings() {
           }
         />
       </SettingsSection>
+      <AutomaticThreadGroupSettings />
     </SettingsPageContainer>
   );
 }

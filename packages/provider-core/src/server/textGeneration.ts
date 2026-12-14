@@ -3,6 +3,7 @@ import type {
   ChatAttachment,
   ModelSelection,
   ProjectId,
+  ServerSettings,
   PullRequestReviewGuide,
   TextGenerationError,
 } from "@t3tools/contracts";
@@ -62,6 +63,15 @@ export interface BranchNameGenerationInput {
 
 export interface BranchNameGenerationResult {
   branch: string;
+}
+
+export interface ThreadGroupGenerationInput {
+  readonly cwd: string;
+  readonly projectTitle: string;
+  readonly message: string;
+  readonly rules: ServerSettings["forkThreadGroupRules"];
+  readonly modelSelection: ModelSelection;
+  readonly projectId?: ProjectId;
 }
 
 export interface ThreadTitleGenerationInput {
@@ -137,6 +147,10 @@ export interface ProviderTextGeneration {
   readonly generateBranchName: (
     input: BranchNameGenerationInput,
   ) => Effect.Effect<BranchNameGenerationResult, TextGenerationError>;
+
+  readonly generateThreadGroup: (
+    input: ThreadGroupGenerationInput,
+  ) => Effect.Effect<{ readonly rule: string }, TextGenerationError>;
 
   readonly generateThreadTitle: (
     input: ThreadTitleGenerationInput,

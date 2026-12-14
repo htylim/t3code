@@ -50,6 +50,8 @@ import {
   RunAttemptId,
   RunId,
   ScheduledTaskId,
+  TextGenerationError,
+  type ThreadGroup,
   ThreadId,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
@@ -100,6 +102,7 @@ import { layerNoTaskFolders } from "./ProviderTurnStartService.testkit.ts";
 import * as RuntimeLayer from "./runtimeLayer.ts";
 import { shellStreamItemFromThreadShell } from "./ShellStream.ts";
 import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapterV2.ts";
+import * as AutomaticThreadGroups from "./AutomaticThreadGroups.ts";
 import * as ThreadManagementService from "./ThreadManagementService.ts";
 import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";
 import * as ThreadWorkspaceService from "../project/ThreadWorkspaceService.ts";
@@ -406,12 +409,160 @@ const layerTest = Layer.mergeAll(
   Layer.provide(layerProjectServiceTest),
   Layer.provide(McpSessionRegistryTestkit.layer),
   Layer.provide(McpProviderSessions.layer),
-  Layer.provide(SqlitePersistence.layerMemory),
+  Layer.provideMerge(SqlitePersistence.layerMemory),
   Layer.provide(layerCheckpointStoreTest),
   Layer.provide(layerServerConfig),
   Layer.provideMerge(ServerSettings.layerTest()),
   Layer.provide(layerTestProviderInstanceRegistry),
   Layer.provide(layerPlatformTest),
+);
+
+/** Exercise native group commits with controlled model completion and no live provider. */
+const groupFixture = Effect.gen(function* () {
+  const threads = yield* ThreadManagementService.ThreadManagementService;
+  const settings = yield* ServerSettings.ServerSettingsService;
+  const projectId = ProjectId.make("auto-groups");
+  yield* seedProject({
+    projectId,
+    title: "Tools",
+    workspaceRoot: "/workspace/tools",
+    defaultModelSelection: null,
+    createdAt: "2026-09-07T00:00:00.000Z",
+  });
+  const rules = [{ name: "Reviews", prompt: "Review a change" }];
+  yield* settings.updateSettings({
+    threadGroupsEnabled: true,
+    forkThreadGroupRules: rules,
+    projectSettingsOverrides: { [projectId]: { textGenerationModelSelection: modelSelection } },
+  });
+  const start = Effect.fn("test.startThread")(function* (id: string, group?: ThreadGroup) {
+    const threadId = ThreadId.make(id);
+    const origin = { createdBy: "user", creationSource: "mobile" } as const;
+    yield* threads.dispatch({
+      ...origin,
+      type: "thread.create",
+      commandId: CommandId.make(`create:${id}`),
+      threadId,
+      projectId,
+      title: id,
+      modelSelection,
+      runtimeMode: "full-access",
+      interactionMode: "default",
+      branch: null,
+      worktreePath: null,
+      ...(group ? { group } : {}),
+    });
+    yield* threads.dispatch({
+      ...origin,
+      type: "message.dispatch",
+      commandId: CommandId.make(`send:${id}`),
+      threadId,
+      messageId: MessageId.make(`message:${id}`),
+      text: id,
+      attachments: [],
+      dispatchMode: { type: "defer_start" },
+    });
+    return (yield* threads.getThreadRecords(threadId, ["runs"])).runs[0]!;
+  });
+  const generation = yield* TextGeneration.TextGeneration;
+  const classifier = (
+    generateThreadGroup: TextGeneration.TextGeneration["Service"]["generateThreadGroup"],
+  ) =>
+    AutomaticThreadGroups.makeClassifier.pipe(
+      Effect.provideService(TextGeneration.TextGeneration, { ...generation, generateThreadGroup }),
+    );
+  return { threads, settings, start, classifier, rules };
+});
+
+it.effect("concurrent classifications share one group without inheriting a group snooze", () =>
+  Effect.gen(function* () {
+    const { threads, start, classifier } = yield* groupFixture;
+    const selections: ModelSelection[] = [];
+    const classify = yield* classifier((input) => {
+      selections.push(input.modelSelection);
+      return Effect.succeed({ rule: "1" });
+    });
+    const first = yield* start("first");
+    const second = yield* start("second");
+    yield* Effect.all([classify(first), classify(second)], { concurrency: 2 });
+    const group = (yield* threads.getThreadShell(first.threadId))?.group;
+    assert.equal(group?.name, "Reviews");
+    assert.deepEqual((yield* threads.getThreadShell(second.threadId))?.group, group);
+    assert.deepEqual(selections, [modelSelection, modelSelection]);
+    for (const { threadId } of [first, second]) {
+      yield* threads.dispatch({
+        type: "thread.snooze",
+        threadId,
+        commandId: CommandId.make(`snooze:${threadId}`),
+        snoozedUntil: "2099-07-20T09:00:00.000Z",
+      });
+    }
+    const third = yield* start("third");
+    yield* classify(third);
+    const joined = yield* threads.getThreadShell(third.threadId);
+    assert.deepEqual(joined?.group, group);
+    assert.isNull(joined?.snoozedUntil ?? null);
+  }).pipe(Effect.provide(layerTest)),
+);
+
+it.effect("a manual move followed by removal wins over an in-flight classification", () =>
+  Effect.gen(function* () {
+    const { start, classifier, threads } = yield* groupFixture;
+    const run = yield* start("manual");
+    const started = yield* Deferred.make<void>();
+    const reply = yield* Deferred.make<{ rule: string }>();
+    const classify = yield* classifier(() =>
+      Deferred.succeed(started, undefined).pipe(Effect.andThen(Deferred.await(reply))),
+    );
+    const pending = yield* classify(run).pipe(Effect.forkChild);
+    yield* Deferred.await(started);
+    for (const group of [{ id: "manual", name: "Mine" }, null]) {
+      yield* threads.dispatch({
+        type: "thread.group.set",
+        commandId: CommandId.make(group ? "join" : "leave"),
+        threadId: run.threadId,
+        group,
+      });
+    }
+    yield* Deferred.succeed(reply, { rule: "1" });
+    yield* Fiber.join(pending);
+    assert.isNull((yield* threads.getThreadShell(run.threadId))?.group ?? null);
+  }).pipe(Effect.provide(layerTest)),
+);
+
+it.effect(
+  "grouping skips disabled, explicit and later runs and fails open on bad model replies",
+  () =>
+    Effect.gen(function* () {
+      const { start, classifier, threads, settings, rules } = yield* groupFixture;
+      const run = yield* start("ungrouped");
+      const explicit = yield* start("explicit", { id: "manual", name: "Mine" });
+      const generate = vi.fn(() => Effect.succeed({ rule: "1" }));
+      const classify = yield* classifier(generate);
+      yield* classify(explicit);
+      yield* classify({ ...run, ordinal: 2 });
+      yield* settings.updateSettings({ threadGroupsEnabled: false });
+      yield* classify(run);
+      yield* settings.updateSettings({ threadGroupsEnabled: true, forkThreadGroupRules: [] });
+      yield* classify(run);
+      assert.equal(generate.mock.calls.length, 0);
+      yield* settings.updateSettings({ forkThreadGroupRules: rules });
+      for (const rule of ["none", "2", "01"]) {
+        const invalid = yield* classifier(() => Effect.succeed({ rule }));
+        yield* invalid(run);
+      }
+      const failed = yield* classifier(() =>
+        Effect.fail(
+          new TextGenerationError({ operation: "generateThreadGroup", detail: "offline" }),
+        ),
+      );
+      yield* failed(run);
+      const blocked = yield* classifier(() => Effect.never);
+      const pending = yield* blocked(run).pipe(Effect.forkChild);
+      yield* TestClock.adjust("21 seconds");
+      yield* Fiber.join(pending);
+      assert.isNull((yield* threads.getThreadShell(run.threadId))?.group ?? null);
+    }).pipe(Effect.provide(layerTest)),
 );
 
 const layerLegacyImportTest = Layer.merge(RuntimeLayer.layer, layerProjectionReplayTest).pipe(

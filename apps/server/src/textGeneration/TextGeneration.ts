@@ -45,6 +45,7 @@ type TextGenerationOp =
   | "generateCommitMessage"
   | "generatePrContent"
   | "generateBranchName"
+  | "generateThreadGroup"
   | "generateThreadTitle"
   | "generateReviewGuide"
   | "generateTranscriptionPostProcessing";
@@ -215,6 +216,14 @@ export const make = Effect.gen(function* () {
         null,
         (service, modelSelection) =>
           service.generateTranscriptionPostProcessing({ ...input, modelSelection }),
+      );
+    }),
+    generateThreadGroup: Effect.fn("TextGeneration.generateThreadGroup")(function (input) {
+      return generate(
+        "generateThreadGroup",
+        input.modelSelection,
+        input.projectId,
+        (service, modelSelection) => service.generateThreadGroup({ ...input, modelSelection }),
       );
     }),
     generateThreadTitle: Effect.fn("TextGeneration.generateThreadTitle")(function (input) {

@@ -22,6 +22,7 @@ import {
 } from "./sdk.ts";
 import { museModelCapabilities, resolveMuseReasoningEffort } from "./modelCatalog.ts";
 import { isMuseUsageLimitFailure } from "./usageLimits.ts";
+import { buildThreadGroupPrompt } from "@t3tools/provider-core/server/threadGroupPrompt";
 import type { ProviderTextGeneration } from "@t3tools/provider-core/server/textGeneration";
 import {
   generatedThreadTitle,
@@ -401,6 +402,12 @@ export const makeMuseTextGeneration = Effect.fn("makeMuseTextGeneration")(functi
     generateCommitMessage,
     generatePrContent,
     generateBranchName,
+    generateThreadGroup: (input) =>
+      runMuseJson({
+        operation: "generateThreadGroup",
+        modelSelection: input.modelSelection,
+        ...buildThreadGroupPrompt(input),
+      }),
     generateThreadTitle,
     generateReviewGuide,
     generateTranscriptionPostProcessing,

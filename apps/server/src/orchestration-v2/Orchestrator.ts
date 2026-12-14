@@ -4985,6 +4985,13 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           cause: "Thread groups is off on this machine. Turn it on in its Settings → Labs.",
         });
       }
+      // A new thread omits group. Leaving a group stores null, even after a quick join and leave.
+      if (
+        command.automaticPlacement &&
+        (thread.group !== undefined || thread.archivedAt !== null)
+      ) {
+        return;
+      }
       if (command.expectedGroup !== undefined && !sameGroup(command.expectedGroup)) {
         return yield* new OrchestratorDispatchError({
           commandId: command.commandId,
@@ -5532,6 +5539,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     let groupSnoozedUntil: DateTime.Utc | null = null;
     if (
       command.type === "thread.group.set" &&
+      !command.automaticPlacement &&
       command.group !== null &&
       command.group.id !== thread.group?.id &&
       thread.archivedAt === null &&

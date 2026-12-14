@@ -226,6 +226,11 @@ function selectOpenCodeRuntimeTextGeneration(
         v1: v1.generateBranchName(input),
         v2: v2.generateBranchName(input),
       }),
+    generateThreadGroup: (input) =>
+      byOpenCodeRuntime(resolve, {
+        v1: v1.generateThreadGroup(input),
+        v2: v2.generateThreadGroup(input),
+      }),
     generateThreadTitle: (input) =>
       byOpenCodeRuntime(resolve, {
         v1: v1.generateThreadTitle(input),

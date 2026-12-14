@@ -508,6 +508,13 @@ const SETTINGS_SEARCH_ITEMS = [
     forkOnly: true,
   },
   {
+    id: "fork-automatic-thread-groups",
+    title: msg("Automatic thread groups"),
+    to: "/settings/fork",
+    searchTerms: ["classify group rules prompt priority project"],
+    forkOnly: true,
+  },
+  {
     id: "fork-working-threads-leave-group",
     title: msg("Working threads leave their group"),
     to: "/settings/fork",

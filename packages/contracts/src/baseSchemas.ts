@@ -314,6 +314,11 @@ const makeEntityId = <Brand extends string>(brand: Parameters<typeof Schema.bran
   return TrimmedNonEmptyString.pipe(Schema.brand<Brand>(brand));
 };
 
+export const ThreadGroupName = TrimmedNonEmptyString.check(
+  Schema.isMaxLength(80),
+  Schema.isPattern(/^[^\p{Cc}]+$/u),
+);
+
 export const ThreadId = makeEntityId("ThreadId");
 export type ThreadId = typeof ThreadId.Type;
 export const ProjectId = makeEntityId("ProjectId");

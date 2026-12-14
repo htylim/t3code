@@ -6,6 +6,7 @@ import { type ChatAttachment, type ModelSelection, TextGenerationError } from "@
 import { formatGeneratedBranchName, sanitizeFeatureBranchName } from "@t3tools/shared/git";
 import { extractJsonObject } from "@t3tools/shared/schemaJson";
 
+import { buildThreadGroupPrompt } from "./threadGroupPrompt.ts";
 import type { ProviderTextGeneration } from "./textGeneration.ts";
 import {
   buildBranchNamePrompt,
@@ -248,6 +249,13 @@ export function fromRunner(
     generateCommitMessage,
     generatePrContent,
     generateBranchName,
+    generateThreadGroup: (input) =>
+      run({
+        operation: "generateThreadGroup",
+        cwd: input.cwd,
+        modelSelection: input.modelSelection,
+        ...buildThreadGroupPrompt(input),
+      }),
     generateThreadTitle,
     generateReviewGuide,
     generateTranscriptionPostProcessing,

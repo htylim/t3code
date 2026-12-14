@@ -652,6 +652,11 @@ it.effect.each(PREFLIGHT_PRIMARY_STATES)("text generation preflight: %s", (prima
           generateBranchName: () => Effect.die("unused"),
           generateReviewGuide: () => Effect.die("unused"),
           generateTranscriptionPostProcessing: () => Effect.die("unused"),
+          generateThreadGroup: (input) =>
+            Effect.sync(() => {
+              calls.push(input.modelSelection);
+              return { rule: "none" };
+            }),
           generateThreadTitle: (input) =>
             Effect.sync(() => {
               calls.push(input.modelSelection);
@@ -692,25 +697,34 @@ it.effect.each(PREFLIGHT_PRIMARY_STATES)("text generation preflight: %s", (prima
         ),
       ),
     );
+    const input = {
+      cwd: "/tmp",
+      message: "hello",
+      modelSelection:
+        primaryState === "disabled, thread default model cannot generate text"
+          ? threadDefault
+          : selection,
+      projectId,
+    };
     const generated = yield* service
-      .generateThreadTitle({
-        cwd: "/tmp",
-        message: "hello",
-        linkedContext: "",
-        modelSelection:
-          primaryState === "disabled, thread default model cannot generate text"
-            ? threadDefault
-            : selection,
-        projectId,
+      .generateThreadTitle({ ...input, linkedContext: "" })
+      .pipe(Effect.exit);
+    const grouped = yield* service
+      .generateThreadGroup({
+        ...input,
+        projectTitle: "App",
+        rules: [{ name: "Review", prompt: "Review a PR" }],
       })
       .pipe(Effect.exit);
     if (primaryState === "disabled, fallback disabled for project") {
       expect(Exit.isFailure(generated)).toBe(true);
+      expect(Exit.isFailure(grouped)).toBe(true);
       expect(calls).toEqual([]);
       return;
     }
     expect(generated).toEqual(Exit.succeed({ title: "Generated title" }));
-    expect(calls).toEqual([
+    expect(grouped).toEqual(Exit.succeed({ rule: "none" }));
+    const expectedSelection =
       primaryState === "ready" ||
       primaryState === "pending" ||
       primaryState === "not installed, fallback disabled for project" ||
@@ -723,8 +737,8 @@ it.effect.each(PREFLIGHT_PRIMARY_STATES)("text generation preflight: %s", (prima
               model:
                 DEFAULT_TEXT_GENERATION_MODEL_BY_PROVIDER[ProviderDriverKind.make("claudeAgent")],
             }
-          : threadDefault,
-    ]);
+          : threadDefault;
+    expect(calls).toEqual([expectedSelection, expectedSelection]);
   }),
 );
 
@@ -762,6 +776,7 @@ it.effect.each(["openrouter", "opencode"] as const)(
           generateCommitMessage: () => Effect.die("unused"),
           generatePrContent: () => Effect.die("unused"),
           generateBranchName: () => Effect.die("unused"),
+          generateThreadGroup: () => Effect.die("unused"),
           generateThreadTitle: () => Effect.die("unused"),
           generateTranscriptionPostProcessing: () => Effect.die("unused"),
           generateReviewGuide: (input) =>

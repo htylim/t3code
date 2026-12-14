@@ -77,6 +77,14 @@ On web and desktop, drag a thread in **Active** to change its position. When a t
 
 Enable **Settings → Labs → Thread groups** for each machine. The setting belongs to the machine, so web, desktop, and mobile all follow it. A group keeps threads with a shared goal together in the sidebar. Its threads can be in different projects and on different machines.
 
+In T3 Code Fork, open **Settings → Fork → Options → Automatic thread groups** on web or desktop.
+Select a machine and add a group name and a condition, such as “The user wants a pull request review”.
+Put the highest priority rule first and select **Save changes**. With rules enabled, the title model
+gets one extra request with the first message, project name and directory. The first matching rule
+uses a group with that name on the machine or creates one. The new thread stays awake even if
+the other members are snoozed. A group you choose takes priority. Changing the rules leaves
+existing threads alone. Delete all rules to stop automatic grouping.
+
 - **Add threads** (web/desktop): Open a thread's sidebar menu and choose **Add to group…**. When the menu has more organize actions, it is under **Organize**. In the dialog, pick a group, or type a name and click **Create group**. **Remove from group** takes a thread out.
 - **Add several threads** (web/desktop): Select the threads and right-click one of them. Choose **Add to group**, then pick a group or **New group…**. When there is no group to join, **Add to group…** opens the same dialog. In both menus, **Add** becomes **Move** when the thread, or any selected thread, is already in a group.
 - **Start a thread in a group** (web/desktop): Choose **New thread in group** in the group's **⋯** menu. It opens a draft that joins the group when you send it. When the group's threads are in more than one project or on more than one machine, pick where the thread starts. The draft is separate from the project's normal new-thread draft.

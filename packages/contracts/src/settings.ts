@@ -23,6 +23,7 @@ import {
   ForwardCompatibleOptional,
   OmittedWhenNull,
   ProjectId,
+  ThreadGroupName,
   ThreadId,
   TrimmedNonEmptyString,
   TrimmedString,
@@ -1455,6 +1456,15 @@ export const CloudSpeechCredentials = Schema.Struct({
   elevenlabs: CloudSpeechCredential,
 });
 
+export const MAX_THREAD_GROUP_RULES = 50;
+export const MAX_THREAD_GROUP_PROMPT_LENGTH = 2000;
+const AutomaticThreadGroupRules = Schema.Array(
+  Schema.Struct({
+    name: ThreadGroupName,
+    prompt: TrimmedNonEmptyString.check(Schema.isMaxLength(MAX_THREAD_GROUP_PROMPT_LENGTH)),
+  }),
+).check(Schema.isMaxLength(MAX_THREAD_GROUP_RULES));
+
 export const ServerSettings = Schema.Struct({
   // Null means unmigrated; empty is authoritative and must not resurrect cleared preferences.
   favorites: Schema.NullOr(ModelFavorites).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
@@ -1586,6 +1596,9 @@ export const ServerSettings = Schema.Struct({
    * groups and refuses agent edits; threads keep their group.
    */
   threadGroupsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  forkThreadGroupRules: AutomaticThreadGroupRules.pipe(
+    Schema.withDecodingDefault(Effect.succeed([])),
+  ),
   /** Beta: durable workflows from the workflows folder of the T3 home. Off runs none of them. */
   workflowsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   /** Skipped top-level runs kept per workflow; older ones are deleted. */
@@ -2303,6 +2316,7 @@ export const ServerSettingsPatch = Schema.Struct({
   hiddenThreadTags: Schema.optionalKey(Schema.Array(Schema.String)),
   hideTaggedThreads: Schema.optionalKey(Schema.Boolean),
   guestSharingEnabled: Schema.optionalKey(Schema.Boolean),
+  forkThreadGroupRules: Schema.optionalKey(AutomaticThreadGroupRules),
   threadGroupsEnabled: Schema.optionalKey(Schema.Boolean),
   workflowsEnabled: Schema.optionalKey(Schema.Boolean),
   workflowSkippedRunsKept: Schema.optionalKey(WorkflowSkippedRunsKept),

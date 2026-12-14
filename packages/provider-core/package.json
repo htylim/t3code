@@ -179,6 +179,10 @@
       "types": "./src/server/textGenerationUtils.ts",
       "import": "./src/server/textGenerationUtils.ts"
     },
+    "./server/threadGroupPrompt": {
+      "types": "./src/server/threadGroupPrompt.ts",
+      "import": "./src/server/threadGroupPrompt.ts"
+    },
     "./server/threadTitleContext": {
       "types": "./src/server/threadTitleContext.ts",
       "import": "./src/server/threadTitleContext.ts"
