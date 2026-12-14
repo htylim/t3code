@@ -178,6 +178,8 @@ Section template:
 - What: The default row shows the branch. If Git reports that the assigned worktree is no
   longer a checkout, the branch slot shows **Worktree unavailable** with a warning icon.
   Compact layouts show only the icon. Both show the last known branch on hover.
+  Threads in a group show the status label (Done, Working, Failed) next to its icon, like
+  loose threads. Upstream shows only the icon there.
   Settled and search-result project icons keep their colors. Ages use the relevant clock
   for the section.
 - Why: Identify the project and branch without opening the thread.
