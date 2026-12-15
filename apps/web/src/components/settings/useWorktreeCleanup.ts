@@ -1,5 +1,5 @@
-import { m, type MessageResolver } from "../../i18n/messages";
-import { useGT, msg, useLocale } from "gt-react";
+import type { MessageResolver } from "../../i18n/messages";
+import { mSource, msg, useGT, useMessages } from "gt-react";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import {
   AuthSourceControlWriteScope,
@@ -37,6 +37,11 @@ export interface WorktreeMeasurement {
   readonly error: string | null;
 }
 
+/** A size whose error text waits for the component's language. */
+interface UnresolvedWorktreeMeasurement extends Omit<WorktreeMeasurement, "error"> {
+  readonly describeError: ((resolve: MessageResolver) => string) | null;
+}
+
 /** Match server-normalized paths while sharing estimates across project records. */
 function measurementPathKey(cwd: string, worktreePath: string): string {
   return JSON.stringify([
@@ -51,7 +56,7 @@ const measurementsAtom = Atom.family((targetsKey: string) =>
       readonly WorktreeCleanupTarget[],
       readonly string[],
     ];
-    const measurements = new Map<string, WorktreeMeasurement>();
+    const measurements = new Map<string, UnresolvedWorktreeMeasurement>();
     const byEnvironment = new Map<
       WorktreeCleanupTarget["projectRef"]["environmentId"],
       WorktreeCleanupTarget[]
@@ -68,7 +73,8 @@ const measurementsAtom = Atom.family((targetsKey: string) =>
           measurements.set(worktreeCleanupKey(target), {
             bytes: null,
             pending: false,
-            error: m(msg("Update this Fork server to stream worktree sizes.")),
+            describeError: (resolve) =>
+              resolve(msg("Update this Fork server to stream worktree sizes.")),
           });
         continue;
       }
@@ -81,7 +87,7 @@ const measurementsAtom = Atom.family((targetsKey: string) =>
       const ordered = [...requested.values()].sort(
         (left, right) => left.cwd.localeCompare(right.cwd) || left.path.localeCompare(right.path),
       );
-      const byPath = new Map<string, WorktreeMeasurement>();
+      const byPath = new Map<string, UnresolvedWorktreeMeasurement>();
       for (
         let offset = 0;
         offset < ordered.length;
@@ -100,20 +106,20 @@ const measurementsAtom = Atom.family((targetsKey: string) =>
         );
         for (const target of batch) {
           const measurement = snapshotByPath.get(measurementPathKey(target.cwd, target.path));
-          let error: string | null = null;
+          let describeError: UnresolvedWorktreeMeasurement["describeError"] = null;
           if (subscription._tag === "Failure")
-            error = formatEnvironmentQueryError(subscription.cause);
+            describeError = (resolve) => formatEnvironmentQueryError(subscription.cause, resolve);
           else if (measurement?.state === "unavailable")
-            error = m(msg("Space estimate unavailable"));
+            describeError = (resolve) => resolve(msg("Space estimate unavailable"));
           byPath.set(measurementPathKey(target.cwd, target.path), {
             bytes: measurement?.reclaimableBytes ?? null,
             pending:
-              error === null &&
+              describeError === null &&
               (measurement === undefined ||
                 measurement.state === "queued" ||
                 measurement.state === "measuring"),
             queued: measurement === undefined || measurement.state === "queued",
-            error,
+            describeError,
           });
         }
       }
@@ -129,21 +135,29 @@ const measurementsAtom = Atom.family((targetsKey: string) =>
 
 /** Share batched size subscriptions per environment and keep selection totals on the same results. */
 export function useWorktreeMeasurements(targets: readonly WorktreeCleanupTarget[]) {
-  const locale = useLocale();
+  const messages = useMessages();
   const { environments } = useEnvironments();
   const supported = environments
     .filter((environment) =>
       supportsForkWorktreeMeasurements(environment.serverConfig?.environment.capabilities),
     )
     .map((environment) => environment.environmentId);
-  return useAtomValue(measurementsAtom(JSON.stringify([targets, supported, locale])));
+  const unresolvedMeasurements = useAtomValue(
+    measurementsAtom(JSON.stringify([targets, supported])),
+  );
+  const measurements = new Map<string, WorktreeMeasurement>();
+  for (const [worktreeKey, { describeError, ...size }] of unresolvedMeasurements) {
+    const error = describeError === null ? null : describeError(messages);
+    measurements.set(worktreeKey, { ...size, error });
+  }
+  return measurements;
 }
 
 /** Sum only known estimates and keep unknown or pending sizes visible to the user. */
 export function worktreeSpaceEstimate(
   measurements: ReadonlyMap<string, WorktreeMeasurement>,
   compact = false,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   const summary = summarizeWorktreeBytes(
     [...measurements.values()].map((measurement) =>

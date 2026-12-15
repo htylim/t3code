@@ -295,14 +295,15 @@ export function partitionThreadList<T extends PartitionableThread>(
   // A pinned group keeps its working members in Pinned.
   if (groupedThreadsEnterWorking) placePinnedGroups(pinned, working);
   const pinnedThreads = adjacentGroupMembers(sortPinnedThreadsByOrderKey(pinned));
-  const activeThreads = adjacentGroupMembers(
-    input.sortActiveBySend
-      ? sortWorkingThreadsBySend(active)
-      : workingShelfEnabled
-        ? sortInboxThreadsByReturn(active, input.inboxReturnAt, visibleThreads)
-        : sortActiveThreadsByOrderKey(active, undefined, visibleThreads),
-    true,
-  );
+  // Project folders show flat rows, so hidden groups must not change send order.
+  const activeThreads = input.sortActiveBySend
+    ? sortWorkingThreadsBySend(active)
+    : adjacentGroupMembers(
+        workingShelfEnabled
+          ? sortInboxThreadsByReturn(active, input.inboxReturnAt, visibleThreads)
+          : sortActiveThreadsByOrderKey(active, undefined, visibleThreads),
+        true,
+      );
   const workingThreads = adjacentGroupMembers(sortWorkingThreadsBySend(working), true);
   const snoozedThreads = adjacentGroupMembers(sortSnoozedThreads(snoozed, input.now), true);
   // Settled stays in settled order: the shelf pages by thread, then gathers each page's groups.
@@ -541,4 +542,4 @@ export function resolveOlderSettledScopes(input: {
   });
 }
 
-export * from "./threadListV2.ts";
+export * from "./threadListLayout.ts";

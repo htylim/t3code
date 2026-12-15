@@ -19,9 +19,6 @@ export function ForkSettings() {
   const searchableSetting = useSearchableSetting();
   const forkUiChanges = useClientSettings((settings) => settings.forkUiChanges);
   const forkFullSnoozedCards = useClientSettings((settings) => settings.forkFullSnoozedCards);
-  const forkUseH3WorkspacePicker = useClientSettings(
-    (settings) => settings.forkUseH3WorkspacePicker,
-  );
   const forkUseH3Wordmark = useClientSettings((settings) => settings.forkUseH3Wordmark);
   const forkWorkingThreadsLeaveGroup = useClientSettings(
     (settings) => settings.forkWorkingThreadsLeaveGroup,
@@ -32,31 +29,6 @@ export function ForkSettings() {
   return (
     <SettingsPageContainer>
       <SettingsSection id="fork-interface" title={gt`Interface`}>
-        <SettingsRow
-          {...searchableSetting("fork-workspace-picker")}
-          description={gt`Use named worktrees and workspace management. Turn off to use the original T3 workspace picker. Saved on this device.`}
-          resetAction={
-            forkUseH3WorkspacePicker !== DEFAULT_CLIENT_SETTINGS.forkUseH3WorkspacePicker ? (
-              <SettingResetButton
-                ariaLabel={gt`workspace picker`}
-                onClick={() =>
-                  persistClientSettingsPatch({
-                    forkUseH3WorkspacePicker: DEFAULT_CLIENT_SETTINGS.forkUseH3WorkspacePicker,
-                  })
-                }
-              />
-            ) : null
-          }
-          control={
-            <Switch
-              aria-label={gt`Enable H3 Workspace picker`}
-              checked={forkUseH3WorkspacePicker}
-              onCheckedChange={(checked) =>
-                persistClientSettingsPatch({ forkUseH3WorkspacePicker: checked })
-              }
-            />
-          }
-        />
         <SettingsRow
           {...searchableSetting("fork-ui-changes")}
           description={gt`Enable Fork interface tweaks, including tinted sidebar shelves. Saved on this device.`}

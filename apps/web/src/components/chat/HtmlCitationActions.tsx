@@ -180,6 +180,7 @@ export function HtmlCitationActions({
 
   return (
     <AssistantSelectionToolbar
+      isWorking={false}
       viewport={captured?.viewport ?? null}
       threadRef={context.source}
       onCite={context.onCite}

@@ -104,7 +104,7 @@ async function createTestSurface() {
 
   async function openPicker(): Promise<WorkspaceChangeDialogProps> {
     await act(async () => {
-      screen.rerender(createElement(ThreadWorkspaceMenu, { threadRef, open: true }));
+      screen.rerender(createElement(ThreadWorkspaceMenu, { threadRef, onOpenChange: vi.fn() }));
     });
     return pickerProps();
   }
@@ -186,21 +186,18 @@ it("creates the same-named branch from the original thread branch", async () => 
   });
 });
 
-it.each([null, { name: " " }])(
-  "rejects creation without an explicit worktree name: %j",
-  async (selection) => {
-    await using surface = await createTestSurface();
-    const { openPicker } = surface;
+it("rejects creation with a blank worktree name", async () => {
+  await using surface = await createTestSurface();
+  const { openPicker } = surface;
 
-    const picker = await openPicker();
-    await act(async () => {
-      expect(await picker.onNewWorktreeSelect(selection)).toBe(false);
-    });
-    expect(state.create).not.toHaveBeenCalled();
-    expect(state.update).not.toHaveBeenCalled();
-    expect(pickerProps().selectionHint).toContain("Enter a worktree name");
-  },
-);
+  const picker = await openPicker();
+  await act(async () => {
+    expect(await picker.onNewWorktreeSelect({ name: " " })).toBe(false);
+  });
+  expect(state.create).not.toHaveBeenCalled();
+  expect(state.update).not.toHaveBeenCalled();
+  expect(pickerProps().selectionHint).toContain("Enter a worktree name");
+});
 
 it("adopts a detached destination without inventing a branch", async () => {
   await using surface = await createTestSurface();

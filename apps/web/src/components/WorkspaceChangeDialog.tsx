@@ -1,11 +1,11 @@
 import { useGT, T } from "gt-react";
-import { WorktreeDirectoryName } from "@t3tools/contracts";
+import { type ScopedProjectRef, WorktreeDirectoryName } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { useId, useState } from "react";
 
 import { useWorkspaceChoices } from "../hooks/useWorkspaceChoices";
-import { resolveWorktreeStatusWord } from "./BranchToolbar.logic";
-import type { WorkspaceMenuProps } from "./WorkspaceMenu";
+import type { NamedWorktreeSelection } from "../namedWorktreeStore";
+import { type PreviousWorktreeSeed, resolveWorktreeStatusWord } from "./BranchToolbar.logic";
 import { Button } from "./ui/button";
 import {
   Dialog,
@@ -20,19 +20,20 @@ import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { RadioGroup, Radio } from "./ui/radio-group";
 
-export type WorkspaceChangeDialogProps = Pick<
-  WorkspaceMenuProps,
-  | "projectRef"
-  | "projectCwd"
-  | "activeWorktreePath"
-  | "activeBranch"
-  | "envLocked"
-  | "canCreateWorktree"
-  | "onNewWorktreeSelect"
-  | "onUseWorktree"
-  | "onOpenChange"
-  | "selectionHint"
-> & { pending: boolean; returnFocus?: HTMLElement | false | undefined };
+export interface WorkspaceChangeDialogProps {
+  projectRef: ScopedProjectRef;
+  projectCwd: string;
+  activeWorktreePath: string | null;
+  activeBranch: string | null;
+  envLocked: boolean;
+  canCreateWorktree?: boolean;
+  onNewWorktreeSelect: (selection: NamedWorktreeSelection) => Promise<boolean>;
+  onUseWorktree: (seed: PreviousWorktreeSeed) => Promise<boolean>;
+  onOpenChange: (open: boolean) => void;
+  selectionHint?: string | null;
+  pending: boolean;
+  returnFocus?: HTMLElement | false | undefined;
+}
 const isWorktreeDirectoryName = Schema.is(WorktreeDirectoryName);
 const newWorktreeChoice = "new-worktree";
 
@@ -61,14 +62,14 @@ export function WorkspaceChangeDialog(props: WorkspaceChangeDialogProps) {
           name: directoryName,
         })
       : await props.onUseWorktree({ branch: null, worktreePath: destination });
-    if (accepted !== false) props.onOpenChange?.(false);
+    if (accepted) props.onOpenChange(false);
   }
 
   return (
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!props.pending) props.onOpenChange?.(open);
+        if (!props.pending) props.onOpenChange(open);
       }}
     >
       <DialogPopup showCloseButton={!props.pending} finalFocus={() => props.returnFocus ?? true}>
@@ -183,7 +184,7 @@ export function WorkspaceChangeDialog(props: WorkspaceChangeDialogProps) {
           <Button
             variant="outline"
             disabled={props.pending}
-            onClick={() => props.onOpenChange?.(false)}
+            onClick={() => props.onOpenChange(false)}
           >
             <T>Cancel</T>
           </Button>

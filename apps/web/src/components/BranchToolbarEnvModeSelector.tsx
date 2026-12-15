@@ -38,7 +38,6 @@ interface BranchToolbarEnvModeSelectorProps {
   onUsePreviousWorktree?: () => void;
 }
 
-/** Select the upstream local, new, or previous worktree mode. */
 export const BranchToolbarEnvModeSelector = memo(function BranchToolbarEnvModeSelector({
   forceNewWorktree = false,
   envLocked,
@@ -68,7 +67,6 @@ export const BranchToolbarEnvModeSelector = memo(function BranchToolbarEnvModeSe
       : []),
   ];
 
-  /** Keep secondary clicks from opening the workspace dropdown. */
   const stopContextMenuMouseDown = (event: ReactMouseEvent) => {
     if (event.button !== 0 || event.ctrlKey) {
       event.stopPropagation();

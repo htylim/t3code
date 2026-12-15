@@ -30,6 +30,7 @@ it("cites assistant text and offers the destination for the current chat", async
           Use a native table.
         </p>
         <AssistantSelectionToolbar
+          isWorking={false}
           viewport={viewport}
           threadRef={threadRef}
           onCite={onCite}

@@ -1,5 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
+import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import {
+  type AtomCommandResult,
   isAtomCommandInterrupted,
   isAtomCommandOutcomeUnknown,
   runAtomCommand,
@@ -37,6 +39,7 @@ import { useThreadPicks } from "../modelPicker/ModelPicker.tsx";
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
 import { randomUUID, t3Platform } from "../../platform/native.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
+import { useQueuedRunEdit } from "../../state/threadRun.ts";
 import {
   environmentThreadDetails,
   environmentThreadShells,
@@ -50,9 +53,12 @@ const SHELL_WAIT_MS = 2_000;
  * The composer's own commands for a thread, as apps/mobile's composer state offers them: `/side`,
  * `/clear`, `/usage`, Codex's `/feedback` and whether `/compact` has anything to compact.
  */
-export function useComposerLocalCommands(threadRef: ScopedThreadRef, hasThread: boolean) {
+export function useComposerLocalCommands(
+  threadRef: ScopedThreadRef,
+  hasThread: boolean,
+  picks: ReturnType<typeof useThreadPicks>,
+) {
   const m = useMessages();
-  const picks = useThreadPicks(threadRef);
   const shell = useAtomValue(
     hasThread ? environmentThreadShells.threadShellAtom(threadRef) : NO_SHELL,
   );
@@ -66,6 +72,8 @@ export function useComposerLocalCommands(threadRef: ScopedThreadRef, hasThread: 
           )
         : false,
   );
+  // Saving a queued message's edit keeps `/clear` and `/usage-limits` as its text.
+  const editingQueuedMessage = useQueuedRunEdit(hasThread ? threadRef : null) !== null;
   const config = picks.config;
   const provider =
     config?.providers.find((candidate) => candidate.instanceId === picks.selection?.instanceId) ??
@@ -100,9 +108,11 @@ export function useComposerLocalCommands(threadRef: ScopedThreadRef, hasThread: 
     sideChatUnavailableReason,
     offersFreshSession:
       hasThread &&
+      !editingQueuedMessage &&
       shell?.latestRun != null &&
       config?.environment.capabilities.freshContext === true,
     offersUsageLimits:
+      !editingQueuedMessage &&
       provider !== null &&
       hasProviderUsageLimits(
         provider.driver,
@@ -136,6 +146,15 @@ const unconfirmedForks = makeUnconfirmedSideChatForks(() => ({
   setItem: (key, value) => t3Platform().setSecureItem(key, value),
   removeItem: (key) => t3Platform().removeSecureItem(key),
 }));
+
+// An interrupted command squashes to Effect's own wording, so it keeps the fallback.
+function failureMessage(
+  failure: Extract<AtomCommandResult<unknown, unknown>, { readonly _tag: "Failure" }>,
+  fallback: string,
+): string {
+  if (isAtomCommandInterrupted(failure)) return fallback;
+  return errorDisplayMessage(squashAtomCommandFailure(failure), mNow) ?? fallback;
+}
 
 /**
  * apps/mobile's useStartSideChat: forks `source` into a side chat and sends `prompt` there with the
@@ -187,7 +206,9 @@ export async function startSideChat(
   if (fork._tag === "Failure") {
     return {
       _tag: "Failed",
-      message: isAtomCommandInterrupted(fork) ? null : mNow(msg("Could not start a side chat.")),
+      message: isAtomCommandInterrupted(fork)
+        ? null
+        : failureMessage(fork, mNow(msg("Could not start a side chat."))),
     };
   }
   const targetRef = { environmentId, threadId: targetThreadId };
@@ -235,7 +256,7 @@ export async function startSideChat(
       discard();
       return {
         _tag: "Failed",
-        message: mNow(msg("Could not set the side chat's permission mode.")),
+        message: failureMessage(mode, mNow(msg("Could not set the side chat's permission mode."))),
       };
     }
   }
@@ -257,10 +278,7 @@ export async function startSideChat(
         titleSeed: deriveThreadTitleSeed(
           {
             text: stripAttachmentOnlyBootstrapPrompt(input.prompt),
-            attachments: input.attachments.map((attachment) => ({
-              type: attachment.type,
-              name: attachment.name,
-            })),
+            attachments: input.attachments,
           },
           mNow,
         ),
@@ -274,7 +292,10 @@ export async function startSideChat(
   );
   if (turn._tag === "Failure") {
     discard();
-    return { _tag: "Failed", message: mNow(msg("Could not send the side chat message.")) };
+    return {
+      _tag: "Failed",
+      message: failureMessage(turn, mNow(msg("Could not send the side chat message."))),
+    };
   }
   return { _tag: "Started", ref: targetRef };
 }
@@ -346,28 +367,31 @@ export function sendCodexFeedback(input: {
   readonly reason: { readonly reason?: string };
   readonly clearDraft: () => void;
 }) {
-  return submitCodexFeedback({
-    submission: {
-      id: MessageId.make(randomUUID()),
-      command: input.command,
-      createdAt: new Date().toISOString(),
+  return submitCodexFeedback(
+    {
+      submission: {
+        id: MessageId.make(randomUUID()),
+        command: input.command,
+        createdAt: new Date().toISOString(),
+      },
+      clearDraft: input.clearDraft,
+      onUpdate: (submission) =>
+        appAtomRegistry.update(feedbackFamily(input.key), (current) =>
+          current.some((entry) => entry.id === submission.id)
+            ? current.map((entry) => (entry.id === submission.id ? submission : entry))
+            : [...current, submission],
+        ),
+      upload: () =>
+        runAtomCommand(
+          appAtomRegistry,
+          threadEnvironment.uploadFeedback,
+          {
+            environmentId: input.threadRef.environmentId,
+            input: { threadId: input.threadRef.threadId, ...input.reason },
+          },
+          { reportFailure: false },
+        ),
     },
-    clearDraft: input.clearDraft,
-    onUpdate: (submission) =>
-      appAtomRegistry.update(feedbackFamily(input.key), (current) =>
-        current.some((entry) => entry.id === submission.id)
-          ? current.map((entry) => (entry.id === submission.id ? submission : entry))
-          : [...current, submission],
-      ),
-    upload: () =>
-      runAtomCommand(
-        appAtomRegistry,
-        threadEnvironment.uploadFeedback,
-        {
-          environmentId: input.threadRef.environmentId,
-          input: { threadId: input.threadRef.threadId, ...input.reason },
-        },
-        { reportFailure: false },
-      ),
-  });
+    mNow,
+  );
 }

@@ -1,19 +1,8 @@
-import {
-  EnvironmentId,
-  MessageId,
-  ProviderInstanceId,
-  RunId,
-  type VcsRef,
-} from "@t3tools/contracts";
+import { EnvironmentId, ProviderInstanceId, RunId, type VcsRef } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 import { dedupeRemoteBranchesWithLocalMatches } from "@t3tools/shared/git";
-import * as DateTime from "effect/DateTime";
 import {
-  resolveEnvModeLabel,
-  resolveCurrentWorkspaceLabel,
-  resolveLockedWorkspaceLabel,
   resolveWorktreeRows,
-  resolveRecentWorktreeRows,
   resolveWorktreeStatusWord,
   resolveWorktreeUnpushedWarning,
   type WorktreeThreadState,
@@ -309,49 +298,6 @@ describe("resolveConfirmedSelectedRef", () => {
   });
 });
 
-describe("resolveEnvModeLabel", () => {
-  it("uses explicit workspace labels", () => {
-    expect(resolveEnvModeLabel("local")).toBe("Current checkout");
-    expect(resolveEnvModeLabel("worktree")).toBe("New worktree");
-  });
-});
-
-describe("resolveCurrentWorkspaceLabel", () => {
-  it("describes the main repo checkout when no worktree path is active", () => {
-    expect(resolveCurrentWorkspaceLabel(null)).toBe("Current checkout");
-  });
-
-  it("shows the directory name of the attached worktree", () => {
-    expect(resolveCurrentWorkspaceLabel("/repo/.t3/worktrees/feature-a")).toBe("feature-a");
-  });
-});
-
-describe("worktree directory labels", () => {
-  it.each([
-    ["/repo/worktrees/feature-a/", "feature-a"],
-    ["C:\\repo\\worktrees\\feature-b\\", "feature-b"],
-  ])("uses the final directory in %s", (worktreePath, expectedName) => {
-    expect(resolveCurrentWorkspaceLabel(worktreePath)).toBe(expectedName);
-    expect(resolveLockedWorkspaceLabel(worktreePath, "worktree")).toBe(expectedName);
-  });
-});
-
-describe("resolveLockedWorkspaceLabel", () => {
-  it("keeps the checkout label when locked", () => {
-    expect(resolveLockedWorkspaceLabel(null, "local")).toBe("Local checkout");
-  });
-
-  it("keeps the worktree name when locked", () => {
-    expect(resolveLockedWorkspaceLabel("/repo/.t3/worktrees/feature-a", "worktree")).toBe(
-      "feature-a",
-    );
-  });
-
-  it("labels a worktree being created", () => {
-    expect(resolveLockedWorkspaceLabel(null, "worktree")).toBe("New worktree");
-  });
-});
-
 describe("workspace rows", () => {
   /** Builds only the ref fields consumed by the workspace list. */
   function ref(name: string, worktreePath: string, isRemote = false): VcsRef {
@@ -386,78 +332,6 @@ describe("workspace rows", () => {
     });
     expect(rows.map((row) => row.dirName)).toEqual(["alpha", "current", "zeta"]);
     expect(rows.every((row) => !row.isBusy && row.isIdle)).toBe(true);
-  });
-
-  it("sorts worktrees by conversation activity, ignoring cleanup and visit timestamps", () => {
-    const rows = resolveWorktreeRows({
-      refs: [
-        ref("alpha", "/trees/alpha"),
-        ref("beta", "/trees/beta"),
-        ref("gamma", "/trees/gamma"),
-        ref("delta", "/trees/delta"),
-        ref("message", "/trees/message"),
-        ref("empty", "/trees/empty"),
-        ref("prompt", "/trees/prompt"),
-      ],
-      threads: [],
-      activeProjectCwd: "/repo",
-      activeWorktreePath: "/trees/alpha",
-    });
-    const older = DateTime.makeUnsafe("2026-11-01T12:00:00Z");
-    const newer = DateTime.makeUnsafe("2026-11-02T12:00:00Z");
-    const housekeeping = DateTime.makeUnsafe("2026-11-03T12:00:00Z");
-    const thread = {
-      createdAt: older,
-      updatedAt: older,
-      lastVisitedAt: null,
-      latestUserMessageAt: null,
-      latestVisibleMessage: null,
-    };
-    const cleanedUpThread = {
-      ...thread,
-      worktreePath: "/trees/alpha",
-      latestUserMessageAt: older,
-      latestRunCompletedAt: older,
-      updatedAt: housekeeping,
-      lastVisitedAt: housekeeping,
-    };
-    const recentRows = resolveRecentWorktreeRows(rows, [
-      cleanedUpThread,
-      { ...thread, worktreePath: "/trees/beta", latestRunRequestedAt: newer },
-      { ...thread, worktreePath: "/trees/gamma", latestRunCompletedAt: newer },
-      { ...thread, worktreePath: "/trees/beta" },
-      {
-        ...thread,
-        worktreePath: "/trees/message",
-        latestVisibleMessage: {
-          id: MessageId.make("reply"),
-          role: "assistant",
-          text: "Done",
-          updatedAt: newer,
-        },
-      },
-      { ...thread, worktreePath: "/trees/prompt", latestUserMessageAt: newer },
-      { ...thread, worktreePath: "/trees/empty" },
-      { ...thread, worktreePath: null, latestRunRequestedAt: housekeeping },
-    ]);
-    expect(recentRows.map((row) => row.dirName)).toEqual([
-      "beta",
-      "gamma",
-      "message",
-      "prompt",
-      "alpha",
-      "empty",
-      "delta",
-    ]);
-    expect(recentRows.map((row) => row.lastUsedAt)).toEqual([
-      DateTime.toEpochMillis(newer),
-      DateTime.toEpochMillis(newer),
-      DateTime.toEpochMillis(newer),
-      DateTime.toEpochMillis(newer),
-      DateTime.toEpochMillis(older),
-      DateTime.toEpochMillis(older),
-      null,
-    ]);
   });
 
   it("keeps a selected worktree visible in order while its ref is unavailable", () => {

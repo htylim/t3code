@@ -37,7 +37,7 @@ function ids(state: ThreadActionMenuState): string[] {
 }
 
 describe("buildThreadActionMenuItems", () => {
-  it("offers the file manager item above Copy only when the caller supplies its label", () => {
+  it("offers the file manager item above the copy actions only when the caller supplies its label", () => {
     expect(ids(baseState)).not.toContain("reveal-in-file-manager");
     const items = buildThreadActionMenuItems({
       ...baseState,
@@ -45,7 +45,7 @@ describe("buildThreadActionMenuItems", () => {
     });
     const revealIndex = items.findIndex((action) => action.id === "reveal-in-file-manager");
     expect(items[revealIndex]).toMatchObject({ label: "Reveal in Finder", separatorBefore: true });
-    expect(items[revealIndex + 1]).toMatchObject({ id: "copy", separatorBefore: false });
+    expect(items[revealIndex + 1]).toMatchObject({ id: "copy-thread", separatorBefore: false });
   });
 
   it("offers workspace editing for local and worktree threads directly below thread renaming", () => {

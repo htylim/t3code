@@ -1,4 +1,3 @@
-import { useGT } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
@@ -6,7 +5,7 @@ import { AuthOrchestrationOperateScope, type ScopedThreadRef } from "@t3tools/co
 import { useRef, useState } from "react";
 import { create } from "zustand";
 
-import { useComposerDraftStore, type DraftId } from "../composerDraftStore";
+import { useComposerDraftStore } from "../composerDraftStore";
 import { useNamedWorktreeStore, type NamedWorktreeSelection } from "../namedWorktreeStore";
 import { readThreadShell, useProject, useQuietThreadShell } from "../state/entities";
 import { readEnvironmentScope, useEnvironmentScope } from "../state/session";
@@ -15,9 +14,7 @@ import { useAtomCommand } from "../state/use-atom-command";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { vcsEnvironment } from "../state/vcs";
 import { isThreadWorkspaceBusy, type PreviousWorktreeSeed } from "./BranchToolbar.logic";
-import type { WorkspaceMenuProps } from "./WorkspaceMenu";
 import { WorkspaceChangeDialog } from "./WorkspaceChangeDialog";
-import { ThreadDetailsControl } from "./chat/ThreadDetailsControl";
 
 interface WorkspacePickerRequest {
   readonly threadRef: ScopedThreadRef;
@@ -46,7 +43,6 @@ export function ThreadWorkspaceMenuHost() {
       key={JSON.stringify([request.threadRef, request.position])}
       threadRef={request.threadRef}
       returnFocus={request.returnFocus}
-      open
       onOpenChange={(open) => {
         if (!open && useWorkspacePickerRequest.getState().request === request) {
           useWorkspacePickerRequest.setState({ request: null });
@@ -56,26 +52,20 @@ export function ThreadWorkspaceMenuHost() {
   );
 }
 
-type ThreadWorkspaceMenuProps = Pick<
-  WorkspaceMenuProps,
-  "trigger" | "displayMode" | "open" | "onOpenChange" | "ariaLabel"
-> & {
+interface ThreadWorkspaceMenuProps {
   readonly threadRef: ScopedThreadRef;
-  readonly draftId?: DraftId;
+  readonly onOpenChange: (open: boolean) => void;
   readonly returnFocus?: HTMLElement | false | undefined;
-};
+}
 
 /** Reuse normal Git commands and thread metadata updates for an idle thread's checkout choice. */
 export function ThreadWorkspaceMenu({
   threadRef,
-  draftId,
-  ...menuProps
+  onOpenChange,
+  returnFocus,
 }: ThreadWorkspaceMenuProps) {
-  const gt = useGT();
   const thread = useQuietThreadShell(threadRef);
-  const draft = useComposerDraftStore((state) =>
-    draftId ? state.getDraftSession(draftId) : state.getDraftThreadByRef(threadRef),
-  );
+  const draft = useComposerDraftStore((state) => state.getDraftThreadByRef(threadRef));
   const projectRef = thread
     ? scopeProjectRef(thread.environmentId, thread.projectId)
     : draft
@@ -95,8 +85,6 @@ export function ThreadWorkspaceMenu({
     reportFailure: false,
   });
   const [pending, setPending] = useState(false);
-  const [internalOpen, setInternalOpen] = useState(false);
-  const open = menuProps.open ?? internalOpen;
   const pendingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const workspaceContext = thread ?? draft;
@@ -137,7 +125,7 @@ export function ThreadWorkspaceMenu({
       });
       if (updated._tag === "Failure") throw squashAtomCommandFailure(updated);
     } else if (draft) {
-      useComposerDraftStore.getState().setDraftThreadContext(draftId ?? threadRef, {
+      useComposerDraftStore.getState().setDraftThreadContext(threadRef, {
         branch: seed.branch,
         worktreePath,
         envMode: worktreePath ? "worktree" : "local",
@@ -152,10 +140,7 @@ export function ThreadWorkspaceMenu({
 
   /** Keep modal dismissal from interrupting a workspace mutation. */
   function setOpen(nextOpen: boolean) {
-    if (pendingRef.current || (nextOpen && running)) return;
-    setInternalOpen(nextOpen);
-    if (!nextOpen) setError(null);
-    menuProps.onOpenChange?.(nextOpen);
+    if (!pendingRef.current) onOpenChange(nextOpen);
   }
 
   /** Keep failures in the dialog and prevent duplicate operations. */
@@ -208,11 +193,11 @@ export function ThreadWorkspaceMenu({
   }
 
   /** Workspace edits require an explicit name shared by the new checkout and branch. */
-  async function createAndUseWorktree(selection: NamedWorktreeSelection | null): Promise<boolean> {
+  async function createAndUseWorktree(selection: NamedWorktreeSelection): Promise<boolean> {
     return changeWorkspace(async () => {
       if (!project || !projectRef || !canCreate)
         throw new Error("This connection cannot create worktrees.");
-      if (!selection?.name.trim())
+      if (!selection.name.trim())
         throw new Error("Enter a worktree name before creating a workspace.");
       if (!activeBranch)
         throw new Error("The thread has no source branch. Choose an existing workspace.");
@@ -254,34 +239,19 @@ export function ThreadWorkspaceMenu({
           ? "This connection cannot change the thread's workspace."
           : null);
   return (
-    <>
-      {menuProps.open === undefined ? (
-        <ThreadDetailsControl
-          panel={menuProps.displayMode === "panel"}
-          part="select"
-          aria-label={menuProps.ariaLabel ?? gt`Change worktree`}
-          disabled={running}
-          onClick={() => setOpen(true)}
-        >
-          {menuProps.trigger ?? gt`Change worktree`}
-        </ThreadDetailsControl>
-      ) : null}
-      {open ? (
-        <WorkspaceChangeDialog
-          returnFocus={menuProps.returnFocus}
-          projectRef={projectRef}
-          projectCwd={project.workspaceRoot}
-          activeWorktreePath={activeWorktreePath}
-          activeBranch={activeBranch}
-          envLocked={pending || running || !canOperate}
-          canCreateWorktree={canCreate}
-          pending={pending}
-          selectionHint={hint}
-          onOpenChange={setOpen}
-          onNewWorktreeSelect={createAndUseWorktree}
-          onUseWorktree={selectWorktree}
-        />
-      ) : null}
-    </>
+    <WorkspaceChangeDialog
+      returnFocus={returnFocus}
+      projectRef={projectRef}
+      projectCwd={project.workspaceRoot}
+      activeWorktreePath={activeWorktreePath}
+      activeBranch={activeBranch}
+      envLocked={pending || running || !canOperate}
+      canCreateWorktree={canCreate}
+      pending={pending}
+      selectionHint={hint}
+      onOpenChange={setOpen}
+      onNewWorktreeSelect={createAndUseWorktree}
+      onUseWorktree={selectWorktree}
+    />
   );
 }

@@ -9,16 +9,13 @@ Use the composer to send prompts, attach files, reference threads or pull reques
 
 ## Choose a workspace
 
-Choose **New worktree** to create a separate checkout when you send the first message. Leave its
-name empty for upstream automatic naming, or enter a name for both the folder and Git branch.
-For a multi-repository project, the name applies to the shared folder and the common branch in every
-selected repository. Use a valid Git branch name without path separators. The same cleanup
-rules apply to named and automatic worktrees. Editing the name selects New worktree. Your choice stays selected when
-you close the picker.
+Choose **New worktree** to create a separate checkout when you send the first message. On web and
+desktop, use the name control beside the workspace picker to name both the folder and the Git
+branch. Leave the name empty for automatic naming. For a multi-repository project, the name applies
+to the shared folder and the common branch in every selected repository. Use a valid Git branch name
+without path separators. The same cleanup rules apply to named and automatic worktrees.
 
-The Workspace picker lists named worktrees by directory and branch, with busy or dirty status.
-Use a row's menu to rename an available worktree, copy its path, or remove it while keeping the branch.
-The composer picker locks once the thread has messages or an active session, or a saved thread has
+The workspace picker locks once the thread has messages or an active session, or a saved thread has
 an assigned worktree. To change an idle thread's checkout, choose **Edit workspace** in the thread menu. In the dialog, choose
 an existing checkout or a new named worktree, then confirm with **Change worktree**.
 Files and uncommitted changes remain in the original checkout.
@@ -113,11 +110,11 @@ On web and desktop, press `ArrowUp` in an empty composer to recall earlier promp
 
 ## Suggested next prompt
 
-After a Claude or Codex turn completes, the empty composer shows a predicted next message (tab complete). This is on by default. Turn it off in **Settings → Threads → Suggest next prompt** (web and desktop). Each environment keeps its own setting.
+After a turn completes, the empty composer shows a predicted next message (tab complete) for providers that support it. It is on by default. Turn it off in **Settings → Threads → Suggest next prompt** (web and desktop). Each environment keeps its own setting.
 
-- Press `Tab` or `Right Arrow` to accept or `Escape` to dismiss.
-- Each suggestion uses one cached request against your plan's usage. Claude skips suggestions on the first turn and near usage limits.
-- Codex requires CLI version 0.165+ (update in **Settings → Providers**). Open Claude threads pick up the setting after restarting.
+- Press `Tab` or `Right Arrow` to accept or `Escape` to dismiss. On mobile, type a space in the empty composer to accept.
+- Each suggestion uses one cached request against your plan's usage. Predictions never run tools.
+- Open threads may need a restart to pick up a change to the setting. Codex needs CLI version 0.165+ (update in **Settings → Providers**).
 
 ## Edit an earlier prompt
 

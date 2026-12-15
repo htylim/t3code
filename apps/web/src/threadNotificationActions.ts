@@ -1,8 +1,7 @@
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 
-import { msg } from "gt-react";
-import { m } from "./i18n/messages";
+import { getMessages, msg } from "gt-react";
 
 import { toastManager } from "./components/ui/toast";
 import { getClientSettings } from "./hooks/useSettings";
@@ -19,9 +18,10 @@ export async function toggleThreadNotifications(threadRef: ScopedThreadRef): Pro
   }
   const permissionError = await prepareThreadNotifications("notifications-and-sound");
   if (permissionError !== null) {
+    const messages = await getMessages();
     toastManager.add({
       type: "error",
-      title: m(msg("Could not enable notifications")),
+      title: messages(msg("Could not enable notifications")),
       description: permissionError,
     });
     return;

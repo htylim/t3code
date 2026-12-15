@@ -1,5 +1,5 @@
-import { msg } from "gt-react";
-import { m, type MessageResolver } from "../i18n/messages";
+import { mSource, msg } from "gt-react";
+import type { MessageResolver } from "../i18n/messages";
 import { WorktreeDirectoryName } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import {
@@ -20,7 +20,7 @@ export function resolveWorktreeRenameIssue(
     name: string;
     existingPaths: readonly string[];
   },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string | null {
   const directoryName = name.trim();
   if (!isWorktreeDirectoryName(directoryName))

@@ -1,37 +1,30 @@
 import {
+  type EnvironmentId,
+  type EnvironmentMachineKind,
+  type VcsRef,
+  type ProjectId,
+  type WorktreeSubmodules,
+  type OrchestrationV2ThreadShell,
+} from "@t3tools/contracts";
+import {
   threadRuntimeIsActive,
   type EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/models";
-import {
-  GitCommandError,
-  EnvironmentId,
-  EnvironmentMachineKind,
-  VcsRef,
-  ProjectId,
-  WorktreeSubmodules,
-  OrchestrationV2ThreadShell,
-} from "@t3tools/contracts";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { gitCommandErrorDetail, thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import type { ThreadStructureRuntime } from "@t3tools/client-runtime/state/shell";
 import * as Schema from "effect/Schema";
-import * as DateTime from "effect/DateTime";
-import { msg } from "gt-react";
+import { type M, mSource, msg } from "gt-react";
 import { refSearchMatches, sanitizeNewRefName } from "@t3tools/shared/git";
 import { workspaceRelativeFilePath } from "@t3tools/shared/path";
 import { toSortableTimestamp } from "@t3tools/client-runtime/state/thread-sort";
-import { m, type MessageResolver } from "../i18n/messages";
+import type { MessageResolver } from "../i18n/messages";
 import { deriveCanInterruptRunningThread } from "../session-logic";
 export { deriveLocalBranchNameFromRemoteRef, sanitizeNewRefName } from "@t3tools/shared/git";
 
-const isGitCommandError = Schema.is(GitCommandError);
-
-// A toast clamps to a few lines, so Git failures show their sanitized detail
-// rather than the message's operation and cwd prefix.
-export function toBranchActionErrorMessage(error: unknown): string {
-  if (isGitCommandError(error)) {
-    return error.reason === undefined ? error.detail : `${error.detail} (${error.reason})`;
-  }
-  return thrownErrorMessage(error, m) ?? m(msg("An error occurred."));
+export function toBranchActionErrorMessage(error: unknown, m: M): string {
+  return (
+    gitCommandErrorDetail(error) ?? thrownErrorMessage(error, m) ?? m(msg("An error occurred."))
+  );
 }
 
 export interface EnvironmentOption {
@@ -64,7 +57,7 @@ export function resolveEnvironmentOptionLabel(
     runtimeLabel?: string | null;
     savedLabel?: string | null;
   },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   const runtimeLabel = normalizeDisplayLabel(input.runtimeLabel);
   const savedLabel = normalizeDisplayLabel(input.savedLabel);
@@ -126,7 +119,7 @@ export function resolveContextStripLabelsCompact(input: {
     : input.neededWidth > input.availableWidth;
 }
 
-export function resolveEnvModeLabel(mode: EnvMode, resolve: MessageResolver = m): string {
+export function resolveEnvModeLabel(mode: EnvMode, resolve: MessageResolver = mSource): string {
   return mode === "worktree" ? resolve(msg("New worktree")) : resolve(msg("Current checkout"));
 }
 
@@ -136,31 +129,19 @@ export const WORKTREE_SUBMODULES_LABELS: Record<WorktreeSubmodules, string> = {
   none: msg("Skip"),
 };
 
-/** Returns the directory name shown for a worktree on either host platform. */
-function resolveWorktreeDirectoryName(worktreePath: string): string {
-  return (
-    worktreePath
-      .replace(/[\\/]+$/, "")
-      .split(/[\\/]/)
-      .at(-1) || worktreePath
-  );
-}
-
-/** Names the selected worktree or the project checkout. */
 export function resolveCurrentWorkspaceLabel(
   activeWorktreePath: string | null,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   return activeWorktreePath
-    ? resolveWorktreeDirectoryName(activeWorktreePath)
+    ? resolve(msg("Current worktree"))
     : resolveEnvModeLabel("local", resolve);
 }
 
-/** Keeps the workspace name visible after the picker locks. */
 export function resolveLockedWorkspaceLabel(
   activeWorktreePath: string | null,
   effectiveEnvMode: EnvMode,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   if (activeWorktreePath)
     return activeWorktreePath.split(/[\\/]/).findLast(Boolean) ?? resolve(msg("Worktree"));
@@ -209,7 +190,7 @@ export function resolvePreviousWorktreeSeed(input: {
 
 export function resolvePreviousWorktreeLabel(
   seed: PreviousWorktreeSeed,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   return seed.branch
     ? resolve(msg`Previous worktree (${{ branch: seed.branch }})`)
@@ -320,7 +301,7 @@ export function resolveBranchTriggerLabel(
     resolvedActiveBranchIsRemote: boolean | null;
     startFromOrigin: boolean;
   },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   const {
     activeWorktreePath,
@@ -461,6 +442,16 @@ export function shouldIncludeBranchPickerItem(input: {
   );
 }
 
+/** Returns the directory name shown for a worktree on either host platform. */
+function resolveWorktreeDirectoryName(worktreePath: string): string {
+  return (
+    worktreePath
+      .replace(/[\\/]+$/, "")
+      .split(/[\\/]/)
+      .at(-1) || worktreePath
+  );
+}
+
 export interface WorktreeThreadState {
   readonly worktreePath: string | null;
   readonly archivedAt: string | null;
@@ -562,46 +553,6 @@ export function resolveWorktreeRows(input: {
   return [...rows.values()].sort((left, right) => left.dirName.localeCompare(right.dirName));
 }
 
-/** Orders worktrees by conversation activity, excluding read receipts and housekeeping. */
-export function resolveRecentWorktreeRows(
-  rows: readonly WorktreeRow[],
-  threads: readonly Pick<
-    OrchestrationV2ThreadShell,
-    | "worktreePath"
-    | "createdAt"
-    | "latestUserMessageAt"
-    | "latestVisibleMessage"
-    | "latestRunRequestedAt"
-    | "latestRunCompletedAt"
-  >[],
-) {
-  const lastUsedByPath = new Map<string, number>();
-  for (const thread of threads) {
-    if (!thread.worktreePath) continue;
-    const conversationTimestamps = [
-      thread.createdAt,
-      thread.latestUserMessageAt,
-      thread.latestVisibleMessage?.updatedAt,
-      thread.latestRunRequestedAt,
-      thread.latestRunCompletedAt,
-    ];
-    const lastUsedAt = Math.max(
-      ...conversationTimestamps.map((timestamp) =>
-        timestamp ? DateTime.toEpochMillis(timestamp) : 0,
-      ),
-    );
-    const previousLastUsedAt = lastUsedByPath.get(thread.worktreePath) ?? 0;
-    lastUsedByPath.set(thread.worktreePath, Math.max(previousLastUsedAt, lastUsedAt));
-  }
-  return rows
-    .map((row) => ({ ...row, lastUsedAt: lastUsedByPath.get(row.worktreePath) ?? null }))
-    .sort(
-      (left, right) =>
-        (right.lastUsedAt ?? 0) - (left.lastUsedAt ?? 0) ||
-        left.dirName.localeCompare(right.dirName),
-    );
-}
-
 /** Busy takes precedence over uncommitted changes and unpushed commits. */
 export function resolveWorktreeStatusWord(input: {
   isBusy: boolean;
@@ -614,7 +565,7 @@ export function resolveWorktreeStatusWord(input: {
 /** Counts unpushed commits only against the branch's configured upstream. */
 export function resolveWorktreeUnpushedWarning(
   status: { isRepo?: boolean; hasUpstream: boolean; aheadCount: number } | null,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   if (status === null || status.isRepo === false)
     return resolve(msg("Unpushed commit count unavailable"));

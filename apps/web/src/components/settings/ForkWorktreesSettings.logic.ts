@@ -1,5 +1,5 @@
-import { msg } from "gt-react";
-import { m, type MessageResolver } from "../../i18n/messages";
+import { mSource, msg } from "gt-react";
+import type { MessageResolver } from "../../i18n/messages";
 import { formatBytes } from "../../lib/formatBytes";
 import type { WorktreeMeasurement } from "./useWorktreeCleanup";
 import type { WorktreeRow } from "../BranchToolbar.logic";
@@ -46,7 +46,7 @@ export function worktreeThreadsLabel(
   worktree: ForkWorktreeActivityResult["worktrees"][number] | undefined,
   ready: boolean,
   unavailable: boolean,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   if (unavailable) return resolve(msg("Unavailable"));
   if (!ready) return resolve(msg("Loading..."));
@@ -67,7 +67,7 @@ export interface ProjectWorktreeMeasurements {
 /** Count each environment/directory once and distinguish incomplete estimates from totals. */
 export function worktreeTotalSpaceLabel(
   projects: readonly (ProjectWorktreeMeasurements | undefined)[],
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string | null {
   if (projects.length > 0 && projects.every((project) => project?.unavailable)) return null;
   const measurements = new Map<string, WorktreeMeasurement>();
@@ -118,7 +118,7 @@ export function worktreeSelectionBlockers(
     readonly historyError: string | null;
     readonly canRemove: boolean;
   },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): WorktreeSelectionBlocker[] {
   const blockers: WorktreeSelectionBlocker[] = [];
   if (!input.supported)

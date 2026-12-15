@@ -225,27 +225,16 @@ Section template:
 
 ### Worktrees
 
-#### H3 workspace picker
-
-- What: The composer and details panel use a fork workspace menu that lists local worktrees with
-  busy and dirty status, including detached checkouts. Row menus rename the directory, copy the
-  path, reveal it on desktop, and remove it with confirmation. Settings → Fork → **Enable H3
-  Workspace picker** (device-local, on by default) switches back to upstream's picker.
-- Why: Reuse and manage existing worktrees without leaving the composer.
-- Merge notes: Keep the picker a separate component on upstream's Git commands, permissions, and
-  metadata updates. Busy status ignores idle and finished subagents; unsettled conversations and
-  queued turns still reserve their worktree. Keep detached checkout metadata in upstream's live
-  checkout cache, and keep branch occupancy separate from physical checkout state.
-
 #### Named worktrees and checkout changes
 
-- What: An optional name sets the directory and common branch before setup. An empty name
-  keeps automatic naming. Rename in the picker or Worktree Manager changes the directory
-  for every thread in that checkout. The Git branch keeps its name. Edit workspace moves
-  one idle thread to an existing checkout or a new named worktree.
+- What: When a draft starts in a new worktree, a name control beside upstream's workspace picker
+  takes an optional name. The name sets the directory and common branch before setup. An empty name
+  keeps automatic naming. Rename in the Worktree Manager changes the directory for every thread
+  in that checkout. The Git branch keeps its name. Edit workspace moves one idle thread to an
+  existing checkout or a new named worktree.
 - Why: Reuse a checkout and keep its directory recognizable without moving other threads.
-- Merge notes: Keep explicit names through launch and reject collisions without adding suffixes.
-  Preserve task folder leases, relative paths and rollback of Git registrations and saved paths.
+- Merge notes: Use upstream's workspace picker; the fork adds only the name control to its strip.
+  Keep explicit names through launch and reject collisions without adding suffixes. Preserve task folder leases, relative paths and rollback of Git registrations and saved paths.
   Update the branch and path together after the server checks that the thread is idle. In the
   sidebar row menu, Edit workspace sits directly above upstream's Organize submenu, not inside it.
 
@@ -397,3 +386,4 @@ Each line: date, upstream target and commit count, and what upstream took over f
 - 2026-12-05 - `e6219c33a5` (1,677). Upstream's workspace-move busy check replaces the fork's own
   idle check for **Change worktree**.
 - 2026-12-12 - `bf03d61ac9` (1,929). Upstream owns thread groups and Snoozed layout, Ask in side chat and Claude session cron tracking. Retired workspace cards, colors, pills and scoped percent references.
+- 2026-12-15 - `1d6eb86229` (1,254). Upstream's native workspace picker replaces the fork's H3 workspace picker.

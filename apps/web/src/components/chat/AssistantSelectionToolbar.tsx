@@ -50,6 +50,7 @@ export function AssistantSelectionToolbar({
   onClearExternal,
   portalContainer: externalPortal,
   viewport,
+  isWorking,
   threadRef,
   onCite,
   getShortcutContext,
@@ -57,6 +58,7 @@ export function AssistantSelectionToolbar({
   readFromHere,
 }: {
   viewport: HTMLElement | null;
+  isWorking: boolean;
   threadRef: ScopedThreadRef;
   selectionThreadActions?: SelectedTextThreadActions | undefined;
   externalSelection?: AssistantToolbarSelection | null;
@@ -141,6 +143,11 @@ export function AssistantSelectionToolbar({
     toolbar.style.left = `${position.x}px`;
     toolbar.style.top = `${position.y}px`;
   });
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the working row can move the selection without a scroll or selectionchange
+  useEffect(() => {
+    if (!isWorking && toolbarRef.current) actionsRef.current?.selectionChanged();
+  }, [isWorking]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to document selectionchange and keydown to track text selections in the viewport
   useEffect(() => {

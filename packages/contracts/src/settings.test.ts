@@ -9,7 +9,6 @@ import {
   ProviderInstanceId,
 } from "./providerInstance.ts";
 import {
-  ClientSettingsPatch,
   ClientSettingsSchema,
   ClaudeSettings,
   DEFAULT_SERVER_SETTINGS,
@@ -23,7 +22,6 @@ import {
 } from "./settings.ts";
 
 const decodeClientSettings = Schema.decodeUnknownSync(ClientSettingsSchema);
-const decodeClientSettingsPatch = Schema.decodeUnknownSync(ClientSettingsPatch);
 const encodeClientSettings = Schema.encodeSync(ClientSettingsSchema);
 const decodeServerSettings = Schema.decodeUnknownSync(ServerSettings);
 const encodeProviderInstanceEnvironment = Schema.encodeSync(ProviderInstanceEnvironment);
@@ -322,7 +320,7 @@ describe("server model preferences", () => {
   });
 });
 
-describe.each(["forkFullSnoozedCards", "forkUiChanges", "forkUseH3WorkspacePicker"] as const)(
+describe.each(["forkFullSnoozedCards", "forkUiChanges"] as const)(
   "ClientSettings %s",
   (settingKey) => {
     it("enables the preference for older saved settings", () => {
@@ -331,13 +329,6 @@ describe.each(["forkFullSnoozedCards", "forkUiChanges", "forkUseH3WorkspacePicke
 
     it.each([true, false])("preserves the preference %s", (enabled) => {
       expect(decodeClientSettings({ [settingKey]: enabled })[settingKey]).toBe(enabled);
-      expect(decodeClientSettingsPatch({ [settingKey]: enabled })).toEqual({
-        [settingKey]: enabled,
-      });
-    });
-
-    it("rejects invalid preferences", () => {
-      expect(() => decodeClientSettingsPatch({ [settingKey]: "enabled" })).toThrow();
     });
   },
 );

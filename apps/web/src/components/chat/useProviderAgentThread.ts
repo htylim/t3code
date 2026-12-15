@@ -1,4 +1,4 @@
-import { msg } from "gt-react";
+import { msg, useMessages } from "gt-react";
 import { useNavigate } from "@tanstack/react-router";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
@@ -8,7 +8,6 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId, ProviderAgentName } from "@t3tools/contracts";
-import { m } from "~/i18n/messages";
 import { newThreadId } from "~/lib/utils";
 
 import { buildThreadRouteParams } from "../../threadRoutes";
@@ -31,6 +30,7 @@ export function useProviderAgentThread(input: {
   readonly onError: (message: string) => void;
 }) {
   const navigate = useNavigate();
+  const messages = useMessages();
   const launchProviderAgentThread = useAtomCommand(threadEnvironment.launchProviderAgentThread, {
     reportFailure: false,
   });
@@ -49,7 +49,9 @@ export function useProviderAgentThread(input: {
     if (launch._tag === "Failure") {
       if (!isAtomCommandInterrupted(launch)) {
         const error = squashAtomCommandFailure(launch);
-        input.onError(thrownErrorMessage(error, m) ?? m(msg("Could not start the agent thread.")));
+        input.onError(
+          thrownErrorMessage(error, messages) ?? messages(msg("Could not start the agent thread.")),
+        );
       }
       return false;
     }

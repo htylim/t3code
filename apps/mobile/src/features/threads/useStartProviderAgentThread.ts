@@ -6,8 +6,7 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { ThreadId, type EnvironmentId, type ProviderAgentName } from "@t3tools/contracts";
-import { useGT } from "gt-react-native";
-import { m } from "../../i18n/messages";
+import { useGT, useMessages } from "gt-react-native";
 
 import * as Dialog from "../../components/ui/Dialog";
 import { uuidv4 } from "../../lib/uuid";
@@ -22,6 +21,7 @@ import { useOpenLinkedThread } from "./useOpenLinkedThread";
  */
 export function useStartProviderAgentThread() {
   const gt = useGT();
+  const messages = useMessages();
   const launchProviderAgentThread = useAtomCommand(threadEnvironment.launchProviderAgentThread, {
     reportFailure: false,
   });
@@ -47,7 +47,7 @@ export function useStartProviderAgentThread() {
       if (!isAtomCommandInterrupted(launch)) {
         Dialog.alert(
           gt`Agent thread not started`,
-          errorDisplayMessage(squashAtomCommandFailure(launch), m) ??
+          errorDisplayMessage(squashAtomCommandFailure(launch), messages) ??
             gt`Could not start the agent thread.`,
         );
       }

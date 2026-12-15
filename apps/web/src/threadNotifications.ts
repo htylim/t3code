@@ -1,9 +1,7 @@
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import type { ClientSettings } from "@t3tools/contracts/settings";
-import { msg, type Msg } from "gt-react";
-
-import { m } from "./i18n/messages";
+import { getMessages, msg, type Msg } from "gt-react";
 
 import completionUrl from "./assets/notification-completion.mp3";
 import inputUrl from "./assets/notification-input.mp3";
@@ -29,7 +27,7 @@ export async function prepareThreadNotifications(mode: NotificationMode): Promis
   if (hasNotificationSound(mode)) unlockNotificationAudio();
   if (!hasDesktopNotifications(mode)) return null;
   if (typeof Notification === "undefined" || !window.isSecureContext) {
-    return m(
+    return (await getMessages())(
       msg(
         "Notifications need a supported browser over HTTPS, or the desktop app. Sound only is still available.",
       ),
@@ -37,10 +35,12 @@ export async function prepareThreadNotifications(mode: NotificationMode): Promis
   }
   const permission = await settlePromise(() => Notification.requestPermission());
   if (permission._tag === "Failure") {
-    return m(msg("Notifications are unavailable in this browser. Sound only is still available."));
+    return (await getMessages())(
+      msg("Notifications are unavailable in this browser. Sound only is still available."),
+    );
   }
   if (permission.value !== "granted") {
-    return m(
+    return (await getMessages())(
       msg(
         "Allow notifications in your browser or system settings, then choose this option again. Sound only is still available.",
       ),

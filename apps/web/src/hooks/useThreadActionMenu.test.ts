@@ -6,7 +6,7 @@ import {
 } from "@t3tools/contracts";
 import { AsyncResult } from "effect/reactivity";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { INDEFINITE_SNOOZE_UNTIL } from "@t3tools/client-runtime/state/thread-settled";
+import { INDEFINITE_SNOOZE_UNTIL } from "@t3tools/contracts/settings";
 
 import type { ThreadActionMenuId } from "../components/threadActionMenu.logic";
 
@@ -48,6 +48,10 @@ vi.mock("../components/ThreadWorkspaceMenu", () => ({
     recordEffect("edit-workspace");
   },
 }));
+vi.mock("gt-react", async (importOriginal) => {
+  const gt = await importOriginal<typeof import("gt-react")>();
+  return { ...gt, useMessages: () => gt.mSource };
+});
 vi.mock("../components/customSnoozeDialogStore", () => ({
   requestCustomSnooze: async () => ({ snoozedUntil: "2099-01-02T00:00:00Z" }),
 }));
