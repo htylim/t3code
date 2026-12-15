@@ -133,6 +133,19 @@ const measurementsAtom = Atom.family((targetsKey: string) =>
   }),
 );
 
+/** Writes each error in the component's language. */
+function resolveMeasurementErrors(
+  unresolvedMeasurements: ReadonlyMap<string, UnresolvedWorktreeMeasurement>,
+  resolve: MessageResolver,
+): ReadonlyMap<string, WorktreeMeasurement> {
+  const measurements = new Map<string, WorktreeMeasurement>();
+  for (const [worktreeKey, { describeError, ...size }] of unresolvedMeasurements) {
+    const error = describeError === null ? null : describeError(resolve);
+    measurements.set(worktreeKey, { ...size, error });
+  }
+  return measurements;
+}
+
 /** Share batched size subscriptions per environment and keep selection totals on the same results. */
 export function useWorktreeMeasurements(targets: readonly WorktreeCleanupTarget[]) {
   const messages = useMessages();
@@ -145,12 +158,7 @@ export function useWorktreeMeasurements(targets: readonly WorktreeCleanupTarget[
   const unresolvedMeasurements = useAtomValue(
     measurementsAtom(JSON.stringify([targets, supported])),
   );
-  const measurements = new Map<string, WorktreeMeasurement>();
-  for (const [worktreeKey, { describeError, ...size }] of unresolvedMeasurements) {
-    const error = describeError === null ? null : describeError(messages);
-    measurements.set(worktreeKey, { ...size, error });
-  }
-  return measurements;
+  return resolveMeasurementErrors(unresolvedMeasurements, messages);
 }
 
 /** Sum only known estimates and keep unknown or pending sizes visible to the user. */
