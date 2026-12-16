@@ -112,8 +112,8 @@ Section template:
   an infinity mark. A timed snooze shows the wake time.
 - Why: Park a thread without choosing a wake time or marking it finished.
 - Merge notes: Keep the native Snoozed rows, groups, storage and wake rules.
-  Postpone uses Snooze → Indefinitely. Menus with icons show the bed icon; text-only menus and
-  the command palette show no icon.
+  Postpone uses Snooze → Indefinitely. Only the thread header menu shows the bed icon; the
+  text-only sidebar menus and the command palette show no icon.
 
 #### Snoozed order matches wake labels
 
@@ -199,8 +199,10 @@ Section template:
 
 - What: With Settings → Notifications → Thread notifications set to **Off**, the thread menu offers
   **Notify me** to turn on system notifications with sound for that thread only. Choices stay on
-  the device. Web and desktop only.
+  the device. Web and desktop only. While on, the entry reads **Stop notifying me**.
 - Why: Get alerts for the few threads that matter without notifications for every thread.
+- Merge notes: The label carries the state. Do not use a checkbox entry, because it indents the
+  text-only sidebar menu. The thread header menu shows a bell icon.
 
 #### Reveal in Finder from the thread menu
 

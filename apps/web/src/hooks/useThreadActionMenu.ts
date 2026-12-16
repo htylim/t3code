@@ -215,6 +215,7 @@ export function useThreadActionMenu(input: {
         canSnooze(thread, { now: now.toISOString() })
           ? 1
           : 0,
+      showIcon: true,
     });
     const run = async (action: ThreadActionMenuId) => {
       const api = readLocalApi();

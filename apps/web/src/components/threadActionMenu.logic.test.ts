@@ -119,7 +119,7 @@ describe("buildThreadActionMenuItems", () => {
   });
 });
 
-it("offers a local notification checkbox only when the caller supplies its state", () => {
+it("offers a local notification toggle only when the caller supplies its state", () => {
   expect(ids(baseState)).not.toContain("notify-me");
   for (const notifyMe of [false, true]) {
     expect(
@@ -128,8 +128,8 @@ it("offers a local notification checkbox only when the caller supplies its state
       ),
     ).toEqual({
       id: "notify-me",
-      label: "Notify me",
-      checked: notifyMe,
+      label: notifyMe ? "Stop notifying me" : "Notify me",
+      icon: notifyMe ? "bell-off" : "bell",
     });
   }
 });

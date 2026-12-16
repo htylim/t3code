@@ -384,7 +384,11 @@ export function buildSidebarThreadMenuItems(
 ): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
   const status: ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> = [
     ...(state.notifyMe !== undefined
-      ? [{ id: "notify-me" as const, label: resolve(msg("Notify me")), checked: state.notifyMe }]
+      ? [
+          state.notifyMe
+            ? { id: "notify-me" as const, label: resolve(msg("Stop notifying me")) }
+            : { id: "notify-me" as const, label: resolve(msg("Notify me")) },
+        ]
       : []),
     ...(state.supports.pinning
       ? [
@@ -600,7 +604,15 @@ export function buildThreadActionMenuItems(
         ]
       : []),
     ...(state.notifyMe !== undefined
-      ? [{ id: "notify-me" as const, label: resolve(msg("Notify me")), checked: state.notifyMe }]
+      ? [
+          state.notifyMe
+            ? {
+                id: "notify-me" as const,
+                label: resolve(msg("Stop notifying me")),
+                icon: "bell-off",
+              }
+            : { id: "notify-me" as const, label: resolve(msg("Notify me")), icon: "bell" },
+        ]
       : []),
     ...(state.supports.pinning
       ? [

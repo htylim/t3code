@@ -22,8 +22,16 @@ describe("withPostponeThreadMenu", () => {
   it("counts the threads a bulk menu would postpone", () => {
     const items = withPostponeThreadMenu(menu, { postponableCount: 3, bulk: true });
     const postpone = items.find((item) => item.id === "postpone");
-    expect(postpone?.icon).toBeUndefined();
     expect(postpone?.label).toContain("3");
+  });
+
+  it("shows the icon only in menus that ask for icons", () => {
+    const postponeIcon = (showIcon = false) =>
+      withPostponeThreadMenu(menu, { postponableCount: 1, showIcon }).find(
+        (item) => item.id === "postpone",
+      )?.icon;
+    expect(postponeIcon()).toBeUndefined();
+    expect(postponeIcon(true)).toBe("bed");
   });
 
   it("leaves the menu unchanged when nothing can be postponed", () => {

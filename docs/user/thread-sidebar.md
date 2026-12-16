@@ -59,7 +59,7 @@ Stop agents in that worktree before you rename it. To move one idle thread, choo
 
 On web and desktop, set **Settings → Notifications → Thread notifications** to **Off**.
 Right-click a thread in the sidebar and select **Notify me** to enable system notifications
-with sound for that thread. Select it again to disable them. T3 Code must stay open,
+with sound for that thread. Select **Stop notifying me** to disable them. T3 Code must stay open,
 and your browser or system must allow notifications. The separate **In-app notifications**
 setting still controls toasts while the app has focus.
 
