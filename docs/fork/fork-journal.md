@@ -287,6 +287,17 @@ Section template:
   origin. Provider input expands citations into quotes, comments, and source metadata without the
   whole document.
 
+#### Thread links in HTML renders
+
+- What: A `t3-thread://` or hosted thread link in an agent's HTML page opens that thread in T3 on web
+  and desktop. The `html_render` description tells agents to use these links. Mobile has no native
+  handling, so the hosted link opens in the browser.
+- Why: Reports can link each PR to its review thread. Upstream's page bridge reports only http(s)
+  links, and it sends hosted thread links to the browser.
+- Merge notes: The page script that rewrites `t3-thread://` links to hosted ones is separate from
+  upstream's one-line bootstrap script. Keep it separate, so upstream edits to that line do not
+  conflict. It must listen on `window`, to run before the bootstrap's listener on `document`.
+
 #### Codex visualization links
 
 - What: Codex's private `visualize` markers render as file links to the generated HTML, and copy as

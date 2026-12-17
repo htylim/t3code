@@ -5,6 +5,7 @@ import {
   type ThemeColors,
 } from "./themePalettes.ts";
 import { GENERIC_MIME_TYPES } from "./image.ts";
+import { HTML_RENDER_THREAD_LINK_SCRIPT } from "./htmlRenderThreadLinks.ts";
 import { EVENT_CODE_SHORTCUT_KEYS } from "./keybindings.ts";
 import { graphemeCutIndex } from "./String.ts";
 
@@ -578,6 +579,7 @@ function bootstrapMarkup(markup: string): string {
       : '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<style id="t3-theme">${defaultCss}</style>`,
     STORAGE_BOOTSTRAP,
+    HTML_RENDER_THREAD_LINK_SCRIPT,
     `<script>${BOOTSTRAP_SCRIPT}</script>`,
   ].join("");
 }
