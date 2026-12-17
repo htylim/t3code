@@ -33,6 +33,7 @@ import { primaryServerKeybindingsAtom } from "~/state/server";
 import { Button } from "../ui/button";
 import { usePortalContainer } from "../ui/portal-container";
 import { BackgroundThreadContext, HiddenThreadContext } from "./backgroundThread";
+import { SideChatCitationPopover, type AskInSideChatHandler } from "./SideChatCitationPopover";
 
 export type AssistantToolbarSelection = {
   citation: AssistantCitation;
@@ -55,6 +56,7 @@ export function AssistantSelectionToolbar({
   onCite,
   getShortcutContext,
   onAskInSideChat,
+  onSideChatCommentOpenChange,
   readFromHere,
 }: {
   viewport: HTMLElement | null;
@@ -67,8 +69,10 @@ export function AssistantSelectionToolbar({
   portalContainer?: HTMLElement;
   onCite?: (citation: AssistantCitation, sourceAnchor: AssistantCitationSourceAnchor) => boolean;
   getShortcutContext?: ((target?: EventTarget | null) => ShortcutMatchContext) | undefined;
-  /** Starts a side chat whose unsent draft cites the selection; false keeps the selection. */
-  onAskInSideChat?: (citation: AssistantCitation) => boolean;
+  /** Starts a side chat that cites the selection, after the user adds an optional comment. */
+  onAskInSideChat?: AskInSideChatHandler | undefined;
+  /** Reports the side chat comment editor opening and closing. */
+  onSideChatCommentOpenChange?: ((open: boolean) => void) | undefined;
   /** Reads a reply aloud from the start of the selection. */
   readFromHere?: {
     readonly canRead: (messageId: MessageId) => boolean;
@@ -76,6 +80,9 @@ export function AssistantSelectionToolbar({
   };
 }) {
   const [nativeToolbar, setSelection] = useState<AssistantToolbarSelection | null>(null);
+  const [sideChatSelection, setSideChatSelection] = useState<AssistantToolbarSelection | null>(
+    null,
+  );
   const selection = externalSelection === undefined ? nativeToolbar : externalSelection;
   const toolbarRef = useRef<HTMLDivElement>(null);
   const citeButtonRef = useRef<HTMLButtonElement>(null);
@@ -134,14 +141,17 @@ export function AssistantSelectionToolbar({
     // Set before measuring: a narrow timeline wraps the actions, which changes the height, and
     // an earlier position near the right edge would wrap them sooner.
     toolbar.style.left = "0px";
+    toolbar.style.top = "0px";
     toolbar.style.maxWidth = `${resolveSelectionToolbarMaxWidth({ bounds: selection.placement.bounds, viewport })}px`;
     const position = resolveSelectionToolbarPosition({
       ...selection.placement,
       size: { width: toolbar.offsetWidth, height: toolbar.offsetHeight },
       viewport,
     });
-    toolbar.style.left = `${position.x}px`;
-    toolbar.style.top = `${position.y}px`;
+    // A dialog's `will-change: transform` makes fixed children start at the dialog, not the window.
+    const origin = toolbar.getBoundingClientRect();
+    toolbar.style.left = `${position.x - origin.left}px`;
+    toolbar.style.top = `${position.y - origin.top}px`;
   });
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the working row can move the selection without a scroll or selectionchange
@@ -253,6 +263,18 @@ export function AssistantSelectionToolbar({
     };
   }, [external, hiddenThread, threadRef, view, viewport]);
 
+  if (sideChatSelection) {
+    return (
+      <SideChatCitationPopover
+        citation={sideChatSelection.citation}
+        sourceAnchor={sideChatSelection.sourceAnchor}
+        hidden={hiddenThread}
+        onAskInSideChat={onAskInSideChat}
+        onOpenChange={onSideChatCommentOpenChange}
+        onClose={() => setSideChatSelection(null)}
+      />
+    );
+  }
   if (!selection) return null;
   const tooLong = selection.citation.text.length > ASSISTANT_CITATION_MAX_TEXT_LENGTH;
   const dismiss = () => {
@@ -268,7 +290,8 @@ export function AssistantSelectionToolbar({
     return true;
   };
   const askInSideChat = () => {
-    if (tooLong || !onAskInSideChat?.(selection.citation)) return;
+    if (tooLong) return;
+    setSideChatSelection(selection);
     onClearExternal?.();
     view.getSelection()?.removeAllRanges();
     dismiss();

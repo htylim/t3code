@@ -13,6 +13,7 @@ import { act, render } from "../../../test/render";
 import { HtmlCitationActions, type HtmlCitationContext } from "./HtmlCitationActions";
 import { AssistantCitationChip } from "./AssistantCitationChip";
 import type { AssistantCitationSourceAnchor } from "~/lib/assistantTextSelection";
+import { Dialog, DialogPopup } from "../ui/dialog";
 import "~/index.css";
 
 const source = {
@@ -306,4 +307,44 @@ it("dismisses selection actions when the reader uses a preview control", async (
   await expect
     .element(page.getByRole("button", { name: "Cite selection in composer" }))
     .not.toBeInTheDocument();
+});
+
+it("asks for a side chat comment on HTML shown in the expanded viewer", async () => {
+  const onAskInSideChat = vi.fn<NonNullable<HtmlCitationContext["onAskInSideChat"]>>(() => true);
+  const onSideChatCommentOpenChange = vi.fn();
+  const onLoad = vi.fn();
+  const onCloseViewer = vi.fn();
+  await using _screen = await render(
+    <Dialog open onOpenChange={onCloseViewer}>
+      <DialogPopup variant="media" showCloseButton={false}>
+        <Preview
+          context={{ source, onCite: () => true, onAskInSideChat, onSideChatCommentOpenChange }}
+          onLoad={onLoad}
+        />
+      </DialogPopup>
+    </Dialog>,
+  );
+  await vi.waitFor(() => expect(onLoad).toHaveBeenCalled());
+  const frame = document.querySelector("iframe")!;
+  await act(async () => {
+    frame.focus();
+    frame.contentWindow!.postMessage("test-select", "*");
+  });
+  await userEvent.click(page.getByRole("button", { name: "Ask in side chat" }));
+  const comment = page.getByRole("textbox", { name: "Comment on selected text" });
+  await expect.element(comment).toHaveFocus();
+  expect(onSideChatCommentOpenChange).toHaveBeenLastCalledWith(true);
+  await userEvent.click(comment);
+  await userEvent.keyboard("Why this library?");
+  await userEvent.click(page.getByRole("button", { name: "Send", exact: false }));
+  expect(onAskInSideChat).toHaveBeenCalledOnce();
+  const [citation, delivery] = onAskInSideChat.mock.calls[0]!;
+  expect(citation).toMatchObject({
+    source,
+    text: "Use a native table.",
+    comment: "Why this library?",
+  });
+  expect(delivery).toBe("send");
+  expect(onSideChatCommentOpenChange).toHaveBeenLastCalledWith(false);
+  expect(onCloseViewer).not.toHaveBeenCalled();
 });

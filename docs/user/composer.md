@@ -93,8 +93,9 @@ Mobile keeps local copies of draft attachments so you can preview them and queue
 - **Mobile**: Long-press an assistant response or proposed plan, select text, and tap **Cite**. Tap a quote chip to edit its comment, remove it, or jump to the source.
 
 Choose **Ask in new thread** to open a regular thread draft with the selected
-passage and a source reference. On assistant messages, **Ask in side chat** opens
-a new side chat with the selection in its composer. Nothing is sent until you send it.
+passage and a source reference. **Ask in side chat** asks
+for an optional comment first. **Save** opens a new side chat with the quote unsent in its
+composer, and **Send** sends it right away.
 In a side chat, **Ask in parent**
 adds the quote to the parent thread's draft. Side chats inherit the main
 thread's context and follow the [standard side-chat lifecycle](./thread-sidebar.md#side-chats).

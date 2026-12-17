@@ -98,6 +98,7 @@ import {
   rememberTimelinePosition,
 } from "./timelineScrollAnchoring";
 import { AssistantSelectionToolbar } from "./AssistantSelectionToolbar";
+import type { AskInSideChatHandler } from "./SideChatCitationPopover";
 import type { SelectedTextThreadActions } from "~/selectedTextThreadAction";
 import type { AssistantCitationSourceAnchor } from "~/lib/assistantTextSelection";
 import type { ShortcutMatchContext } from "~/keybindings";
@@ -280,7 +281,7 @@ interface MessagesTimelineProps {
     sourceAnchor?: AssistantCitationSourceAnchor,
   ) => boolean;
   getShortcutContext?: (target?: EventTarget | null) => ShortcutMatchContext;
-  onAskAssistantTextInSideChat?: (citation: AssistantCitation) => boolean;
+  onAskAssistantTextInSideChat?: AskInSideChatHandler;
   onReplyToResponse?: TimelineRowSharedState["onReplyToResponse"];
   isWorking: boolean;
   /** The thread is catching up from a cached copy, whose working state may be stale. */
@@ -1499,6 +1500,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const sharedState: TimelineRowSharedState = {
     onCiteAssistantText,
     selectionThreadActions,
+    onAskAssistantTextInSideChat,
     pendingApprovals: pendingApprovalsByRequestId,
     respondingRequestIds,
     canOperateThread,
@@ -1914,6 +1916,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
             {(onCiteAssistantText || onAskAssistantTextInSideChat || readFromHere) &&
             citationThreadRef ? (
               <AssistantSelectionToolbar
+                // A comment being written for a side chat belongs to the thread it cites.
+                key={routeThreadKey}
                 isWorking={isWorking}
                 viewport={timelineViewportElement}
                 selectionThreadActions={selectionThreadActions}

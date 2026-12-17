@@ -488,6 +488,9 @@ export function HtmlRenderTimelineRow({
       },
       onCite: ctx.onCiteAssistantText,
       selectionThreadActions: ctx.selectionThreadActions,
+      onAskInSideChat: ctx.onAskAssistantTextInSideChat,
+      // The same pin that full screen uses keeps this row, and the comment in it, from unmounting.
+      onSideChatCommentOpenChange: onFullscreenChange,
       request,
       onReveal: revealQuote,
     };

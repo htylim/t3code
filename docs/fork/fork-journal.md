@@ -270,11 +270,15 @@ Section template:
 
 #### Selected-text actions
 
-- What: Ask in new thread creates a draft with the quote and a source reference. Inside a
-  side chat, Ask in parent adds the quote to the parent draft. Both also support HTML selections.
+- What: Ask in side chat first opens the same comment editor as Cite, then **Save** leaves the
+  quote unsent in a new side chat and **Send** sends it. Ask in new thread creates a draft with
+  the quote and a source reference. Inside a side chat, Ask in parent adds the quote to the
+  parent draft. All of them also support HTML selections.
 - Why: Keep the source when asking about a passage.
-- Merge notes: Upstream owns Ask in side chat and its shortcuts. It opens a fresh side chat
-  with an unsent quote. Keep the other destinations separate.
+- Merge notes: Upstream owns Ask in side chat and its shortcuts, and opens a fresh side chat at
+  once. Keep the comment step before it (`SideChatCitationPopover`); the 2026-12-12 merge lost it.
+  Upstream does not offer the action on HTML previews; `HtmlCitationActions` adds it.
+  Keep the other destinations separate.
 
 #### HTML previews and citations
 

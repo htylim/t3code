@@ -4,6 +4,7 @@ import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { act, render } from "../../../test/render";
 import { AssistantSelectionToolbar } from "./AssistantSelectionToolbar";
+import type { AskInSideChatHandler } from "./SideChatCitationPopover";
 import type { HtmlCitationContext } from "./HtmlCitationActions";
 import "~/index.css";
 import type { SelectedTextThreadActionHandler } from "~/selectedTextThreadAction";
@@ -14,7 +15,7 @@ const threadRef = {
 };
 
 it("cites assistant text and offers the destination for the current chat", async () => {
-  const askSide = vi.fn(() => true);
+  const askSide = vi.fn<AskInSideChatHandler>(() => true);
   const onCite = vi.fn<HtmlCitationContext["onCite"]>(() => true);
   const onAskAboutSelection = vi.fn<SelectedTextThreadActionHandler>().mockResolvedValue(undefined);
   /** Supplies the message identity that the actual timeline puts on rendered replies. */
@@ -67,8 +68,32 @@ it("cites assistant text and offers the destination for the current chat", async
 
   await selectMessage();
   await userEvent.click(page.getByRole("button", { name: "Ask in side chat" }));
+  expect(askSide).not.toHaveBeenCalled();
+  const comment = page.getByRole("textbox", { name: "Comment on selected text" });
+  await expect.element(comment).toHaveFocus();
+  await userEvent.fill(comment, "Why is this preferable?");
+  // Another side chat can still be starting; the comment must survive the refusal.
+  askSide.mockReturnValueOnce(false);
+  await userEvent.click(page.getByRole("button", { name: "Save", exact: false }));
+  await expect.element(comment).toHaveValue("Why is this preferable?");
+  await userEvent.click(page.getByRole("button", { name: "Save", exact: false }));
+  const commentedCitation = { ...onCite.mock.calls[0]![0], comment: "Why is this preferable?" };
+  expect(askSide).toHaveBeenLastCalledWith(commentedCitation, "draft");
+  await expect.element(comment).not.toBeInTheDocument();
+
+  await selectMessage();
+  await userEvent.click(page.getByRole("button", { name: "Ask in side chat" }));
+  await userEvent.fill(comment, "Why is this preferable?");
+  await userEvent.click(page.getByRole("button", { name: "Send", exact: false }));
+  expect(askSide).toHaveBeenLastCalledWith(commentedCitation, "send");
+
+  await selectMessage();
+  await userEvent.click(page.getByRole("button", { name: "Ask in side chat" }));
+  await userEvent.click(page.getByRole("button", { name: "Cancel", exact: true }));
+  await expect.element(comment).not.toBeInTheDocument();
+  expect(askSide).toHaveBeenCalledTimes(3);
   expect(onAskAboutSelection).not.toHaveBeenCalled();
-  expect(askSide).toHaveBeenCalledWith(onCite.mock.calls[0]![0]);
+
   await screen.rerender(<MessagePreview sideChat />);
   await selectMessage();
   const askInParent = page.getByRole("button", { name: "Ask in parent" });

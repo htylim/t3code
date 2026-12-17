@@ -92,6 +92,8 @@ export function HtmlRenderFrame(props: {
     expandedCitation = {
       ...citationContext,
       request: null,
+      // The expanded viewer already keeps this row mounted.
+      onSideChatCommentOpenChange: undefined,
       onCite: (citation) => {
         setExpandedSrc(null);
         return citationContext.onCite(citation);
@@ -105,6 +107,14 @@ export function HtmlRenderFrame(props: {
           setExpandedSrc(null);
           await selectionThreadActions.ask(...args);
         },
+      };
+    }
+    const askInSideChat = citationContext.onAskInSideChat;
+    if (askInSideChat) {
+      expandedCitation.onAskInSideChat = (citation, delivery) => {
+        if (!askInSideChat(citation, delivery)) return false;
+        setExpandedSrc(null);
+        return true;
       };
     }
   }

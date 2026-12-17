@@ -50,6 +50,7 @@ export interface TurnItemSource {
 export interface TimelineRowSharedState {
   onCiteAssistantText?: HtmlCitationContext["onCite"] | undefined;
   selectionThreadActions?: HtmlCitationContext["selectionThreadActions"] | undefined;
+  onAskAssistantTextInSideChat?: HtmlCitationContext["onAskInSideChat"] | undefined;
   pendingApprovals: ReadonlyMap<RuntimeRequestId, PendingApproval>;
   respondingRequestIds: ReadonlyArray<RuntimeRequestId>;
   canOperateThread: boolean;

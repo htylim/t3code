@@ -9,11 +9,15 @@ import {
   AssistantSelectionToolbar,
   type AssistantToolbarSelection,
 } from "./AssistantSelectionToolbar";
+import type { AskInSideChatHandler } from "./SideChatCitationPopover";
 
 export interface HtmlCitationContext {
   source: Extract<AssistantCitationSource, { kind: "html-attachment" }>;
   onCite: (citation: AssistantCitation, anchor?: AssistantCitationSourceAnchor) => boolean;
   selectionThreadActions?: SelectedTextThreadActions | undefined;
+  onAskInSideChat?: AskInSideChatHandler | undefined;
+  /** Reports an open side chat comment so a virtualized row can stay mounted. */
+  onSideChatCommentOpenChange?: ((open: boolean) => void) | undefined;
   request?: AssistantCitationTarget | null | undefined;
   onReveal?: ((rect: DOMRect, found: boolean) => void) | undefined;
 }
@@ -185,6 +189,8 @@ export function HtmlCitationActions({
       threadRef={context.source}
       onCite={context.onCite}
       selectionThreadActions={context.selectionThreadActions}
+      onAskInSideChat={context.onAskInSideChat}
+      onSideChatCommentOpenChange={context.onSideChatCommentOpenChange}
       externalSelection={captured?.selection ?? null}
       onDismissExternal={() => setCaptured(null)}
       onClearExternal={() => command("clear-selection")}

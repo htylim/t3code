@@ -380,7 +380,9 @@ import { ProviderSubagentBar } from "./chat/ProviderSubagentBar";
 import { getTriggerDisplayModelName } from "./chat/providerIconUtils";
 import { resolveScrollToEndClearance } from "./composerFooterLayout";
 import { ChatHeader } from "./chat/ChatHeader";
+import type { AskInSideChatHandler } from "./chat/SideChatCitationPopover";
 import { useSideChat } from "./chat/useSideChat";
+import { deriveThreadTitleSeed } from "@t3tools/client-runtime/operations";
 import { useProviderAgentThread } from "./chat/useProviderAgentThread";
 import { sideThreadComposer, sideThreadKindOf } from "@t3tools/client-runtime/side-thread";
 import { useOpenSurfaceInMainView } from "../hooks/useOpenSurfaceInMainView";
@@ -3562,9 +3564,18 @@ export default function ChatView(props: ChatViewProps) {
         }
       : undefined;
   const openSideChatStable = useStableCallback(() => void sideChat.open());
-  // The citation goes to the side chat's own draft, unsent; this thread's draft stays as it is.
-  const askInSideChatStable = useStableCallback((citation: AssistantCitation) =>
-    sideChat.openDraft(formatAssistantCitationForComposer(citation)),
+  // The citation goes to the side chat, unsent or sent; this thread's draft stays as it is.
+  const askInSideChatStable = useStableCallback(
+    (...[citation, delivery]: Parameters<AskInSideChatHandler>) => {
+      const prompt = formatAssistantCitationForComposer(citation, citation.comment);
+      if (delivery === "draft") return sideChat.openDraft(prompt);
+      const text = prompt.trim();
+      return sideChat.openMessage({
+        text,
+        attachments: [],
+        titleSeed: deriveThreadTitleSeed({ text, attachments: [] }, messages),
+      });
+    },
   );
   const openSurfaceInMainView = useOpenSurfaceInMainView(activeThreadRef);
   const sendSideChatStable = useStableCallback(sideChat.open);
