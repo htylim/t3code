@@ -360,6 +360,23 @@ Section template:
   control requests do not show it. The check accepts only the exact folder. If upstream adds
   provider agents, keep the trust refusal.
 
+#### OpenCode 2 Auto mode
+
+- What: OpenCode 2 threads offer **Auto** with the behavior of OpenCode's own `--auto`. T3 sends no
+  `shell`, `edit` or `external_directory` ask rules, so OpenCode's agent and the user's
+  `opencode.json` decide. T3 answers "once" to each permission ask and shows no approval. An ask
+  that the organization policy marks `metadata.required` still goes to the user. Deny rules stay in
+  force. No reviewer checks the actions. OpenCode 1.x has no Auto. Server only; every client reads
+  the supported modes from the provider.
+- Why: Upstream's Auto for OpenCode sends the Supervised rules, so every command asked. Supervised
+  and Full access also override the user's `opencode.json`; Auto is the one mode that respects it.
+- Merge notes: Upstream offers Auto for OpenCode 2 with the Supervised rules. Keep Auto's mode
+  rules empty in `sessionRules`, and keep agent path allows and session grants out of Auto: each is
+  an allow rule that can override a user's deny. This is a deliberate exception to "never emulate
+  missing permission modes" in `docs/internals/03_providers.md`. A subagent's ask follows its
+  thread's mode. A mode change reaches OpenCode at the next turn, so an ask that is already pending
+  stays with the user. Forms are never answered automatically.
+
 ## Merge log
 
 Each line: date, upstream target and commit count, and what upstream took over from the fork.

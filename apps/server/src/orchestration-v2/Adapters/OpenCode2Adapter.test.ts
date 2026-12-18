@@ -69,7 +69,10 @@ const bigPickle: ModelSelection = { instanceId, model: "opencode/big-pickle" };
 const defaultModel = { id: "big-pickle", providerID: "opencode", variant: "default" };
 const testLayer = AdapterHarness.testLayer();
 
-const policy = (runtimeMode: "full-access" | "approval-required" = "full-access", cwd = WORK) => ({
+const policy = (
+  runtimeMode: "full-access" | "approval-required" | "auto" = "full-access",
+  cwd = WORK,
+) => ({
   runtimeMode,
   interactionMode: "default" as const,
   cwd,
@@ -1821,6 +1824,31 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
         assert.equal(term.status, "failed");
         assert.include(term.failure?.message ?? "", "asked for a link to open");
       }),
+  );
+
+  it.effect("answers asks itself in Auto, except ones the organization requires", () =>
+    Effect.gen(function* () {
+      const child = "ses_f0e5aa64cffelFnoQRL0DAA9BH";
+      const required = { ...shellAsk, id: "per_required", metadata: { required: true } };
+      const { thread } = yield* openResumed([
+        // Auto adds no asks of its own, so OpenCode's rules and the user's config decide.
+        ...req("session.update", { sessionID: SESSION, permissions: mcpRules }),
+        ...promptSeq(),
+        ev("permission.asked", shellAsk),
+        ...permReply(shellAsk.id),
+        ev("session.created", childCreated(child, { title: "Echo" })),
+        ev("permission.asked", { ...shellAsk, id: "per_child", sessionID: child }),
+        ...permReply("per_child", child),
+        ev("permission.asked", required),
+        ...permReply(required.id),
+        execOk(),
+      ]);
+      const turn = yield* thread.startTurn("hi", { runtimePolicy: policy("auto") });
+      const shown = yield* turn.awaitRequest();
+      assert.equal(shown.nativeRequestRef?.nativeId, required.id);
+      yield* turn.respond({ requestId: shown.id, decision: "accept" });
+      assert.equal((yield* turn.awaitTerminal()).status, "completed");
+    }),
   );
 
   it.effect("allows a thread's extra roots except ones matching siblings", () =>

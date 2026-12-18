@@ -514,20 +514,23 @@ const sessionRules = (
 ): ReadonlyArray<Rule> => [
   ...(policy.runtimeMode === "full-access"
     ? [rule("*", "allow")]
-    : [
-        rule("shell", "ask"),
-        rule("edit", policy.runtimeMode === "auto-accept-edits" ? "allow" : "ask"),
-        rule("external_directory", "ask"),
-        // The thread's other folders count as workspace; `edit` still decides whether writes ask.
-        // A glob character in the path would allow sibling folders, so such a root keeps asking.
-        ...(policy.workspace?.extraRoots ?? [])
-          .filter((root) => !/[*?]/.test(root))
-          .map((root): Rule => ({
-            action: "external_directory",
-            resource: `${root.replace(/\/$/, "")}/*`,
-            effect: "allow",
-          })),
-      ]),
+    : // Fork: Auto adds no mode rules, so OpenCode's agent and the user's `opencode.json` decide.
+      policy.runtimeMode === "auto"
+      ? []
+      : [
+          rule("shell", "ask"),
+          rule("edit", policy.runtimeMode === "auto-accept-edits" ? "allow" : "ask"),
+          rule("external_directory", "ask"),
+          // The thread's other folders count as workspace; `edit` still decides whether writes ask.
+          // A glob character in the path would allow sibling folders, so such a root keeps asking.
+          ...(policy.workspace?.extraRoots ?? [])
+            .filter((root) => !/[*?]/.test(root))
+            .map((root): Rule => ({
+              action: "external_directory",
+              resource: `${root.replace(/\/$/, "")}/*`,
+              effect: "allow",
+            })),
+        ]),
   ...grants,
   // Plan edits are re-allowed only for plan paths; free-tier sessions refuse denied shell/read.
   ...(policy.interactionMode === "plan" ? [rule("edit", "deny")] : []),
@@ -617,6 +620,13 @@ const formAnswer = (form: NativeForm, answers: Readonly<Record<string, unknown>>
 
 const approves = (decision: ProviderApprovalDecision) =>
   decision === "accept" || decision === "acceptForSession" || decision === "acceptAlways";
+
+/**
+ * Fork: whether T3 answers a permission ask itself, as OpenCode's own `--auto` does. True in Auto,
+ * except for an ask the organization policy marks `required`: a person must answer that one.
+ */
+const autoAnswersAsk = (runtimeMode: RulesPolicy["runtimeMode"], ask: Permission.Request) =>
+  runtimeMode === "auto" && ask.metadata?.["required"] !== true;
 
 const permissionGone = {
   PermissionNotFoundError: () => Effect.void,
@@ -2984,6 +2994,19 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
     });
 
     const onPermissionAsked = Effect.fnUntraced(function* (data: Permission.Request) {
+      // Fork: a subagent's ask follows its thread's mode. An answer OpenCode did not take is shown.
+      const owner = ownerOf(data.sessionID);
+      if (
+        owner !== undefined &&
+        autoAnswersAsk(rootOf(owner).policy.runtimeMode, data) &&
+        (yield* deliver(
+          client.permission
+            .reply({ sessionID: data.sessionID, requestID: data.id, decision: "once" })
+            .pipe(Effect.catchTags(permissionGone)),
+        ))
+      ) {
+        return;
+      }
       const turn = threads.get(data.sessionID)?.active;
       const toolName =
         data.source === undefined ? undefined : turn?.tools.get(data.source.id)?.name;
@@ -4420,8 +4443,10 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
       registered: ReadonlyArray<{ readonly name: string }> = [],
     ) {
       const plan = policy.interactionMode === "plan";
+      // Fork: Auto injects no asks, so like Full access it re-allows no agent paths and no grants.
+      const injectsAsks = policy.runtimeMode !== "full-access" && policy.runtimeMode !== "auto";
       const paths =
-        policy.runtimeMode === "full-access" && !plan
+        !injectsAsks && !plan
           ? []
           : yield* pathsFor(thread.directory, plan ? [thread.agent, "plan"] : [thread.agent]);
       const tools =
@@ -4438,7 +4463,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
       return sessionRules(
         policy,
         paths,
-        policy.runtimeMode === "full-access" ? [] : thread.grants,
+        injectsAsks ? thread.grants : [],
         appThreadId === null ? null : yield* mcpServerNameFor(appThreadId),
         {
           mcpServers,

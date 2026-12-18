@@ -904,6 +904,8 @@ export function openCode2CommandsToServerProviderSlashCommands(
 const OPENCODE_2_PRESENTATION = {
   ...OPENCODE_PRESENTATION,
   showInteractionModeToggle: true,
+  // Fork: Auto answers what OpenCode asks, like its own `--auto`. OpenCode 1.x has no such mode.
+  supportedRuntimeModes: ["approval-required", "auto-accept-edits", "auto", "full-access"],
 } as const;
 
 function openCode2ModelCapabilities(model: OpenCode2Model): ModelCapabilities {
