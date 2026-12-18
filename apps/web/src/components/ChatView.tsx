@@ -3476,17 +3476,35 @@ export default function ChatView(props: ChatViewProps) {
                   ? gt`Available once the thread's worktree is set up.`
                   : null;
   // `/agent <name>` starts a new Claude thread in this checkout; older servers drop the name.
+  const offersProviderAgentThread =
+    !embedded &&
+    canOperateThread &&
+    !isSubagentThread &&
+    selectedProvider === "claudeAgent" &&
+    supportsForkProviderAgents(serverConfig?.environment.capabilities);
+  // A new thread's draft uses the model, modes and checkout its composer shows.
+  const providerAgentDraftSource =
+    isLocalDraftThread && activeThread
+      ? {
+          projectId: activeThread.projectId,
+          modelSelection:
+            composerModelSelectionApplies && composerSelectedModelSelection
+              ? composerSelectedModelSelection
+              : activeThread.modelSelection,
+          runtimeMode,
+          interactionMode: DEFAULT_INTERACTION_MODE,
+          branch: activeThreadBranch,
+          worktreePath: activeThread.worktreePath,
+        }
+      : null;
   const providerAgentThread = useProviderAgentThread({
     environmentId,
-    sourceThread:
-      !embedded &&
-      canOperateThread &&
-      isServerThread &&
-      serverThread !== null &&
-      !isSubagentThread &&
-      selectedProvider === "claudeAgent" &&
-      supportsForkProviderAgents(serverConfig?.environment.capabilities)
-        ? serverThread
+    sourceThread: offersProviderAgentThread ? (serverThread ?? providerAgentDraftSource) : null,
+    unavailableReason:
+      providerAgentDraftSource !== null &&
+      sendEnvMode === "worktree" &&
+      activeThread?.worktreePath === null
+        ? gt`Agent threads start in Local or in an existing worktree. Switch from New worktree, then send it again.`
         : null,
     onError: (message) => {
       if (activeThread) setThreadError(activeThread.id, message);

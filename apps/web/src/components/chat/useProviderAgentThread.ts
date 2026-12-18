@@ -21,12 +21,14 @@ export interface ProviderAgentThreadRequest {
 }
 
 /**
- * Starts `/agent <name>` threads from the thread on screen, or offers none when `sourceThread`
- * is null. `start` resolves true after it opens the new thread.
+ * Starts `/agent <name>` threads from the thread or new-thread draft on screen, or offers none
+ * when `sourceThread` is null. `start` resolves true after it opens the new thread. With an
+ * `unavailableReason`, `start` reports it and resolves false, so the command stays typed.
  */
 export function useProviderAgentThread(input: {
   readonly environmentId: EnvironmentId;
   readonly sourceThread: ProviderAgentSourceThread | null;
+  readonly unavailableReason: string | null;
   readonly onError: (message: string) => void;
 }) {
   const navigate = useNavigate();
@@ -36,6 +38,10 @@ export function useProviderAgentThread(input: {
   });
   const start = async (request: ProviderAgentThreadRequest): Promise<boolean> => {
     if (input.sourceThread === null) return false;
+    if (input.unavailableReason !== null) {
+      input.onError(input.unavailableReason);
+      return false;
+    }
     const targetThreadId = newThreadId();
     const launch = await launchProviderAgentThread({
       environmentId: input.environmentId,

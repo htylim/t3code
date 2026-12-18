@@ -6496,6 +6496,7 @@
   "7ce4baaec52762dd": "Return to the main window to start a side chat.",
   "04c97ae61f290b83": "Side chats start after the first message.",
   "48b6684ebd5e0190": "Available once the thread's worktree is set up.",
+  "2f44889d2ab63e63": "Agent threads start in Local or in an existing worktree. Switch from New worktree, then send it again.",
   "f8abce94738017ae": "Failed to compact context.",
   "b5c3bd0f05b3cde3": "The chat isn't ready to accept input right now.",
   "a4207f6bc2774754": [

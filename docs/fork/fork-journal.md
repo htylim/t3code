@@ -350,7 +350,10 @@ Section template:
   web shows an agent badge and a locked model picker. The MCP launch tool takes
   `providerAgentName` too, only in its own environment: it refuses to forward one to a linked
   environment, which could be an older server that drops it. Its description changed without an
-  eval run (no API key); it says to use the field only when the user asks.
+  eval run (no API key); it says to use the field only when the user asks. On web, a new thread's
+  draft also takes the command and starts the agent thread from the draft's model, modes and
+  checkout. A draft set to New worktree refuses it with a message, because the agent launch does
+  not prepare worktrees. Mobile drafts do not offer it yet.
 - Why: Run a project agent with its own hooks (for example a security watcher) from T3.
 - Merge notes: Clients offer the command only when the server advertises
   `capabilities.fork.providerAgents`, because an older server would silently drop the name.
