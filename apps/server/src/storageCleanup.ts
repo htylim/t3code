@@ -1333,12 +1333,12 @@ const make = Effect.gen(function* () {
       return detachedHead !== "" && detachedHead !== mergedHead && "detached";
     }
     const ref = trimAsciiWhitespace(head.stdout);
-    // A deleted branch ref leaves HEAD unborn: nothing can resolve its commit.
+    const name = ref.startsWith("refs/heads/") ? ref.slice("refs/heads/".length) : null;
+    // Reconcile a switch to an orphan branch before checking whether its ref exists.
+    if (branch !== undefined && name !== branch) return true;
     const born = yield* read(["rev-parse", "--verify", "--quiet", ref], 1);
     if (born === null) return true;
-    if (born.exitCode !== 0) return "unborn";
-    const name = ref.startsWith("refs/heads/") ? ref.slice("refs/heads/".length) : null;
-    return branch !== undefined && name !== branch;
+    return born.exitCode !== 0 ? "unborn" : false;
   });
 
   // Git status and non-forced worktree removal both skip assume-unchanged and skip-worktree files.
@@ -2223,9 +2223,7 @@ const make = Effect.gen(function* () {
           worktreeOwner(group) ??
           group[0]!,
       ),
-      ...[...deletedByPath]
-        .filter(([worktreeKey]) => !groups.has(worktreeKey))
-        .map(([, threads]) => worktreeOwner(threads) ?? threads[0]!),
+      ...deletedThreads.filter((_thread, index) => !groups.has(deletedKeys[index]!)),
     ];
     // Deleted threads can share a checkout. Reuse only reasons to keep it, never permission to remove it.
     const dirtyWorktrees = new Map<string, string>();
@@ -3509,8 +3507,15 @@ const make = Effect.gen(function* () {
       );
     }
     const counts = { removed: 0, kept: 0, failed: 0 };
+    const keptWorktrees = new Set<string>();
     let bytesFreed = 0;
     for (const entry of entries) {
+      // Keep each deleted thread's reason in the report, but count its shared checkout only once.
+      if (entry.kind === "worktree" && entry.outcome === "kept" && entry.path !== null) {
+        const key = pathKey(entry.path);
+        if (keptWorktrees.has(key)) continue;
+        keptWorktrees.add(key);
+      }
       counts[entry.outcome]++;
       if (entry.outcome !== "kept") bytesFreed += entry.bytes ?? 0;
     }
