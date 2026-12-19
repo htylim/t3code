@@ -223,7 +223,7 @@ Section template:
 - Why: Move between projects from the keyboard without hiding the active chat.
 - Merge notes: The Tiptap composer must handle Escape before ProseMirror suppresses it, and
   Shift+Esc must ignore closed popups that stay in the DOM. Open menus and dialogs keep Escape
-  priority.
+  priority. Project switching respects upstream’s environment filter.
 
 ### Worktrees
 
@@ -266,6 +266,8 @@ Section template:
 - Why: Common thread actions without the mouse.
 - Merge notes: Cmd+W closes terminals and right-panel tabs first (upstream behavior), then settles.
   Prompt navigation moves by prompt index through the minimap's selection, not by scroll pixels.
+  Upstream handles previous and next turn shortcuts. Keep the saved prompt shortcuts and the
+  first and last prompt actions on the same minimap.
   Keep the `chat.newSide` ID so saved bindings stay valid.
 
 #### Selected-text actions
@@ -442,3 +444,6 @@ Each line: date, upstream target and commit count, and what upstream took over f
   idle check for **Change worktree**.
 - 2026-12-12 - `bf03d61ac9` (1,929). Upstream owns thread groups and Snoozed layout, Ask in side chat and Claude session cron tracking. Retired workspace cards, colors, pills and scoped percent references.
 - 2026-12-15 - `1d6eb86229` (1,254). Upstream's native workspace picker replaces the fork's H3 workspace picker.
+- 2026-12-19 - `f3124f282b` (1,431). Upstream adds previous and next turn shortcuts and owns
+  timed wake labels. The fork keeps saved prompt shortcuts, first and last prompt navigation,
+  and age labels for indefinite snoozes.

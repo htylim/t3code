@@ -1,10 +1,10 @@
 // oxlint-disable effecttsgo/node-builtin-import -- runs once at test setup, outside any Effect runtime.
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
-import * as HostProcess from "../HostProcess.ts";
 
 // Canonicalize Windows short names and the macOS /var alias so Git and fixture paths agree.
-const platform = HostProcess.Platform.defaultValue();
+// oxlint-disable-next-line t3code/no-global-process-runtime -- test bootstrap needs the real host before Effect is loaded.
+const platform = process.platform;
 if (platform === "win32" || platform === "darwin") {
   try {
     const canonicalTempDirectory = NodeFS.realpathSync.native(NodeOS.tmpdir());

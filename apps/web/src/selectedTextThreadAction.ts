@@ -5,7 +5,7 @@ import {
 } from "@t3tools/shared/assistantCitations";
 
 import { type DraftId, useComposerDraftStore } from "./composerDraftStore";
-import { formatInlineContextReference } from "./lib/composerContextReferences";
+import { formatInlineContextReference } from "@t3tools/client-runtime/composer-editor/inline-context-references";
 import { threadContextRecord } from "@t3tools/shared/composerContextReferences";
 import { threadContextReference } from "./lib/composerContextRecords";
 
