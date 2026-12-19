@@ -302,6 +302,24 @@ Section template:
   upstream's one-line bootstrap script. Keep it separate, so upstream edits to that line do not
   conflict. It must listen on `window`, to run before the bootstrap's listener on `document`.
 
+#### Links in thread details
+
+- What: The thread details panel on web and desktop has a **Links** row. It is always there, shows
+  the link count (also `0`), and starts closed. Open, it lists each web, pull request, and file link
+  in the thread's user and assistant messages once, in the order the conversation first writes
+  them, drawn as the chat draws them, with filters by kind. Opening it in a thread with unloaded
+  history downloads the transcript once to read the earlier messages; until then the count ends in
+  `+`. Mobile does not have it.
+- Why: Finding a link meant reading the thread again message by message.
+- Merge notes: No server, contract, or database change: it reads upstream's thread transcript
+  endpoint and keeps only the extracted links in memory. Upstream seams are the `links` item and
+  block in `threadDetailsItems.ts`, one block in `ThreadDetailsPanel.tsx`, and one selector in
+  `ThreadDetailsCard.tsx` that keeps the scrolling list out of the density measurement. The row
+  copies the collapsible row of the usage limits block, so restyle both together. Links render
+  through `ChatMarkdown`, so a click does what it does in the chat; do not copy link handling. It
+  has no jump to the source message, and omits citations and thread links. If upstream ships its
+  own links or sources list, delete ours.
+
 #### Codex visualization links
 
 - What: Codex's private `visualize` markers render as file links to the generated HTML, and copy as
