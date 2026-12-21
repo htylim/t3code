@@ -133,6 +133,8 @@ const previousWorktreeSeedAtomFamily = Atom.family((key: string) => {
 export interface BranchToolbarHandle {
   openBranchPicker: () => void;
   usePreviousWorktree: () => void;
+  /** Switches between the current checkout and a new worktree. Returns false when the workspace is fixed. */
+  toggleWorkspaceMode: () => boolean;
 }
 
 interface BranchToolbarProps {
@@ -803,10 +805,19 @@ export const BranchToolbar = memo(function BranchToolbar({
         onUsePreviousWorktree();
         onComposerFocusRequest?.();
       },
+      toggleWorkspaceMode: () => {
+        if (!showGitControls || envModeLocked || forceNewWorktree) return false;
+        onEnvModeChange(effectiveEnvMode === "worktree" ? "local" : "worktree");
+        return true;
+      },
     }),
     [
       canUsePreviousWorktree,
+      effectiveEnvMode,
+      envModeLocked,
+      forceNewWorktree,
       onComposerFocusRequest,
+      onEnvModeChange,
       onUsePreviousWorktree,
       previousWorktreeSeed,
       showGitControls,

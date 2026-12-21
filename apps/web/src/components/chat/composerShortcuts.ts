@@ -13,6 +13,7 @@ const COMPOSER_SHORTCUT_KEYS = [
   "composer.effort",
   "composer.mode",
   "composer.workspace",
+  "composer.toggleWorkspace",
   "composer.branch",
   "composer.previousWorktree",
 ] as const satisfies readonly KeybindingCommand[];
@@ -48,6 +49,9 @@ export function composerShortcutCommands(
     "composer.effort": openControl(composerRef, "composer.effort"),
     "composer.mode": openControl(composerRef, "composer.mode"),
     "composer.workspace": openControl(composerRef, "composer.workspace"),
+    "composer.toggleWorkspace": ({ event }) => {
+      if (!event.repeat) return branchToolbarRef.current?.toggleWorkspaceMode() ?? false;
+    },
     "composer.branch": ({ event }) => {
       if (!event.repeat) branchToolbarRef.current?.openBranchPicker();
     },

@@ -309,7 +309,10 @@ Section template:
 - What: **Thread: Rename** (F2), **Settle and new** (Cmd/Ctrl+W when no terminal or right panel is
   open), previous/next/first/last prompt navigation (no default shortcuts), **Chat: New Local
   (Continue Workspace)** (no default shortcut), and **Chat: Start Side Chat** (Mod+T, command ID
-  `chat.newSide`). All appear in Settings → Keybindings and the command palette.
+  `chat.newSide`). These appear in Settings → Keybindings and the command palette.
+  **Composer: Toggle Workspace** (no default shortcut, command ID `composer.toggleWorkspace`)
+  switches a new thread between Current checkout and New worktree. It appears only in
+  Settings → Keybindings, like the other composer control shortcuts.
 - Why: Common thread actions without the mouse.
 - Merge notes: Cmd+W closes terminals and right-panel tabs first (upstream behavior), then settles.
   Prompt navigation moves by prompt index through the minimap's selection, not by scroll pixels.
