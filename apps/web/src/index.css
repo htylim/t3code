@@ -2741,9 +2741,15 @@ code {
    row so theme sidebar tokens apply. sRGB, because OKLab leaves the tray black on black. */
 @layer components {
   .sidebar-shelf-tray,
-  .sidebar-shelf-footer {
+  .sidebar-shelf-footer,
+  .sidebar-shelf-dock {
     --sidebar-shelf-tray: color-mix(in srgb, var(--sidebar), var(--sidebar-foreground) 5%);
     --sidebar-shelf-tray-lip: color-mix(in srgb, var(--sidebar-foreground) 9%, transparent);
+    --sidebar-shelf-tray-lift: color-mix(in srgb, black 10%, transparent);
+  }
+
+  .sidebar-shelf-tray,
+  .sidebar-shelf-footer {
     background-color: var(--sidebar-shelf-tray);
   }
 
@@ -2760,12 +2766,12 @@ code {
     padding-top: var(--sidebar-content-inset);
   }
 
-  .dark :is(.sidebar-shelf-tray, .sidebar-shelf-footer) {
+  .dark :is(.sidebar-shelf-tray, .sidebar-shelf-footer, .sidebar-shelf-dock) {
     --sidebar-shelf-tray: color-mix(in srgb, var(--sidebar), var(--sidebar-foreground) 7%);
+    --sidebar-shelf-tray-lift: color-mix(in srgb, black 45%, transparent);
   }
 
   .sidebar-shelf-tray:is([data-shelf-tray-edge="top"], [data-shelf-tray-edge="single"]) {
-    --sidebar-shelf-tray-lift: color-mix(in srgb, black 10%, transparent);
     margin-top: 0.5rem;
     border-start-start-radius: var(--radius-md);
     border-start-end-radius: var(--radius-md);
@@ -2773,10 +2779,6 @@ code {
       inset 0 1px 0 var(--sidebar-shelf-tray-lip),
       0 -6px 12px -6px var(--sidebar-shelf-tray-lift),
       0 var(--sidebar-shelf-tray-gap) 0 var(--sidebar-shelf-tray);
-  }
-
-  .dark .sidebar-shelf-tray:is([data-shelf-tray-edge="top"], [data-shelf-tray-edge="single"]) {
-    --sidebar-shelf-tray-lift: color-mix(in srgb, black 45%, transparent);
   }
 
   .sidebar-shelf-tray[data-shelf-tray-edge="bottom"] {
@@ -2788,6 +2790,25 @@ code {
     ~ .sidebar-shelf-tray:is([data-shelf-tray-edge="top"], [data-shelf-tray-edge="single"]) {
     margin-top: -1px;
     box-shadow: 0 var(--sidebar-shelf-tray-gap) 0 var(--sidebar-shelf-tray);
+  }
+
+  /* Fork: the shelf dock (ForkShelfDock.tsx) takes at most a part of the sidebar column. The
+     20rem keeps the header, the footer and about two Active rows. The 2.75rem keeps the tabs. */
+  .sidebar-shelf-dock {
+    max-height: max(
+      2.75rem,
+      min(calc(var(--sidebar-shelf-dock-height-fraction) * 100%), calc(100% - 20rem))
+    );
+  }
+
+  /* The drawer is one tray for the open shelf, so its rows do not paint tray parts. */
+  .sidebar-shelf-dock-drawer {
+    background-color: var(--sidebar-shelf-tray);
+    border-start-start-radius: var(--radius-lg);
+    border-start-end-radius: var(--radius-lg);
+    box-shadow:
+      inset 0 1px 0 var(--sidebar-shelf-tray-lip),
+      0 -6px 12px -6px var(--sidebar-shelf-tray-lift);
   }
 }
 

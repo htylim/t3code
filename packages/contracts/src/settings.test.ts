@@ -382,7 +382,7 @@ describe("server model preferences", () => {
   });
 });
 
-describe.each(["forkFullSnoozedCards", "forkUiChanges"] as const)(
+describe.each(["forkFullSnoozedCards", "forkSidebarShelfDock", "forkUiChanges"] as const)(
   "ClientSettings %s",
   (settingKey) => {
     it("enables the preference for older saved settings", () => {

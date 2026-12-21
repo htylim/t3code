@@ -518,6 +518,8 @@ export const ClientSettingsSchema = Schema.Struct({
   ),
   // Fork: loose Snoozed threads show as full cards and grouped ones as two-line rows.
   forkFullSnoozedCards: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  // Fork: the Working, Snoozed and Settled shelves show as tabs docked above the sidebar footer.
+  forkSidebarShelfDock: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   forkUiChanges: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   forkUseH3Wordmark: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   forkWorkingThreadsLeaveGroup: Schema.Boolean.pipe(

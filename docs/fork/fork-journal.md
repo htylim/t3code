@@ -153,13 +153,59 @@ Section template:
 #### Shelf trays and Fork UI Changes
 
 - What: Settings → Fork → **Fork UI Changes** (device-local, on by default) gates small interface
-  changes. When on, Working, Snoozed, and Settled sit on full-width tinted trays that continue
-  through the footer, and shelf headers show horizontal lines.
+  changes. When on, and with the shelf dock off, Working, Snoozed, and Settled sit on full-width
+  tinted trays that continue through the footer, and shelf headers show horizontal lines.
 - Why: Tell a shelf row from an Active row even when its header has scrolled away.
 - Merge notes: Upstream theme CSS can only target `data-` attributes and exposes none for shelf
   rows, so the trays stay fork CSS. The list stays flat for drag and drop, so each row paints its
   own part of the tray. Thread group headings are tray rows too; members a collapsed group hides
   are not. Mix the tint in sRGB; OKLab gives a near-black tray on the default dark sidebar.
+
+#### Shelf dock
+
+- What: Settings → Fork → **Shelf dock** (`forkSidebarShelfDock`, device-local, on by default).
+  Working, Snoozed and Settled show as a row of tabs above the sidebar footer. One shelf opens at a
+  time, in a panel above the tabs. The panel is as tall as its rows up to a limit, then it scrolls.
+  The user drags the top edge of the panel to change the limit. A shelf with no thread keeps a
+  dimmed tab, and its panel shows one line that says the shelf has no thread. The Working tab
+  shows only when the Working section is on. A closed shelf does not show the open thread. A
+  thread dropped on the Settled tab settles. When off, the sidebar is the upstream one. Web and
+  desktop.
+- Why: Shelf headers in the thread list looked like thread rows, and an open shelf pushed Active
+  out of view.
+- Merge notes: Upstream still builds one flat list. `ForkShelfDockList` replaces the `<ul>` tag of
+  the list in `Sidebar.tsx`. It splits the list children at the first `SidebarSectionHeader` and
+  renders the rest through a portal into `ForkShelfDockSlot`, between the list and the footer. The
+  rows stay the elements that upstream made. If upstream wraps or renames the shelf headers, the
+  dock finds none and the upstream shelves show: the `fork shelf dock` test in
+  `Sidebar.browser.test.tsx` fails then.
+  The other seams in `Sidebar.tsx` are each one expression: the three shelf expanded states
+  (`useForkShelfDockShelfExpanded`), the visible shelf rows (`useForkShelfDockShelfRows`),
+  `shelfTrayEdges`, `isContextDrag` and the drag scroll check (`forkShelfDockOwnsDrag`), the
+  sorting strategy, the collision detection, the action sweep list, and the drag reach
+  (`resolveForkShelfDockDragReachExcess`). `SortableSidebarMarker` is exported for the tabs. A tab
+  keeps the row id, test id, `aria-expanded` and marker id of the upstream header, so keyboard
+  navigation, tests and the drop on Settled work unchanged. Rows in the dock do not sort. A drag
+  from the dock is a context drag, the same as upstream Working rows.
+  Upstream lists the open thread as a row below a collapsed shelf header. The dock removes that
+  row from the visible shelf rows, so selection and thread jumps do not use a row that is not on
+  screen. The tab of that shelf takes the route reveal of that row (`revealOpenThread`). If it did
+  not, the reveal would stay pending and undo the next project filter.
+  The drag reach seam repeats the upstream height of one hint row (`36 * scale + 1`). If upstream
+  changes how it sizes the drag reach, change that seam with it.
+  Upstream gives Working and Snoozed no header while they have no thread. The dock opens those
+  two from its own open-shelf state. A shelf with a header still opens through the upstream
+  toggle. An empty open Settled shelf shows the upstream drop hint in the place of the empty
+  line while a thread drags.
+  A new prop on `SidebarSectionHeader` is a type error in `ForkShelfDock.tsx`
+  (`HandledShelfHeaderProp`): show the prop on the tab, or add it to that list.
+  The dock keeps its open shelf and height in its own local storage keys and does not write the
+  upstream expanded keys. `Sidebar.browser.test.tsx` turns the dock off with one mock of
+  `useForkShelfDockEnabled`, so upstream tests cover the upstream shelves. Only the
+  `fork shelf dock` test turns it on.
+  Upstream scenarios and the client metrics script start the real app with default settings, so
+  they get the dock. A script fails there if it sets an upstream expanded key, opens two shelves,
+  or expects the row of the open thread below a closed shelf header.
 
 #### Snoozed and Settled row layouts
 

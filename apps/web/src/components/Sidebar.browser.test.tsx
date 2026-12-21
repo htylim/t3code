@@ -61,6 +61,7 @@ import { THREAD_JUMP_HINT_SHOW_DELAY_MS } from "./Sidebar.logic";
 import { requestSidebarProjectFilterScope } from "../sidebarProjectFilterBus";
 import { useUiStateStore } from "../uiStateStore";
 import { SortableThreadRow } from "./sidebar/SidebarThreadRow";
+import { useForkShelfDockEnabled } from "./sidebar/useForkShelfDockEnabled";
 import { SharedTooltipProvider } from "./ui/shared-tooltip";
 import { SidebarProvider } from "./ui/sidebar";
 
@@ -93,6 +94,10 @@ vi.mock(import("../state/server"), async (original) => {
 vi.mock("../commandPaletteBus", () => ({
   openCommandPalette: vi.fn(),
   isCommandPaletteOpen: () => false,
+}));
+// Fork: these tests cover the upstream shelves. Only "fork shelf dock" turns the dock on.
+vi.mock("./sidebar/useForkShelfDockEnabled", () => ({
+  useForkShelfDockEnabled: vi.fn(() => false),
 }));
 vi.mock("./sidebar/SidebarChrome", () => ({
   SidebarChromeHeader: () => null,
@@ -1749,5 +1754,99 @@ describe("sidebar thread project name", () => {
     await expect
       .element(screen.getByRole("button", { name: "Thread 0, storefront" }))
       .toBeInTheDocument();
+  });
+});
+
+describe("fork shelf dock", () => {
+  // Guards the contract with the upstream sidebar: the dock finds the shelf headers and their
+  // rows among the children of the thread list. Without them it shows the upstream shelves.
+  it("moves the shelves into tabs and opens one at a time", async () => {
+    using stack = new DisposableStack();
+    vi.mocked(useForkShelfDockEnabled).mockReturnValue(true);
+    stack.defer(() => vi.mocked(useForkShelfDockEnabled).mockReturnValue(false));
+    const proj = project("t3code");
+    const thread = (id: string, shelfFields: Parameters<typeof makeThreadFixture>[0] = {}) =>
+      makeThreadFixture({
+        environmentId: proj.environmentId,
+        projectId: proj.id,
+        id: ThreadId.make(id),
+        title: id,
+        ...shelfFields,
+      });
+    vi.mocked(useProjects).mockReturnValue([proj]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([
+      thread("active-thread"),
+      thread("snoozed-thread", {
+        snoozedAt: "2026-01-01T00:00:00.000Z",
+        snoozedUntil: "2099-01-01T00:00:00.000Z",
+      }),
+      thread("settled-thread", {
+        settledOverride: "settled",
+        settledAt: "2026-01-01T00:00:00.000Z",
+      }),
+    ]);
+    vi.mocked(useServerConfigs).mockReturnValue(
+      new Map([
+        [proj.environmentId, { environment: { environmentId: proj.environmentId } } as never],
+      ]),
+    );
+    vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+    vi.mocked(useHandleNewThread).mockReturnValue({
+      activeDraftThread: null,
+      activeThread: null,
+      defaultProjectRef: { environmentId: proj.environmentId, projectId: proj.id },
+      defaultProjectFallbackReady: true,
+      handleNewThread: vi.fn().mockResolvedValue(null),
+      routeDraftId: null,
+      routeThreadRef: null,
+    });
+
+    await using screen = await render(
+      <SidebarProvider>
+        <div className="flex h-150 w-64 min-w-0 flex-col overflow-hidden">
+          <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+        </div>
+      </SidebarProvider>,
+    );
+    const dock = () =>
+      screen.container.querySelector<HTMLElement>('[data-slot="sidebar-shelf-dock"]')!;
+    const drawer = () => dock().querySelector('[data-slot="sidebar-shelf-dock-drawer"]');
+    const rowIsInDock = (threadId: string) => {
+      const row = screen.container.querySelector(`[data-thread-item$="${threadId}"]`);
+      return row === null ? null : dock().contains(row);
+    };
+    const workingTab = screen.getByTestId("sidebar-working-shelf-toggle");
+    const snoozedTab = screen.getByTestId("sidebar-snoozed-shelf-toggle");
+    const settledTab = screen.getByTestId("sidebar-settled-shelf-toggle");
+
+    // All shelves start closed.
+    await expect.element(settledTab).toHaveAttribute("aria-expanded", "false");
+    expect(dock().contains(settledTab.element())).toBe(true);
+    expect(drawer()).toBeNull();
+    expect(rowIsInDock("active-thread")).toBe(false);
+
+    // Upstream gives a shelf with no thread no header. Its tab opens an empty panel.
+    await userEvent.click(workingTab);
+    await expect.element(workingTab).toHaveAttribute("aria-expanded", "true");
+    expect(drawer()?.querySelector('[data-slot="sidebar-shelf-dock-empty"]')).not.toBeNull();
+    expect(dock().querySelector("[data-thread-item]")).toBeNull();
+
+    await userEvent.click(settledTab);
+    await expect.element(screen.getByText("settled-thread")).toBeVisible();
+    await expect.element(workingTab).toHaveAttribute("aria-expanded", "false");
+    expect(drawer()?.querySelector('[data-slot="sidebar-shelf-dock-empty"]')).toBeNull();
+    expect(rowIsInDock("settled-thread")).toBe(true);
+    expect(rowIsInDock("active-thread")).toBe(false);
+
+    // A second shelf replaces the open one.
+    await userEvent.click(snoozedTab);
+    await expect.element(screen.getByText("snoozed-thread")).toBeVisible();
+    await expect.element(settledTab).toHaveAttribute("aria-expanded", "false");
+    expect(rowIsInDock("snoozed-thread")).toBe(true);
+    expect(rowIsInDock("settled-thread")).toBeNull();
+
+    await userEvent.click(snoozedTab);
+    await expect.element(snoozedTab).toHaveAttribute("aria-expanded", "false");
+    expect(drawer()).toBeNull();
   });
 });

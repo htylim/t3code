@@ -495,6 +495,13 @@ const SETTINGS_SEARCH_ITEMS = [
     forkOnly: true,
   },
   {
+    id: "fork-sidebar-shelf-dock",
+    title: msg("Shelf dock"),
+    to: "/settings/fork",
+    searchTerms: ["sidebar shelves tabs drawer panel bottom working snoozed settled"],
+    forkOnly: true,
+  },
+  {
     id: "fork-wordmark",
     title: msg("Use H3 wordmark"),
     to: "/settings/fork",

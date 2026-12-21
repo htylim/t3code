@@ -19,6 +19,7 @@ export function ForkSettings() {
   const searchableSetting = useSearchableSetting();
   const forkUiChanges = useClientSettings((settings) => settings.forkUiChanges);
   const forkFullSnoozedCards = useClientSettings((settings) => settings.forkFullSnoozedCards);
+  const forkSidebarShelfDock = useClientSettings((settings) => settings.forkSidebarShelfDock);
   const forkUseH3Wordmark = useClientSettings((settings) => settings.forkUseH3Wordmark);
   const forkWorkingThreadsLeaveGroup = useClientSettings(
     (settings) => settings.forkWorkingThreadsLeaveGroup,
@@ -49,6 +50,31 @@ export function ForkSettings() {
               aria-label={gt`Fork UI Changes`}
               checked={forkUiChanges}
               onCheckedChange={(checked) => persistClientSettingsPatch({ forkUiChanges: checked })}
+            />
+          }
+        />
+        <SettingsRow
+          {...searchableSetting("fork-sidebar-shelf-dock")}
+          description={gt`Show the Working, Snoozed and Settled shelves as tabs at the bottom of the sidebar. One shelf opens at a time, in a panel above the tabs. Turn off for the original shelves. Saved on this device.`}
+          resetAction={
+            forkSidebarShelfDock !== DEFAULT_CLIENT_SETTINGS.forkSidebarShelfDock ? (
+              <SettingResetButton
+                ariaLabel={gt`Shelf dock`}
+                onClick={() =>
+                  persistClientSettingsPatch({
+                    forkSidebarShelfDock: DEFAULT_CLIENT_SETTINGS.forkSidebarShelfDock,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <Switch
+              aria-label={gt`Shelf dock`}
+              checked={forkSidebarShelfDock}
+              onCheckedChange={(checked) =>
+                persistClientSettingsPatch({ forkSidebarShelfDock: checked })
+              }
             />
           }
         />

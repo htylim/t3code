@@ -324,6 +324,19 @@ import {
   SidebarSectionHeader,
   SidebarSectionPlaceholder,
 } from "./sidebar/SidebarListMarkers";
+import { ForkShelfDockList, ForkShelfDockSlot } from "./sidebar/ForkShelfDock";
+import {
+  createForkShelfDockCollisionDetection,
+  resolveForkShelfDockDragReachExcess,
+  resolveForkShelfDockSweepList,
+} from "./sidebar/ForkShelfDock.drag";
+import { forkShelfDockOwnsDrag } from "./sidebar/ForkShelfDock.logic";
+import {
+  useForkShelfDockShelfExpanded,
+  useForkShelfDockShelfRows,
+  useForkShelfDockSortingStrategy,
+} from "./sidebar/useForkShelfDock";
+import { useForkShelfDockEnabled } from "./sidebar/useForkShelfDockEnabled";
 
 declare module "@tanstack/react-router" {
   interface HistoryState {
@@ -417,8 +430,9 @@ function SidebarSortableContext({
         snoozedThreadCount,
       })
     : IDLE_SORTING_STRATEGY;
+  const shelfDockStrategy = useForkShelfDockSortingStrategy(strategy, items);
   return (
-    <SortableContext items={items.map(sidebarListItemId)} strategy={strategy}>
+    <SortableContext items={items.map(sidebarListItemId)} strategy={shelfDockStrategy}>
       {children}
     </SortableContext>
   );
@@ -586,20 +600,17 @@ function useSidebarThreads(input: {
   );
   // Minute-quantized clocks would delay second-precise snooze wakes by up to a minute.
   const snoozeWakeClock = useSnoozeWakeClock(threads);
-  const [settledShelfExpanded, setSettledShelfExpanded] = useLocalStorage(
-    SETTLED_SHELF_EXPANDED_KEY,
-    false,
-    Schema.Boolean,
+  const [settledShelfExpanded, setSettledShelfExpanded] = useForkShelfDockShelfExpanded(
+    "settled",
+    useLocalStorage(SETTLED_SHELF_EXPANDED_KEY, false, Schema.Boolean),
   );
-  const [snoozedShelfExpanded, setSnoozedShelfExpanded] = useLocalStorage(
-    SNOOZED_SHELF_EXPANDED_KEY,
-    false,
-    Schema.Boolean,
+  const [snoozedShelfExpanded, setSnoozedShelfExpanded] = useForkShelfDockShelfExpanded(
+    "snoozed",
+    useLocalStorage(SNOOZED_SHELF_EXPANDED_KEY, false, Schema.Boolean),
   );
-  const [workingShelfExpanded, setWorkingShelfExpanded] = useLocalStorage(
-    WORKING_SHELF_EXPANDED_KEY,
-    false,
-    Schema.Boolean,
+  const [workingShelfExpanded, setWorkingShelfExpanded] = useForkShelfDockShelfExpanded(
+    "working",
+    useLocalStorage(WORKING_SHELF_EXPANDED_KEY, false, Schema.Boolean),
   );
   // Shared with the old per-project sidebar, so folders keep their open state.
   const projectExpandedById = useUiStateStore((store) => store.projectExpandedById);
@@ -664,7 +675,7 @@ function useSidebarThreads(input: {
     renderedSettledThreads,
     visibleSnoozedThreads,
     visibleWorkingThreads,
-  } = shelves;
+  } = useForkShelfDockShelfRows(shelves);
   const projectFolders =
     folderGroups === null
       ? null
@@ -1139,6 +1150,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   );
   const folderRowsMultiline = useClientSettings((settings) => settings.boringSidebarMultilineRows);
   const fullSnoozedCards = useClientSettings((settings) => settings.forkFullSnoozedCards);
+  const forkShelfDock = useForkShelfDockEnabled();
+  const [shelfDockSlot, setShelfDockSlot] = useState<HTMLDivElement | null>(null);
   const groupTintEnabled = useClientSettings((settings) => settings.sidebarThreadGroupTint);
   const storedRowLayout = useClientSettings((settings) => settings.sidebarRowLayout);
   const newThreadContext = useHandleNewThread();
@@ -2105,7 +2118,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const isContextDrag =
     projectFolders !== null ||
     dragState?.contextDrag === true ||
-    dragState?.activeSection === "working";
+    dragState?.activeSection === "working" ||
+    forkShelfDockOwnsDrag(forkShelfDock, dragState?.activeSection);
   const dragTargetSection = isContextDrag ? null : (dragState?.targetSection ?? null);
   const finishThreadDrag = (started: boolean) => {
     dragSensorRef.current = null;
@@ -2315,7 +2329,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         onPending: () => {},
         onStart: () => sweepTo(originKey),
         onMove: ({ y }) =>
-          sweepTo(threadListRef.current && sidebarThreadKeyAtY(threadListRef.current, y)),
+          sweepTo(
+            threadListRef.current &&
+              sidebarThreadKeyAtY(
+                resolveForkShelfDockSweepList(threadListRef.current, shelfDockSlot, originKey),
+                y,
+              ),
+          ),
         onEnd: () => {
           const keys = sweptKeys.filter(canApply);
           if (action === "settle") {
@@ -2413,7 +2433,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       16;
     // dnd-kit compensates for the headers above the lifted row once, on pickup.
     dragScrollRef.current =
-      viewport && projectFolders === null && activeSection !== "working" && !draggedGroup
+      viewport &&
+      projectFolders === null &&
+      activeSection !== "working" &&
+      !forkShelfDockOwnsDrag(forkShelfDock, activeSection) &&
+      !draggedGroup
         ? {
             viewport,
             top: viewport.scrollTop,
@@ -2478,6 +2502,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         renderedSettledThreads.length === 0 ||
           (activeSection === "settled" && renderedSettledThreads.length === 1),
       );
+    // Fork: the shelf dock list has no Settled hint and no shelf header that gives its free space.
+    const shelfDockReachExcess =
+      forkShelfDock && list
+        ? resolveForkShelfDockDragReachExcess(
+            list,
+            renderedSettledThreads.length === 0 ? 36 * scale + 1 : 0,
+          )
+        : 0;
     setDragState({
       activeKey,
       activeSection,
@@ -2491,6 +2523,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         hints * (36 * scale + 1) +
         cardGrowth -
         (firstShelf ? Number.parseFloat(getComputedStyle(firstShelf).marginTop) : 0) -
+        shelfDockReachExcess -
         (viewport && dragScrollRef.current
           ? Math.max(
               0,
@@ -2622,9 +2655,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     }
   }, [cancelThreadDrag, dragState, sidebarListItems]);
   const forkUiChanges = useClientSettings((settings) => settings.forkUiChanges);
-  const shelfTrayEdges = forkUiChanges
-    ? sidebarShelfTrayEdges(sidebarListItems, settledShelfExpanded && hiddenSettledCount > 0)
-    : NO_SHELF_TRAY_EDGES;
+  const shelfTrayEdges =
+    forkUiChanges && !forkShelfDock
+      ? sidebarShelfTrayEdges(sidebarListItems, settledShelfExpanded && hiddenSettledCount > 0)
+      : NO_SHELF_TRAY_EDGES;
   // Only order, section, or draft changes need layout reads and motion.
   const listMotionLayoutKey = [
     sidebarListItemsKey,
@@ -2787,6 +2821,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           items: sidebarListItems,
           activationY: dragActivationY ?? null,
         });
+  const shelfDockCollisionDetection = forkShelfDock
+    ? createForkShelfDockCollisionDetection({
+        detection: dndCollisionDetection,
+        items: sidebarListItems,
+        dock: shelfDockSlot,
+        isValidTarget: (id) => draggedKey !== undefined && planDrop(draggedKey, id) !== null,
+      })
+    : dndCollisionDetection;
   const handleThreadDragEnd = (event: DragEndEvent) => {
     if (projectFolders !== null) return;
     // dnd-kit publishes `over` in an effect, one commit behind the measured collisions.
@@ -4185,7 +4227,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             <DndContext
               sensors={dndSensors}
               autoScroll={isContextDrag ? false : SIDEBAR_AUTO_SCROLL}
-              collisionDetection={dndCollisionDetection}
+              collisionDetection={shelfDockCollisionDetection}
               modifiers={dndModifiers}
               onDragStart={handleThreadDragStart}
               onDragOver={handleThreadDragOver}
@@ -4201,7 +4243,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 routeThreadKey={routeRowThreadKey}
                 snoozedThreadCount={snoozedThreads.length}
               >
-                <ul
+                <ForkShelfDockList
+                  dockSlot={shelfDockSlot}
+                  openThreadKey={routeRowThreadKey}
+                  openThreadSection={sectionByThreadKey.get(routeRowThreadKey ?? "")}
+                  revealOpenThread={revealActiveRow}
+                  workingShelfEnabled={workingShelfEnabled}
+                  actionSweepActive={actionSweep !== null}
                   ref={attachTreeRef}
                   // Presentation flattens VoiceOver's list interaction boundary while preserving descendant
                   // controls.
@@ -4698,12 +4746,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       </button>
                     </li>
                   ) : null}
-                </ul>
+                </ForkShelfDockList>
               </SidebarSortableContext>
             </DndContext>
           ) : null}
         </SidebarGroup>
       </SidebarContent>
+      <ForkShelfDockSlot ref={setShelfDockSlot} />
       <div className={shelfTrayEdges.size > 0 ? "sidebar-shelf-footer" : undefined}>
         <SidebarChromeFooter isElectron={isElectron} />
       </div>
