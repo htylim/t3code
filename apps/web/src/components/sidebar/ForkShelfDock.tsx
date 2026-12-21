@@ -570,7 +570,7 @@ function ForkShelfDockResizeHandle() {
     >
       <span
         aria-hidden
-        className="h-0.75 w-8 rounded-full bg-sidebar-foreground/20 transition-colors group-hover/shelf-dock-resize:bg-sidebar-foreground/45 group-focus-visible/shelf-dock-resize:bg-primary group-active/shelf-dock-resize:bg-sidebar-foreground/60"
+        className="h-0.75 w-8 rounded-full bg-sidebar-foreground/30 opacity-0 transition-opacity group-hover/shelf-dock-resize:opacity-100 group-focus-visible/shelf-dock-resize:bg-primary group-focus-visible/shelf-dock-resize:opacity-100 group-active/shelf-dock-resize:opacity-100"
       />
     </div>
   );
