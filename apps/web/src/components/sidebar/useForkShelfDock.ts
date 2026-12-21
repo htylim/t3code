@@ -69,8 +69,9 @@ export function useForkShelfDockShelfRows<ShelfRows extends ForkShelfDockShelfRo
 }
 
 /**
- * Read and write the dock height limit that the user set with the resize handle. The limit is a
- * part of the sidebar column height. Null means the default.
+ * Read and write the dock height that the user set with the resize handle, as a part of the
+ * sidebar column height. A shelf with rows opens at this height, also when its rows are fewer.
+ * Null means that the dock is as tall as its rows, up to the default limit.
  */
 export function useForkShelfDockHeightFraction() {
   return useLocalStorage(HEIGHT_FRACTION_STORAGE_KEY, null, HeightFraction);

@@ -4,7 +4,6 @@ import {
   keepForkShelfDockOpenShelfRows,
   partitionForkShelfDockNodes,
   resolveForkShelfDockOpenShelf,
-  resolveForkShelfDockResizedHeightFraction,
 } from "./ForkShelfDock.logic";
 
 /** Read the shelf name of a test node such as `header:settled`, else null. */
@@ -85,39 +84,5 @@ describe("keepForkShelfDockOpenShelfRows", () => {
       renderedSettledThreads: [],
       settledCount: 40,
     });
-  });
-});
-
-describe("resolveForkShelfDockResizedHeightFraction", () => {
-  const column = { columnHeight: 1000, startHeightFraction: 0.55 };
-
-  it.each([
-    // A long shelf fills the limit, so the limit follows the pointer in the two directions.
-    { name: "long shelf, pointer up", allRowsHeight: 2000, pointerHeight: 700, next: 0.7 },
-    { name: "long shelf, pointer down", allRowsHeight: 2000, pointerHeight: 300, next: 0.3 },
-    // A short shelf has its handle below the limit. A pointer above the rows changes nothing.
-    {
-      name: "short shelf, pointer above its rows",
-      allRowsHeight: 250,
-      pointerHeight: 400,
-      next: 0.55,
-    },
-    {
-      name: "short shelf, pointer above the limit",
-      allRowsHeight: 250,
-      pointerHeight: 700,
-      next: 0.7,
-    },
-    {
-      name: "short shelf, pointer into its rows",
-      allRowsHeight: 250,
-      pointerHeight: 200,
-      next: 0.2,
-    },
-    { name: "pointer below the minimum", allRowsHeight: 250, pointerHeight: 20, next: 0.15 },
-  ])("$name: $next", ({ allRowsHeight, pointerHeight, next }) => {
-    expect(
-      resolveForkShelfDockResizedHeightFraction({ ...column, allRowsHeight, pointerHeight }),
-    ).toBe(next);
   });
 });

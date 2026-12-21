@@ -3,7 +3,10 @@ export const FORK_SHELF_DOCK_SHELVES = ["working", "snoozed", "settled"] as cons
 
 export type ForkShelfDockShelf = (typeof FORK_SHELF_DOCK_SHELVES)[number];
 
-/** The dock height limit as a part of the sidebar column height, when the user set none. */
+/**
+ * The dock height limit as a part of the sidebar column height, when the user set no height.
+ * Then the dock is as tall as its rows, up to this limit.
+ */
 export const FORK_SHELF_DOCK_DEFAULT_HEIGHT_FRACTION = 0.55;
 export const FORK_SHELF_DOCK_MIN_HEIGHT_FRACTION = 0.15;
 export const FORK_SHELF_DOCK_MAX_HEIGHT_FRACTION = 0.85;
@@ -72,27 +75,6 @@ export function clampForkShelfDockHeightFraction(heightFraction: number): number
     FORK_SHELF_DOCK_MAX_HEIGHT_FRACTION,
     Math.max(FORK_SHELF_DOCK_MIN_HEIGHT_FRACTION, heightFraction),
   );
-}
-
-/**
- * Resolve the dock height limit while the user drags the resize handle. The limit follows the
- * pointer. A drawer with few rows is shorter than the limit, so its handle is below the limit:
- * there the limit goes down only when the pointer makes the drawer shorter.
- */
-export function resolveForkShelfDockResizedHeightFraction(input: {
-  /** The distance from the dock bottom up to the pointer. */
-  readonly pointerHeight: number;
-  /** The dock height that shows all rows of the open shelf. */
-  readonly allRowsHeight: number;
-  readonly columnHeight: number;
-  /** The limit when the drag started. */
-  readonly startHeightFraction: number;
-}): number {
-  const pointerHeightFraction = clampForkShelfDockHeightFraction(
-    input.pointerHeight / input.columnHeight,
-  );
-  if (input.pointerHeight < input.allRowsHeight) return pointerHeightFraction;
-  return Math.max(pointerHeightFraction, input.startHeightFraction);
 }
 
 /** A shelf header found in the list, with the nodes that follow it. */

@@ -28,7 +28,6 @@ import {
   FORK_SHELF_DOCK_SHELVES,
   partitionForkShelfDockNodes,
   resolveForkShelfDockOpenShelf,
-  resolveForkShelfDockResizedHeightFraction,
   type ForkShelfDockShelf,
   type ForkShelfDockShelfNodes,
 } from "./ForkShelfDock.logic";
@@ -66,6 +65,8 @@ const SHELF_BY_HEADER_MARKER = {
 } as const satisfies Record<ShelfHeaderProps["marker"], ForkShelfDockShelf>;
 
 const DOCK_SELECTOR = '[data-slot="sidebar-shelf-dock"]';
+/** The pointer travel that starts a resize. A click that moves less does not set a height. */
+const RESIZE_START_DISTANCE_PX = 3;
 const NO_SHELF_ROWS: readonly ReactNode[] = [];
 const SIDEBAR_ROW_SELECTOR = "[data-sidebar-row]";
 /** A tab is as wide as its text plus an equal part of the free space, so a long label is not cut. */
@@ -102,6 +103,7 @@ export function ForkShelfDockSlot({ ref }: { ref: Ref<HTMLDivElement> }) {
     <div
       ref={ref}
       data-slot="sidebar-shelf-dock"
+      data-height-set={heightFraction === null ? undefined : ""}
       className="sidebar-shelf-dock flex min-h-0 shrink-0 flex-col"
       style={
         {
@@ -259,7 +261,7 @@ function ForkShelfDockPanel({
   const openShelfNodes = openShelf === null ? undefined : shelfNodesByShelf.get(openShelf);
   const openShelfHeader = openShelfNodes?.header.props;
   return (
-    <div ref={attachForkShelfDockTree} className="flex min-h-0 flex-col">
+    <div ref={attachForkShelfDockTree} className="flex min-h-0 grow flex-col">
       {openShelf === null ? null : (
         <ForkShelfDockDrawer
           key={openShelf}
@@ -373,9 +375,10 @@ function ForkShelfDockTabButton({
 }
 
 /**
- * Render the rows of the open shelf in a panel above the tabs. The panel is as tall as its
- * rows, up to the dock height limit. Past the limit it scrolls. A shelf with no thread shows
- * `emptyMessage`. `dropHintShown` hides it while the upstream Settled drop hint is in its place.
+ * Render the rows of the open shelf in a panel above the tabs. With no height set, the panel is
+ * as tall as its rows, up to the default limit. With a height set, the panel fills that height.
+ * Past the height it scrolls. A shelf with no thread shows `emptyMessage`. `dropHintShown` hides
+ * it while the upstream Settled drop hint is in its place.
  */
 function ForkShelfDockDrawer({
   shelf,
@@ -414,7 +417,7 @@ function ForkShelfDockDrawer({
       aria-label={label}
       data-slot="sidebar-shelf-dock-drawer"
       data-shelf={shelf}
-      className="sidebar-shelf-dock-drawer relative flex min-h-0 flex-col"
+      className="sidebar-shelf-dock-drawer relative flex min-h-0 grow flex-col"
     >
       {emptyMessage === null ? <ForkShelfDockResizeHandle /> : null}
       <ScrollArea
@@ -454,17 +457,28 @@ function ForkShelfDockDrawer({
   );
 }
 
+/** Measure the dock that holds the resize handle, and the sidebar column that holds the dock. */
+function measureForkShelfDock(resizeHandle: HTMLElement) {
+  const dock = resizeHandle.closest<HTMLElement>(DOCK_SELECTOR);
+  const columnHeight = dock?.parentElement?.getBoundingClientRect().height ?? 0;
+  if (!dock || columnHeight <= 0) return null;
+  return { dock, dockHeight: dock.getBoundingClientRect().height, columnHeight };
+}
+
 /**
- * Render the handle on the top edge of the drawer that sets the dock height limit: a part of the
- * sidebar column height. A drag saves the limit on release. A double click or Enter restores the
- * default. See `resolveForkShelfDockResizedHeightFraction` for a drawer with few rows.
+ * Render the handle on the top edge of the drawer that sets the dock height: a part of the
+ * sidebar column height. A drag or an arrow key starts from the height on screen, and the dock
+ * can be taller than its rows. A drag saves the height on release. A double click or Enter
+ * restores the default: as tall as the rows.
  */
 function ForkShelfDockResizeHandle() {
   const gt = useGT();
   const [heightFraction, setHeightFraction] = useForkShelfDockHeightFraction();
   const dragRef = useRef<{
     pointerId: number;
-    startHeightFraction: number;
+    startPointerY: number;
+    startDockHeight: number;
+    /** Null until the pointer moves far enough to start the resize. */
     heightFraction: number | null;
   } | null>(null);
   const effectiveHeightFraction = clampForkShelfDockHeightFraction(
@@ -473,49 +487,52 @@ function ForkShelfDockResizeHandle() {
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || dragRef.current !== null) return;
+    const measured = measureForkShelfDock(event.currentTarget);
+    if (measured === null) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     dragRef.current = {
       pointerId: event.pointerId,
-      startHeightFraction: effectiveHeightFraction,
+      startPointerY: event.clientY,
+      startDockHeight: measured.dockHeight,
       heightFraction: null,
     };
   };
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
     if (drag?.pointerId !== event.pointerId) return;
-    const dock = event.currentTarget.closest<HTMLElement>(DOCK_SELECTOR);
-    const viewport = dock?.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]');
-    const columnHeight = dock?.parentElement?.getBoundingClientRect().height ?? 0;
-    if (!dock || !viewport || columnHeight <= 0) return;
-    const dockRect = dock.getBoundingClientRect();
-    drag.heightFraction = resolveForkShelfDockResizedHeightFraction({
-      // The handle is the top edge of the dock, so the pointer sets where the dock starts.
-      pointerHeight: dockRect.bottom - event.clientY,
-      allRowsHeight: dockRect.height - viewport.clientHeight + viewport.scrollHeight,
-      columnHeight,
-      startHeightFraction: drag.startHeightFraction,
-    });
+    const pointerTravelUp = drag.startPointerY - event.clientY;
+    const resizeStarted =
+      drag.heightFraction !== null || Math.abs(pointerTravelUp) >= RESIZE_START_DISTANCE_PX;
+    const measured = resizeStarted ? measureForkShelfDock(event.currentTarget) : null;
+    if (measured === null) return;
+    const { dock, columnHeight } = measured;
+    drag.heightFraction = clampForkShelfDockHeightFraction(
+      (drag.startDockHeight + pointerTravelUp) / columnHeight,
+    );
     dock.style.setProperty(HEIGHT_FRACTION_PROPERTY, String(drag.heightFraction));
+    // React sets this attribute only after the release saves the height. The drag needs it now.
+    dock.setAttribute("data-height-set", "");
   };
   const onLostPointerCapture = (event: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
     if (drag?.pointerId !== event.pointerId) return;
     dragRef.current = null;
-    const limitChanged =
-      drag.heightFraction !== null && drag.heightFraction !== drag.startHeightFraction;
-    if (limitChanged) setHeightFraction(drag.heightFraction);
+    if (drag.heightFraction !== null) setHeightFraction(drag.heightFraction);
   };
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const measured = measureForkShelfDock(event.currentTarget);
+    if (measured === null) return;
+    const shownHeightFraction = measured.dockHeight / measured.columnHeight;
     let nextHeightFraction: number | null;
     switch (event.key) {
       case "ArrowUp":
         nextHeightFraction = clampForkShelfDockHeightFraction(
-          effectiveHeightFraction + FORK_SHELF_DOCK_HEIGHT_FRACTION_STEP,
+          shownHeightFraction + FORK_SHELF_DOCK_HEIGHT_FRACTION_STEP,
         );
         break;
       case "ArrowDown":
         nextHeightFraction = clampForkShelfDockHeightFraction(
-          effectiveHeightFraction - FORK_SHELF_DOCK_HEIGHT_FRACTION_STEP,
+          shownHeightFraction - FORK_SHELF_DOCK_HEIGHT_FRACTION_STEP,
         );
         break;
       case "Home":
@@ -553,7 +570,7 @@ function ForkShelfDockResizeHandle() {
     >
       <span
         aria-hidden
-        className="h-0.75 w-8 rounded-full bg-sidebar-foreground/30 opacity-0 transition-opacity group-hover/shelf-dock-resize:opacity-100 group-focus-visible/shelf-dock-resize:bg-primary group-focus-visible/shelf-dock-resize:opacity-100 group-active/shelf-dock-resize:opacity-100"
+        className="h-0.75 w-8 rounded-full bg-sidebar-foreground/20 transition-colors group-hover/shelf-dock-resize:bg-sidebar-foreground/45 group-focus-visible/shelf-dock-resize:bg-primary group-active/shelf-dock-resize:bg-sidebar-foreground/60"
       />
     </div>
   );

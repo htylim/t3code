@@ -2795,10 +2795,17 @@ code {
   /* Fork: the shelf dock (ForkShelfDock.tsx) takes at most a part of the sidebar column. The
      20rem keeps the header, the footer and about two Active rows. The 2.75rem keeps the tabs. */
   .sidebar-shelf-dock {
-    max-height: max(
+    --sidebar-shelf-dock-height: max(
       2.75rem,
       min(calc(var(--sidebar-shelf-dock-height-fraction) * 100%), calc(100% - 20rem))
     );
+    max-height: var(--sidebar-shelf-dock-height);
+  }
+
+  /* A height that the user set is the dock height, also for a shelf with few rows. Only a drawer
+     with rows has the resize handle; a closed dock and an empty shelf stay as tall as they are. */
+  .sidebar-shelf-dock[data-height-set]:has([data-slot="sidebar-shelf-dock-resize-handle"]) {
+    height: var(--sidebar-shelf-dock-height);
   }
 
   /* The drawer is one tray for the open shelf, so its rows do not paint tray parts. */

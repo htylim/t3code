@@ -166,7 +166,8 @@ Section template:
 - What: Settings → Fork → **Shelf dock** (`forkSidebarShelfDock`, device-local, on by default).
   Working, Snoozed and Settled show as a row of tabs above the sidebar footer. One shelf opens at a
   time, in a panel above the tabs. The panel is as tall as its rows up to a limit, then it scrolls.
-  The user drags the top edge of the panel to change the limit. A shelf with no thread keeps a
+  The user drags the top edge of the panel to set its height. Then each shelf with rows opens at
+  that height, also when its rows are fewer. A double click goes back to the default. A shelf with no thread keeps a
   dimmed tab, and its panel shows one line that says the shelf has no thread. The Working tab
   shows only when the Working section is on. A closed shelf does not show the open thread. A
   thread dropped on the Settled tab settles. When off, the sidebar is the upstream one. Web and
