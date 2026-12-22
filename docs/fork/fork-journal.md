@@ -166,12 +166,13 @@ Section template:
 - What: Settings → Fork → **Shelf dock** (`forkSidebarShelfDock`, device-local, on by default).
   Working, Snoozed and Settled show as a row of tabs above the sidebar footer. One shelf opens at a
   time, in a panel above the tabs. The panel is as tall as its rows up to a limit, then it scrolls.
-  The user drags the top edge of the panel to set its height. Then each shelf with rows opens at
-  that height, also when its rows are fewer. A double click goes back to the default. A shelf with no thread keeps a
-  dimmed tab, and its panel shows one line that says the shelf has no thread. The Working tab
-  shows only when the Working section is on. A closed shelf does not show the open thread. A
-  thread dropped on the Settled tab settles. When off, the sidebar is the upstream one. Web and
-  desktop.
+  The user drags the top edge of the panel to set its height, also taller than its rows. That
+  height stays when the user changes to another shelf that has rows. It goes back to the default
+  when the user closes the dock, double-clicks the edge, or reloads the app. A shelf with no
+  thread keeps a dimmed tab, and its panel shows one line that says the shelf has no thread. The
+  Working tab shows only when the Working section is on. A closed shelf does not show the open
+  thread. A thread dropped on the Settled tab settles. When off, the sidebar is the upstream one.
+  Web and desktop.
 - Why: Shelf headers in the thread list looked like thread rows, and an open shelf pushed Active
   out of view.
 - Merge notes: Upstream still builds one flat list. `ForkShelfDockList` replaces the `<ul>` tag of
@@ -200,8 +201,8 @@ Section template:
   line while a thread drags.
   A new prop on `SidebarSectionHeader` is a type error in `ForkShelfDock.tsx`
   (`HandledShelfHeaderProp`): show the prop on the tab, or add it to that list.
-  The dock keeps its open shelf and height in its own local storage keys and does not write the
-  upstream expanded keys. `Sidebar.browser.test.tsx` turns the dock off with one mock of
+  The dock keeps its open shelf in its own local storage key and does not write the upstream
+  expanded keys. It keeps the height in memory only, so a bad height cannot come back later. `Sidebar.browser.test.tsx` turns the dock off with one mock of
   `useForkShelfDockEnabled`, so upstream tests cover the upstream shelves. Only the
   `fork shelf dock` test turns it on.
   Upstream scenarios and the client metrics script start the real app with default settings, so

@@ -1,5 +1,7 @@
 import type { SortingStrategy } from "@dnd-kit/sortable";
 import * as Schema from "effect/Schema";
+import { useLayoutEffect } from "react";
+import { create } from "zustand";
 
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 
@@ -15,10 +17,22 @@ import {
 import { useForkShelfDockEnabled } from "./useForkShelfDockEnabled";
 
 const OPEN_SHELF_STORAGE_KEY = "t3code:fork:sidebar:shelf-dock:open-shelf";
-const HEIGHT_FRACTION_STORAGE_KEY = "t3code:fork:sidebar:shelf-dock:height-fraction";
 
 const OpenShelf = Schema.NullOr(Schema.Literals(FORK_SHELF_DOCK_SHELVES));
-const HeightFraction = Schema.NullOr(Schema.Number);
+
+/**
+ * The dock height that the user set, as a part of the sidebar column height. Null means that the
+ * dock is as tall as its rows, up to the default limit. It is a store and not component state,
+ * because the sidebar unmounts on the Settings route while its shelf stays open.
+ */
+const useHeightFractionStore = create<{ heightFraction: number | null }>(() => ({
+  heightFraction: null,
+}));
+
+/** Set the dock height for as long as the dock stays open. Null goes back to the default. */
+export function setForkShelfDockHeightFraction(heightFraction: number | null): void {
+  useHeightFractionStore.setState({ heightFraction });
+}
 
 /** The expanded state of one shelf and its setter, as the upstream sidebar keeps it. */
 type ShelfExpandedState = [
@@ -68,13 +82,20 @@ export function useForkShelfDockShelfRows<ShelfRows extends ForkShelfDockShelfRo
   return dockEnabled ? keepForkShelfDockOpenShelfRows(shelfRows, openShelf) : shelfRows;
 }
 
+/** Read the dock height that the user set with the resize handle, or null for the default. */
+export function useForkShelfDockHeightFraction(): number | null {
+  return useHeightFractionStore((state) => state.heightFraction);
+}
+
 /**
- * Read and write the dock height that the user set with the resize handle, as a part of the
- * sidebar column height. A shelf with rows opens at this height, also when its rows are fewer.
- * Null means that the dock is as tall as its rows, up to the default limit.
+ * Forget the height that the user set when the dock closes, so the next shelf opens at the
+ * default height. A change from one shelf to another keeps the height.
  */
-export function useForkShelfDockHeightFraction() {
-  return useLocalStorage(HEIGHT_FRACTION_STORAGE_KEY, null, HeightFraction);
+export function useForkShelfDockHeightResetOnClose(dockClosed: boolean): void {
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- The dock also closes without a click here: another window closes the shelf, or the open shelf loses its tab.
+  useLayoutEffect(() => {
+    if (dockClosed) setForkShelfDockHeightFraction(null);
+  }, [dockClosed]);
 }
 
 /**

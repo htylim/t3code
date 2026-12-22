@@ -32,7 +32,12 @@ import {
   type ForkShelfDockShelfNodes,
 } from "./ForkShelfDock.logic";
 import { SidebarSectionHeader, SortableSidebarMarker } from "./SidebarListMarkers";
-import { useForkShelfDockHeightFraction, useForkShelfDockOpenShelf } from "./useForkShelfDock";
+import {
+  setForkShelfDockHeightFraction,
+  useForkShelfDockHeightFraction,
+  useForkShelfDockHeightResetOnClose,
+  useForkShelfDockOpenShelf,
+} from "./useForkShelfDock";
 import { useForkShelfDockEnabled } from "./useForkShelfDockEnabled";
 
 type ShelfHeaderProps = ComponentProps<typeof SidebarSectionHeader>;
@@ -97,7 +102,7 @@ function resolveShelfTabDropHint(header: ShelfHeaderProps | undefined): ShelfTab
  */
 export function ForkShelfDockSlot({ ref }: { ref: Ref<HTMLDivElement> }) {
   const dockEnabled = useForkShelfDockEnabled();
-  const [heightFraction] = useForkShelfDockHeightFraction();
+  const heightFraction = useForkShelfDockHeightFraction();
   if (!dockEnabled) return null;
   return (
     <div
@@ -258,6 +263,7 @@ function ForkShelfDockPanel({
   );
   // The saved open shelf can be one that has no tab now.
   const openShelf = tabShelves.find((shelf) => shelf === storedOpenShelf) ?? null;
+  useForkShelfDockHeightResetOnClose(openShelf === null);
   const openShelfNodes = openShelf === null ? undefined : shelfNodesByShelf.get(openShelf);
   const openShelfHeader = openShelfNodes?.header.props;
   return (
@@ -468,12 +474,12 @@ function measureForkShelfDock(resizeHandle: HTMLElement) {
 /**
  * Render the handle on the top edge of the drawer that sets the dock height: a part of the
  * sidebar column height. A drag or an arrow key starts from the height on screen, and the dock
- * can be taller than its rows. A drag saves the height on release. A double click or Enter
+ * can be taller than its rows. The height stays until the dock closes. A double click or Enter
  * restores the default: as tall as the rows.
  */
 function ForkShelfDockResizeHandle() {
   const gt = useGT();
-  const [heightFraction, setHeightFraction] = useForkShelfDockHeightFraction();
+  const heightFraction = useForkShelfDockHeightFraction();
   const dragRef = useRef<{
     pointerId: number;
     startPointerY: number;
@@ -510,14 +516,14 @@ function ForkShelfDockResizeHandle() {
       (drag.startDockHeight + pointerTravelUp) / columnHeight,
     );
     dock.style.setProperty(HEIGHT_FRACTION_PROPERTY, String(drag.heightFraction));
-    // React sets this attribute only after the release saves the height. The drag needs it now.
+    // React sets this attribute only after the release sets the height. The drag needs it now.
     dock.setAttribute("data-height-set", "");
   };
   const onLostPointerCapture = (event: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
     if (drag?.pointerId !== event.pointerId) return;
     dragRef.current = null;
-    if (drag.heightFraction !== null) setHeightFraction(drag.heightFraction);
+    if (drag.heightFraction !== null) setForkShelfDockHeightFraction(drag.heightFraction);
   };
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     const measured = measureForkShelfDock(event.currentTarget);
@@ -549,7 +555,7 @@ function ForkShelfDockResizeHandle() {
     }
     event.preventDefault();
     event.stopPropagation();
-    setHeightFraction(nextHeightFraction);
+    setForkShelfDockHeightFraction(nextHeightFraction);
   };
   return (
     <div
@@ -565,7 +571,7 @@ function ForkShelfDockResizeHandle() {
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onLostPointerCapture={onLostPointerCapture}
-      onDoubleClick={() => setHeightFraction(null)}
+      onDoubleClick={() => setForkShelfDockHeightFraction(null)}
       onKeyDown={onKeyDown}
     >
       <span
