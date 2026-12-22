@@ -2,6 +2,7 @@ import type {
   EnvironmentId,
   IssueTrackerConnectionList,
   ScopedThreadRef,
+  ThreadIssueLink,
 } from "@t3tools/contracts";
 import { resolveIssueLinkTarget } from "@t3tools/client-runtime/issue-links";
 import { useNavigate } from "@tanstack/react-router";
@@ -90,4 +91,24 @@ export function useOpenIssueLink(
     });
     return true;
   };
+}
+
+/**
+ * Opens an issue linked to a thread in that thread's right panel, and says whether it did.
+ * Modified clicks and servers without issues keep the anchor's own behavior: opening the tracker.
+ */
+export function openLinkedIssue(
+  event: MouseEvent<HTMLElement>,
+  threadRef: ScopedThreadRef,
+  link: ThreadIssueLink,
+): boolean {
+  event.stopPropagation();
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
+  const serverConfig = appAtomRegistry
+    .get(environmentServerConfigsAtom)
+    .get(threadRef.environmentId);
+  if (serverConfig?.environment.capabilities.issues !== true) return false;
+  event.preventDefault();
+  useRightPanelStore.getState().openIssue(threadRef, link);
+  return true;
 }

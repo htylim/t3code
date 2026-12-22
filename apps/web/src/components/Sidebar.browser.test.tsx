@@ -1359,7 +1359,7 @@ describe("sidebar thread card layout", () => {
         '[aria-label^="Issue ABCDE-1234"] span > span',
       );
       if (issueKey) {
-        const button = issueKey.closest("button")!;
+        const button = issueKey.closest("a")!;
         const siblings = [...button.parentElement!.children].filter((child) => child !== button);
         // Past its old 64px cap (78px with the icon) the key takes only room the line's other
         // text leaves over.

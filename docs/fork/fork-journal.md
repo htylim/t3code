@@ -235,6 +235,15 @@ Section template:
   custom layouts and the native Labs switch for groups. Use the existing checkout status
   so project roots, plain task folders and pending Git queries do not trigger the warning.
 
+#### Issue badge opens the issue
+
+- What: Web and desktop. On a thread with one linked issue, the issue badge in the sidebar and under
+  the composer opens that issue in the right panel. With several issues it opens Linked items.
+- Why: Upstream always opens Linked items, but its pull request badge opens a single pull request
+  directly. Upstream's Nitro mobile app already opens a single issue directly.
+- Merge notes: Drop this when upstream fixes it. The badge and the issue rows share
+  `openLinkedIssue`, so both keep modified clicks for the browser.
+
 #### Hover sidebar reveal
 
 - What: Holding the pointer at the left window edge shows the collapsed sidebar as a temporary

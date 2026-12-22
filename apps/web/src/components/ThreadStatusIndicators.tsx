@@ -49,9 +49,11 @@ import {
   type MouseEvent,
   type ReactElement,
 } from "react";
+import { openLinkedIssue } from "../lib/openIssueLink";
 import { cn } from "../lib/utils";
 import { textDirection } from "../textDirection";
 import {
+  preloadIssueDetailPanel,
   preloadPullRequestDetailPanel,
   preloadThreadPullRequestsPanel,
 } from "./chat/rightPanelSurfacePreload";
@@ -753,6 +755,7 @@ function LinkedItemsOverflow({
   );
 }
 
+/** Like the pull request badge: one linked issue opens it, several open the Linked items list. */
 export function ThreadLinkedIssueBadgeControl({
   render,
   environmentId,
@@ -770,7 +773,7 @@ export function ThreadLinkedIssueBadgeControl({
   /** When false, the badge renders from `issues` without the live state lookup. */
   liveStatus?: boolean | undefined;
   onOpenList: () => void;
-  /** Runs after a row click already opened the issue panel; the sidebar activates its thread then. */
+  /** Runs after a click already opened the issue panel; the sidebar activates its thread then. */
   onActivate?: (() => void) | undefined;
   side?: ThreadLinkBadgeSide | undefined;
 }) {
@@ -791,23 +794,35 @@ export function ThreadLinkedIssueBadgeControl({
             other: part`${{ count: issueCount }} linked issues`,
           },
         )}`;
+  const opensList = issueCount > 1;
+  const preloadTarget = opensList ? preloadThreadPullRequestsPanel : preloadIssueDetailPanel;
   const control = useRender({
     render,
     props: {
+      render: opensList ? (
+        <button type="button" />
+      ) : (
+        <a href={firstIssue?.url} target="_blank" rel="noopener noreferrer" />
+      ),
       "aria-label": issueLabel,
-      onPointerEnter: preloadThreadPullRequestsPanel,
-      onFocus: preloadThreadPullRequestsPanel,
+      onPointerEnter: preloadTarget,
+      onFocus: preloadTarget,
       onPointerDown: (event: MouseEvent<HTMLElement>) => event.stopPropagation(),
       onClick: (event: MouseEvent<HTMLElement>) => {
-        event.preventDefault();
-        event.stopPropagation();
-        onOpenList();
+        if (opensList) {
+          event.preventDefault();
+          event.stopPropagation();
+          onOpenList();
+        } else if (firstIssue && openLinkedIssue(event, threadRef, firstIssue)) {
+          onActivate?.();
+        }
       },
     },
   });
   if (firstIssue === undefined) return null;
   return (
     <ThreadLinkBadge
+      key={opensList ? "list" : "link"}
       control={control}
       Icon={issueStatus?.Icon ?? IssueGlyph.issue}
       toneClassName={issueStatus?.toneClassName ?? "text-muted-foreground"}

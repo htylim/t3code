@@ -1,4 +1,3 @@
-import { useAtomValue } from "@effect/atom-react";
 import { threadIssueKeyOf, type ScopedThreadRef, type ThreadIssueLink } from "@t3tools/contracts";
 import { formatCount } from "@t3tools/shared/usageFormat";
 import { useGT, useLocale, plural, part } from "gt-react";
@@ -6,11 +5,10 @@ import { MessageSquareIcon } from "lucide-react";
 import { memo, type MouseEvent } from "react";
 
 import { useFormattingLocale } from "~/i18n/I18nProvider";
+import { openLinkedIssue } from "~/lib/openIssueLink";
 import { cn } from "~/lib/utils";
-import { useRightPanelStore } from "~/rightPanelStore";
 import { useThreadIssueLinks } from "~/state/entities";
 import { useLinkedIssueDetail } from "~/state/issues";
-import { environmentPresentations } from "~/state/presentation";
 import { textDirection } from "~/textDirection";
 import { setThreadDetailsExpanded, useThreadDetailsExpanded } from "~/threadDetailsExpandedStore";
 
@@ -48,10 +46,6 @@ function LinkedIssueRow({
   const gt = useGT();
   const locale = useLocale();
   const formattingLocale = useFormattingLocale();
-  const offersIssues = useAtomValue(
-    environmentPresentations.serverConfigsAtom,
-    (configs) => configs.get(threadRef.environmentId)?.environment.capabilities.issues === true,
-  );
   const detail = useLinkedIssueDetail(threadRef.environmentId, link, mountScope);
   const trackerPresentation = issueTrackerPresentation(link.tracker);
   const state = detail === null ? null : issueStatePresentation(detail.state);
@@ -65,12 +59,7 @@ function LinkedIssueRow({
     onPointerEnter: preloadIssueDetailPanel,
     onFocus: preloadIssueDetailPanel,
     onClick: (event: MouseEvent<HTMLElement>) => {
-      event.stopPropagation();
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      if (!offersIssues) return;
-      event.preventDefault();
-      useRightPanelStore.getState().openIssue(threadRef, link);
-      onOpen?.();
+      if (openLinkedIssue(event, threadRef, link)) onOpen?.();
     },
   };
   const glyph = (
