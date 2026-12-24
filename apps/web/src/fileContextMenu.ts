@@ -1,16 +1,10 @@
-import {
-  AuthOrchestrationOperateScope,
-  buildRemoteOpenUrl,
-  EDITORS,
-  type ContextMenuItem,
-  type EditorId,
-  type EnvironmentId,
-  type ContextMenuSource,
-} from "@t3tools/contracts";
-
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { buildRemoteOpenUrl, EDITORS, type EditorId } from "@t3tools/contracts/editor";
+import type { ContextMenuItem, ContextMenuSource } from "@t3tools/contracts/ipc";
 import { contextMenuSourceOf } from "./contextMenuSource";
 import { joinDiffFilePath, resolveDiffPathForWorkspace } from "./diffFileActions";
-import { revealInFileExplorerLabelForServer } from "~/components/preview/fileExplorerLabel";
+import { useFileCopy } from "./components/files/useFileCopy";
 import { useEditorMenuIcons } from "./editorMenuIcons";
 import { readLocalApi } from "./localApi";
 import {
@@ -25,8 +19,8 @@ import { useAtomCommand } from "./state/use-atom-command";
 import { toastManager } from "./components/ui/toast";
 import { useAtomValue } from "@effect/atom-react";
 import { msg, useMessages } from "gt-react";
-
 import type { MessageResolver } from "./i18n/messages";
+import { revealInFileExplorerLabelForServer } from "~/components/preview/fileExplorerLabel";
 
 export type FileContextMenuAction =
   | "reveal-in-folder"
@@ -144,6 +138,8 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
   const editorFailureTitle = (editor: EditorId) =>
     resolve(msg`Could not open in ${{ editor: EDITOR_LABEL_BY_ID.get(editor) ?? editor }}`);
 
+  const copyFile = useFileCopy(environmentId);
+
   const activate = async (
     action: FileContextMenuAction,
     target: FileContextMenuTarget,
@@ -205,10 +201,20 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
       editorIcons,
       resolve,
     });
-    if (items.length === 0 || api === undefined) return;
-    const clicked = await api.contextMenu.show(items, position, source);
+    const absolutePath = resolveFileContextMenuAbsolutePath(target);
+    const canCopy = copyFile !== null && absolutePath !== null && target.isDirectory !== true;
+    const menu = [
+      ...items,
+      ...(canCopy ? [{ id: "copy-file" as const, label: resolve(msg("Copy file")) }] : []),
+    ];
+    if (menu.length === 0 || api === undefined) return;
+    const clicked = await api.contextMenu.show(menu, position, source);
     if (clicked === null) return;
-    await activate(clicked as FileContextMenuAction, target);
+    if (clicked === "copy-file") {
+      if (canCopy) copyFile(target.workspaceRoot ?? absolutePath, absolutePath);
+      return;
+    }
+    await activate(clicked, target);
   };
 
   return {

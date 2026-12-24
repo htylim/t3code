@@ -56,9 +56,6 @@ describe("confirm dialog coordinator", () => {
 
   it("preserves force-removal copy while queued behind the first confirmation", async () => {
     const unregister = main.subscribe(() => {});
-    const worktrees = [
-      { key: "local:review", name: "review", path: "/trees/review", warning: "Tracked edit" },
-    ];
     const initial = requireConfirmation(requestConfirmDialog("Remove worktree?"));
     main.respond(main.read(), true);
     await expect(initial).resolves.toBe(true);
@@ -66,8 +63,7 @@ describe("confirm dialog coordinator", () => {
       requestConfirmDialog("Remove worktree?", {
         variant: "destructive",
         confirmLabel: "Force remove",
-        details: ["1 uncommitted file"],
-        worktrees,
+        details: "1 uncommitted file",
       }),
     );
     main.completeClose(main.read());
@@ -76,12 +72,11 @@ describe("confirm dialog coordinator", () => {
       message: "Remove worktree?",
       variant: "destructive",
       confirmLabel: "Force remove",
-      details: ["1 uncommitted file"],
-      worktrees,
+      details: "1 uncommitted file",
     });
     main.respond(main.read(), false);
     await expect(forced).resolves.toBe(false);
-    expect(main.read()).toMatchObject({ status: "closing", worktrees });
+    expect(main.read()).toMatchObject({ status: "closing", confirmLabel: "Force remove" });
     unregister();
   });
   it("cancels every unanswered request in a closed window and leaves main alone", async () => {

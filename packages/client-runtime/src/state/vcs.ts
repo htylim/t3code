@@ -1,15 +1,12 @@
-import {
-  type EnvironmentId,
-  type ThreadId,
-  type VcsListRefsInput,
-  type VcsListRefsResult,
-  type ForkWorktreeListResult,
-  type VcsRefreshStatusResponse,
-  type VcsStatusResult,
-  type VcsStatusSubscriptionInput,
-  WS_METHODS,
-  supportsForkWorktrees,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type {
+  VcsListRefsInput,
+  VcsListRefsResult,
+  VcsRefreshStatusResponse,
+  VcsStatusResult,
+  VcsStatusSubscriptionInput,
+} from "@t3tools/contracts/git";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -18,13 +15,16 @@ import * as Result from "effect/Result";
 import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
-import { Atom, AtomRegistry } from "effect/reactivity";
-
+import * as Atom from "effect/reactivity/Atom";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import {
   createEnvironmentRpcCommand,
+  createEnvironmentSubscriptionAtomFamily,
+  type AtomCommand,
+  followStreamInEnvironment,
+  runAtomCommand,
   createEnvironmentRpcQueryAtomFamily,
   createEnvironmentRpcSubscriptionAtomFamily,
-  createEnvironmentSubscriptionAtomFamily,
 } from "./runtime.ts";
 import type { EnvironmentRegistry } from "../connection/registry.ts";
 import * as EnvironmentSupervisor from "../connection/supervisor.ts";
@@ -32,14 +32,13 @@ import { safeErrorLogAttributes } from "../errors/safeLog.ts";
 import * as Persistence from "../platform/persistence.ts";
 import {
   request,
-  getInitialServerConfig,
   requestGuarded,
   subscribe,
   subscribeVcsBranch,
   refreshVcsBranch,
   type EnvironmentRpcInput,
+  getInitialServerConfig,
 } from "../rpc/client.ts";
-import { type AtomCommand, followStreamInEnvironment, runAtomCommand } from "./runtime.ts";
 import { vcsCommandConcurrency, vcsCommandScheduler } from "./vcsCommandScheduler.ts";
 import {
   invalidateCachedVcsRefs,
@@ -48,6 +47,10 @@ import {
   withVcsRefsPersistenceLock,
 } from "./vcsRefInvalidation.ts";
 import * as VcsStatuses from "./vcsStatuses.ts";
+import {
+  type ForkWorktreeListResult,
+  supportsForkWorktrees,
+} from "@t3tools/contracts/forkWorktrees";
 
 // Share freshness across search and pagination keys, but keep it local to this registry.
 const serverRefsRevisionAtom = Atom.family((_key: string) => Atom.make(0).pipe(Atom.keepAlive));

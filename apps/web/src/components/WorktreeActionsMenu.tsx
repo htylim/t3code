@@ -3,17 +3,16 @@ import { useGT, T } from "gt-react";
 import { msg } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
 import { isDesktopLocalConnectionTarget } from "../connection/desktopLocal";
-import {
-  AuthOrchestrationOperateScope,
-  supportsForkWorktrees,
-  GitCommandError,
-  type OrchestrationV2ThreadShell,
-  type ScopedProjectRef,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
+import { supportsForkWorktrees } from "@t3tools/contracts/forkWorktrees";
+import { GitCommandError } from "@t3tools/contracts/git";
+import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
 import * as Cause from "effect/Cause";
 import * as Schema from "effect/Schema";
 import { useState, type ReactNode } from "react";
 import { requestConfirmDialog } from "../confirmDialog";
+import { ForceRemovalReasons } from "./WorktreeConfirmationDetails";
 import { writeTextToClipboard } from "../hooks/useCopyToClipboard";
 import { readLocalApi } from "../localApi";
 import { useEnvironment } from "../state/environments";
@@ -132,7 +131,7 @@ export function WorktreeActionsMenu(props: WorktreeActionsMenuProps) {
         refreshedStatus._tag === "Success" && !("omitted" in refreshedStatus.value)
           ? refreshedStatus.value
           : null;
-      const details = [
+      const reasons = [
         failure.detail,
         status?.isRepo
           ? `${status.workingTree.files.length} uncommitted files`
@@ -144,7 +143,7 @@ export function WorktreeActionsMenu(props: WorktreeActionsMenuProps) {
         !(await requestConfirmDialog(message, {
           variant: "destructive",
           confirmLabel: gt`Force remove`,
-          details,
+          details: <ForceRemovalReasons reasons={reasons} />,
         }))
       )
         return;

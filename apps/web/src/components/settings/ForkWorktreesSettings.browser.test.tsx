@@ -1,6 +1,6 @@
 import "../../index.css";
-import { EnvironmentId, ProjectId } from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import * as Atom from "effect/reactivity/Atom";
 import { vcsEnvironment } from "../../state/vcs";
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";

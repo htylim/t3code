@@ -1,6 +1,6 @@
 import { mSource, msg } from "gt-react";
 import type { MessageResolver } from "../i18n/messages";
-import { WorktreeDirectoryName } from "@t3tools/contracts";
+import { WorktreeDirectoryName } from "@t3tools/contracts/git";
 import * as Schema from "effect/Schema";
 import {
   getBrowseParentPath,

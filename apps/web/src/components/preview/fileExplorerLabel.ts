@@ -1,11 +1,8 @@
-import type {
-  ExecutionEnvironmentPlatformOs,
-  FileManagerRevealKind,
-  ServerConfig,
-} from "@t3tools/contracts";
+import type { FileManagerRevealKind } from "@t3tools/contracts/editor";
+import type { ExecutionEnvironmentPlatformOs } from "@t3tools/contracts/environment";
 import { mSource, msg } from "gt-react";
-
 import type { MessageResolver } from "~/i18n/messages";
+import type { ServerConfig } from "@t3tools/contracts/server";
 
 /** Components pass `useMessages()` so labels follow a language switch. */
 export function revealInFileExplorerLabel(

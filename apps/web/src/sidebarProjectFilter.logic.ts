@@ -1,6 +1,6 @@
 import { mSource, msg } from "gt-react";
 import type { MessageResolver } from "./i18n/messages";
-import type { ScopedProjectRef } from "@t3tools/contracts";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
 import type { SidebarProjectSnapshot } from "./sidebarProjectGrouping";
 
 export function resolveSidebarProjectFilterLabel(

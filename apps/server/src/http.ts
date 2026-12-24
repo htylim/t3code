@@ -2,14 +2,10 @@ import * as NodeZlib from "node:zlib";
 
 import * as NodeHttpServerRequest from "@effect/platform-node/NodeHttpServerRequest";
 import * as Mime from "effect/http/Mime";
-import {
-  AuthOrchestrationOperateScope,
-  AuthOrchestrationReadScope,
-  EnvironmentHttpApi,
-  PROVIDER_SEND_TURN_MAX_FILE_BYTES,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope, AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
+import { PROVIDER_SEND_TURN_MAX_FILE_BYTES } from "@t3tools/contracts/chatAttachment";
+import { EnvironmentHttpApi } from "@t3tools/contracts/environmentHttp";
 import { isDevProxiedPath } from "@t3tools/shared/devProxy";
-import { injectHtmlRenderCitationBridge } from "@t3tools/shared/htmlRenderCitation";
 import {
   HTML_RENDER_CONTENT_SECURITY_POLICY,
   injectHtmlRenderStorageBootstrap,
@@ -24,8 +20,11 @@ import {
   FILE_PREVIEW_SCROLL_SCRIPT,
   HTML_RENDER_ESCAPE_SCRIPT,
   HTML_RENDER_FULLSCREEN_PARAM,
+  HTML_RENDER_SELECTION_PARAM,
+  HTML_RENDER_SELECTION_SCRIPT,
 } from "@t3tools/shared/htmlRender";
 import { hostPreviewMimeTypeFromExtension } from "@t3tools/shared/filePreview";
+import { mediaMimeTypeFromExtension } from "@t3tools/shared/mediaPreview";
 import {
   DESKTOP_READINESS_CHALLENGE_MAX_LENGTH,
   DESKTOP_READINESS_CHALLENGE_PARAM,
@@ -47,22 +46,21 @@ import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import * as Tracer from "effect/Tracer";
-import { cast, pipe } from "effect/Function";
-import {
-  HttpBody,
-  HttpClient,
-  HttpClientResponse,
-  HttpEffect,
-  HttpMiddleware,
-  HttpPlatform,
-  HttpRouter,
-  HttpServerResponse,
-  HttpServerRequest,
-  HttpServerRespondable,
-} from "effect/http";
+import * as Function from "effect/Function";
+import * as HttpBody from "effect/http/HttpBody";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import * as HttpEffect from "effect/http/HttpEffect";
+import * as HttpMiddleware from "effect/http/HttpMiddleware";
+import * as HttpPlatform from "effect/http/HttpPlatform";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as HttpServerRespondable from "effect/http/HttpServerRespondable";
 import * as HttpIncomingMessage from "effect/http/HttpIncomingMessage";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
-import { OtlpTracer, OtlpSerialization } from "effect/observability";
+import * as OtlpTracer from "effect/observability/OtlpTracer";
+import * as OtlpSerialization from "effect/observability/OtlpSerialization";
 
 import * as ServerConfig from "./config.ts";
 import {
@@ -287,7 +285,7 @@ export const assetFileResponse = Effect.fn("assetFileResponse")(function* (
     readonly file?: OpenMediaFile;
     readonly renderIntent?: "mcp-app" | "file-preview";
     readonly mcpAppDocumentProof?: string;
-    readonly forwardHtmlEscape?: boolean;
+    readonly htmlRenderScript?: string;
   },
   rangeHeader?: string,
   ifRangeHeader?: string,
@@ -313,7 +311,7 @@ export const assetFileResponse = Effect.fn("assetFileResponse")(function* (
     if (bytes === null) {
       return HttpServerResponse.text("MCP app is too large to preview.", { status: 413 });
     }
-    const html = pipe(
+    const html = Function.pipe(
       new TextDecoder().decode(bytes),
       injectMcpAppThemeBootstrap,
       injectMcpAppCookieBootstrap,
@@ -334,11 +332,12 @@ export const assetFileResponse = Effect.fn("assetFileResponse")(function* (
       : yield* readHtmlRenderAsset(asset.path, asset.file);
     // Large file previews stream unchanged, with no validator for the rendered document.
     if (bytes !== null) {
-      const html = injectHtmlRenderCitationBridge(new TextDecoder().decode(bytes));
+      const html = new TextDecoder().decode(bytes);
+      const pageScript = isFilePreview ? FILE_PREVIEW_SCROLL_SCRIPT : asset.htmlRenderScript;
       const body = new TextEncoder().encode(
-        injectHtmlRenderStorageBootstrap(isFilePreview ? html + FILE_PREVIEW_SCROLL_SCRIPT : html),
+        injectHtmlRenderStorageBootstrap(html + (pageScript ?? "")),
       );
-      if (isFilePreview)
+      if (pageScript !== undefined)
         return yield* filePreviewHashedResponse(
           body,
           headers,
@@ -350,22 +349,6 @@ export const assetFileResponse = Effect.fn("assetFileResponse")(function* (
     }
     if (!isFilePreview)
       return HttpServerResponse.text("HTML file is too large to preview.", { status: 413 });
-  }
-  if (
-    asset.forwardHtmlEscape &&
-    !asset.download &&
-    headers["Content-Type"] === "text/html; charset=utf-8"
-  ) {
-    if (method === "HEAD") {
-      return HttpServerResponse.stream(Stream.empty, { status: 200, headers });
-    }
-    const fs = yield* FileSystem.FileSystem;
-    return HttpServerResponse.stream(
-      fs
-        .stream(asset.path)
-        .pipe(Stream.concat(Stream.make(new TextEncoder().encode(HTML_RENDER_ESCAPE_SCRIPT)))),
-      { headers },
-    );
   }
   const mediaFile = asset.file;
   const mediaInfo = mediaFile ? yield* statMediaFile(asset.path, mediaFile) : undefined;
@@ -778,7 +761,7 @@ export const layerOtlpTracesProxyRoute = HttpRouter.add(
     const browserTraceCollector = yield* BrowserTraceCollector.BrowserTraceCollector;
     const httpClient = yield* HttpClient.HttpClient;
     const serialization = yield* OtlpSerialization.OtlpSerialization;
-    const bodyJson = cast<unknown, OtlpTracer.TraceData>(yield* request.json);
+    const bodyJson = Function.cast<unknown, OtlpTracer.TraceData>(yield* request.json);
 
     yield* Effect.try({
       try: () => decodeOtlpTraceRecords(bodyJson),
@@ -914,7 +897,16 @@ export const layerAssetRoute = HttpRouter.add(
       );
     }
     return yield* assetFileResponse(
-      { ...asset, forwardHtmlEscape: url.value.searchParams.has(HTML_RENDER_FULLSCREEN_PARAM) },
+      {
+        ...asset,
+        htmlRenderScript:
+          (url.value.searchParams.has(HTML_RENDER_FULLSCREEN_PARAM)
+            ? HTML_RENDER_ESCAPE_SCRIPT
+            : "") +
+          (url.value.searchParams.has(HTML_RENDER_SELECTION_PARAM)
+            ? HTML_RENDER_SELECTION_SCRIPT
+            : ""),
+      },
       request.method === "GET" ? request.headers.range : undefined,
       request.headers["if-range"],
       request.method === "HEAD" ? "HEAD" : "GET",
@@ -1144,7 +1136,10 @@ const handleStaticAndDevRequest = Effect.fn("handleStaticAndDevRequest")(
       }
     }
     const fileInfo = opened.info;
-    const mimeType = Option.getOrElse(Mime.getType(filePath), () => "application/octet-stream");
+    const mimeType = Option.getOrElse(
+      Mime.getType(filePath),
+      () => mediaMimeTypeFromExtension(path.extname(filePath)) ?? "application/octet-stream",
+    );
     const isHtml = mimeType === "text/html";
 
     // A hash-like name is not enough: custom static files can use the same naming pattern.

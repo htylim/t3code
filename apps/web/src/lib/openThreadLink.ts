@@ -1,5 +1,5 @@
 import { resolveLinkedThreadOpen } from "@t3tools/client-runtime/linked-thread";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { parseThreadLinkHref, threadLinkCandidates } from "@t3tools/shared/threadLinks";
 import { useNavigate } from "@tanstack/react-router";
 

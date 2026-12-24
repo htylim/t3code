@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vite-plus/test";
 
-import type { DesktopBridge } from "@t3tools/contracts";
+import type { DesktopBridge } from "@t3tools/contracts/ipc";
 
 afterEach(() => {
   vi.unstubAllGlobals();

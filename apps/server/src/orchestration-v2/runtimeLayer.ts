@@ -1,4 +1,3 @@
-import * as AutomaticThreadGroups from "./AutomaticThreadGroups.ts";
 import * as WorktreeBranchSync from "./WorktreeBranchSync.ts";
 import * as GuestShareService from "../guest/GuestShareService.ts";
 import * as UsageLimitRecoveryWorker from "./UsageLimitRecoveryWorker.ts";
@@ -58,6 +57,7 @@ import * as RunExecutionService from "./RunExecutionService.ts";
 import * as RunFinalizationService from "./RunFinalizationService.ts";
 import * as ResourceCleanupService from "./ResourceCleanupService.ts";
 import * as RuntimePolicy from "./RuntimePolicy.ts";
+import * as AgentPullRequestEnds from "./AgentPullRequestEnds.ts";
 import * as RuntimeRequestService from "./RuntimeRequestService.ts";
 import * as ThreadManagementService from "./ThreadManagementService.ts";
 import * as PeerLinks from "../peer/PeerLinks.ts";
@@ -75,6 +75,7 @@ import * as FeedbackStore from "../feedback/FeedbackStore.ts";
 import * as WorkspaceFolders from "../workspace/WorkspaceFolders.ts";
 import * as AgentSourceControlEnvironment from "../sourceControl/AgentSourceControlEnvironment.ts";
 import * as TaskFolderStore from "../workspace/TaskFolderStore.ts";
+import * as AutomaticThreadGroups from "./AutomaticThreadGroups.ts";
 
 export const layerEventInfrastructure = Layer.mergeAll(
   OrchestrationEventStore.layer,
@@ -148,9 +149,11 @@ const layerContextHandoffServiceProvided = ContextHandoffService.layer.pipe(
   Layer.provide(IdAllocator.layer),
 );
 
+// The server provides this same layer to PullRequestWatchReactor; memoized, they share one map.
 const layerProviderSessionManagerProvided = ProviderSessionManager.layer.pipe(
   Layer.provide(
     Layer.mergeAll(
+      AgentPullRequestEnds.layer,
       layerEventSink,
       IdAllocator.layer,
       layerProviderEventIngestorProvided,
@@ -346,7 +349,9 @@ const layerThreadWorkspaceServiceProvided = ThreadWorkspaceService.layer.pipe(
   ),
 );
 const layerProviderContinuationWorkerProvided = ProviderContinuationService.layer.pipe(
-  Layer.provide(Layer.merge(layerThreadManagementProvided, IdAllocator.layer)),
+  Layer.provide(
+    Layer.mergeAll(layerThreadManagementProvided, IdAllocator.layer, EffectOutbox.layer),
+  ),
 );
 const layerThreadTitleRegenerationProvided = ThreadTitleRegenerationService.layer.pipe(
   Layer.provide(Layer.merge(layerThreadManagementProvided, ProjectStore.layer)),
@@ -447,6 +452,7 @@ export const layerProduction = Layer.mergeAll(
       Layer.mergeAll(layerThreadManagementProvided, layerEventSink, ProjectStore.layer),
     ),
   ),
+  layerCommandReceiptStoreProvided,
   WorktreeBranchSync.layer.pipe(Layer.provide(layerThreadManagementProvided)),
   layerCore,
   layerManagedProjectFoldersProvided,

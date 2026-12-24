@@ -1,4 +1,3 @@
-import { assistantCitationSource } from "@t3tools/shared/assistantCitations";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { proposedPlanTitle, stripDisplayedPlanMarkdown } from "@t3tools/shared/proposedPlanText";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
@@ -9,11 +8,9 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import {
-  AuthFilesystemWriteScope,
-  type EnvironmentId,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+import { AuthFilesystemWriteScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import {
   buildCollapsedProposedPlanPreviewMarkdown,
   buildProposedPlanMarkdownFilename,
@@ -63,12 +60,8 @@ export const ProposedPlanCard = memo(function ProposedPlanCard({
   const gt = useGT();
   const messages = useMessages();
   const [expanded, setExpanded] = useState(false);
-  const requestedSource = citationSource?.request
-    ? assistantCitationSource(citationSource.request.citation)
-    : null;
   const expandKey =
-    requestedSource?.kind === "assistant-message" &&
-    requestedSource.messageId === citationSource?.messageId
+    citationSource?.request?.citation.messageId === citationSource?.messageId
       ? (citationSource?.request?.key ?? null)
       : null;
   // A row remounted after its jump landed must not reopen a plan the user collapsed.
@@ -359,6 +352,7 @@ function SavePlanToWorkspaceForm({
           </span>
           <Input
             id={savePathInputId}
+            dir="ltr"
             value={savePath}
             onChange={(event) => setSavePath(event.target.value)}
             placeholder={placeholder}

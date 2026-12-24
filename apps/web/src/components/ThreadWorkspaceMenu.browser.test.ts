@@ -1,8 +1,8 @@
 import { act, render as renderScreen } from "../../test/render";
 import { createElement, useLayoutEffect } from "react";
 import { expect, it, vi } from "vite-plus/test";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
-import { AsyncResult } from "effect/reactivity";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Cause from "effect/Cause";
 
 const state = vi.hoisted(() => ({

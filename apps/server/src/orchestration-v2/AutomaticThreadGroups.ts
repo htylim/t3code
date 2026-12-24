@@ -1,4 +1,5 @@
-import { CommandId, type OrchestrationV2Run, ThreadGroup } from "@t3tools/contracts";
+import { CommandId } from "@t3tools/contracts/baseSchemas";
+import { type OrchestrationV2Run, ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 import { randomUuidV4 } from "@t3tools/provider-core/server/randomUuid";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";

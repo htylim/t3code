@@ -1,21 +1,25 @@
-import type { AssistantCitation, ScopedThreadRef } from "@t3tools/contracts";
-import {
-  assistantCitationSource,
-  serializeAssistantCitation,
-} from "@t3tools/shared/assistantCitations";
+import type { AssistantCitation } from "@t3tools/contracts/assistantCitations";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { serializeAssistantCitation } from "@t3tools/shared/assistantCitations";
 
 import { type DraftId, useComposerDraftStore } from "./composerDraftStore";
 import { formatInlineContextReference } from "@t3tools/client-runtime/composer-editor/inline-context-references";
 import { threadContextRecord } from "@t3tools/shared/composerContextReferences";
 import { threadContextReference } from "./lib/composerContextRecords";
 
-type SelectionChatAction = "ask-in-parent";
+export type SelectionChatAction = "ask-in-parent";
 
 export type SelectedTextThreadAction = "ask-in-new-thread" | SelectionChatAction;
 
 export interface SelectedTextThreadActions {
   readonly ask: SelectedTextThreadActionHandler;
   readonly chatAction: SelectionChatAction | null;
+}
+
+/** The same actions for text in a rendered page, which has no Markdown source. */
+export interface HtmlSelectionThreadActions {
+  readonly chatAction: SelectionChatAction | null;
+  readonly ask: (action: SelectedTextThreadAction, selectedText: string) => void;
 }
 
 export type SelectedTextThreadActionHandler = (
@@ -36,15 +40,10 @@ export function buildAskInNewThreadPrompt(input: {
   readonly selectedMarkdown: string;
   readonly sourceThreadTitle: string;
   readonly sourceThreadRef: ScopedThreadRef;
-  readonly citation?: AssistantCitation;
 }): string {
   const source = formatInlineContextReference(
     threadContextReference(threadContextRecord(input.sourceThreadRef, input.sourceThreadTitle)),
   );
-  if (input.citation && assistantCitationSource(input.citation).kind === "html-attachment") {
-    // oxlint-disable-next-line t3code/no-untranslated-copy -- prompt sent to the agent, not UI copy
-    return `Regarding this selection from ${source}:\n\n${serializeAssistantCitation(input.citation)}\n\n`;
-  }
   // oxlint-disable-next-line t3code/no-untranslated-copy -- prompt sent to the agent, not UI copy
   return `Regarding this selection from ${source}:\n\n${markdownBlockquote(input.selectedMarkdown)}\n\n`;
 }

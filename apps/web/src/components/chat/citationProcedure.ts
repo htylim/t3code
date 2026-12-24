@@ -1,11 +1,9 @@
-import type { AssistantCitation, EnvironmentId, ThreadId } from "@t3tools/contracts";
-import { assistantCitationSource } from "@t3tools/shared/assistantCitations";
-import { htmlRenderFromToolItem } from "@t3tools/shared/toolOutput";
 import { useAtomValue } from "@effect/atom-react";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import { sentMessageFromToolItem } from "@t3tools/shared/toolOutput";
+import { htmlRenderFromToolItem, sentMessageFromToolItem } from "@t3tools/shared/toolOutput";
 import type * as Effect from "effect/Effect";
-import { Atom, type AtomRegistry } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { getMessages, msg } from "gt-react";
 import type { TimelineEntry } from "../../session-logic";
 import { environmentThreadDetails, threadEnvironment } from "../../state/threads";
@@ -100,51 +98,32 @@ export async function loadCitedHistory(input: {
   }
 }
 
-/** Matches message and HTML citations to their durable source in loaded timeline rows. */
-export function matchesCitationSource(
-  citation: AssistantCitation,
-  entry: {
-    readonly id: string;
-    readonly kind: string;
-    readonly message?: { readonly id: string };
-    readonly htmlRender?: { readonly attachmentId: string };
-  },
-): boolean {
-  const source = assistantCitationSource(citation);
-  return source.kind === "assistant-message"
-    ? (entry.kind === "message" && entry.message?.id === source.messageId) ||
-        ((entry.kind === "sent-message" || entry.kind === "proposed-plan") &&
-          entry.id === source.messageId)
-    : entry.kind === "html-render" &&
-        entry.id === source.itemId &&
-        entry.htmlRender?.attachmentId === source.attachmentId;
-}
-
 /** Where the citation stands for the rows the timeline currently shows. */
 export function resolveCitationPhase(input: {
   readonly history: CitedHistory;
   readonly messageId: string;
-  readonly citation?: AssistantCitation;
   readonly entries: ReadonlyArray<TimelineEntry>;
   readonly rows: ReadonlyArray<MessagesTimelineRow>;
 }): CitationPhase {
   if (input.history._tag === "failed") return { _tag: "failed" };
-  const source = input.entries.find((entry) =>
-    input.citation
-      ? matchesCitationSource(input.citation, entry)
-      : (entry.kind === "message" && entry.message.id === input.messageId) ||
-        ((entry.kind === "sent-message" || entry.kind === "proposed-plan") &&
-          entry.id === input.messageId),
+  const source = input.entries.find(
+    (entry) =>
+      (entry.kind === "message" && entry.message.id === input.messageId) ||
+      ((entry.kind === "html-render" ||
+        entry.kind === "sent-message" ||
+        entry.kind === "proposed-plan") &&
+        entry.id === input.messageId),
   );
   // The history store can hold the message a render before the entries do.
   if (!source) return { _tag: "loading" };
   if (source.kind === "message" && source.message.role !== "assistant") return { _tag: "failed" };
-  const row = input.rows.find((candidate) =>
-    input.citation
-      ? matchesCitationSource(input.citation, candidate)
-      : (candidate.kind === "message" && candidate.message.id === input.messageId) ||
-        ((candidate.kind === "sent-message" || candidate.kind === "proposed-plan") &&
-          candidate.id === input.messageId),
+  const row = input.rows.find(
+    (candidate) =>
+      (candidate.kind === "message" && candidate.message.id === input.messageId) ||
+      ((candidate.kind === "html-render" ||
+        candidate.kind === "sent-message" ||
+        candidate.kind === "proposed-plan") &&
+        candidate.id === input.messageId),
   );
   if (row) return { _tag: "ready", rowId: row.id };
   return { _tag: "expanding" };
@@ -165,7 +144,6 @@ export function citedThreadSnapshot(input: {
   readonly status: ThreadDetail<"statusAtom">;
   readonly error: ThreadDetail<"errorAtom">;
   readonly messageId: string;
-  readonly attachmentId?: string;
 }): CitedThreadSnapshot | null {
   if (input.history.loading) return null;
   if (input.thread === null) {
@@ -176,18 +154,16 @@ export function citedThreadSnapshot(input: {
       : { message: null, hasMoreHistory: false, deferredTurnFolds: 0, loadFailed: true };
   }
   // Older pages merge into the visible turn items, not the message list.
-  const item = input.thread.projection.visibleTurnItems.find(({ item }) =>
-    input.attachmentId !== undefined
-      ? item.id === input.messageId &&
-        item.type === "dynamic_tool" &&
-        htmlRenderFromToolItem(item)?.attachmentId === input.attachmentId
-      : (item.type === "proposed_plan" && item.id === input.messageId) ||
-        ((item.type === "assistant_message" || item.type === "user_message") &&
-          item.messageId === input.messageId) ||
-        (item.type === "dynamic_tool" &&
-          item.id === input.messageId &&
-          item.status === "completed" &&
-          sentMessageFromToolItem(item) !== undefined),
+  const item = input.thread.projection.visibleTurnItems.find(
+    ({ item }) =>
+      (item.type === "proposed_plan" && item.id === input.messageId) ||
+      ((item.type === "assistant_message" || item.type === "user_message") &&
+        item.messageId === input.messageId) ||
+      (item.type === "dynamic_tool" &&
+        item.id === input.messageId &&
+        item.status === "completed" &&
+        (sentMessageFromToolItem(item) !== undefined ||
+          htmlRenderFromToolItem(item) !== undefined)),
   )?.item;
   const deferredTurnFolds = input.thread.projection.visibleTurnItems.filter(
     (row) => row.item.deferredWork?.deferredTurn === true,
@@ -205,10 +181,9 @@ export function citedThreadSnapshot(input: {
 
 interface CitedHistoryKey {
   readonly key: string;
-  readonly environmentId: EnvironmentId;
-  readonly threadId: ThreadId;
-  readonly messageId: string;
-  readonly attachmentId?: string;
+  readonly environmentId: AssistantCitationRequest["citation"]["environmentId"];
+  readonly threadId: AssistantCitationRequest["citation"]["threadId"];
+  readonly messageId: AssistantCitationRequest["citation"]["messageId"];
 }
 
 function waitForSettledThread(
@@ -243,7 +218,7 @@ function waitForSettledThread(
  * Plain-object keys compare structurally, so one activation is one procedure.
  */
 const citedHistoryAtom = Atom.family(
-  ({ key, environmentId, threadId, messageId, attachmentId }: CitedHistoryKey) => {
+  ({ key, environmentId, threadId, messageId }: CitedHistoryKey) => {
     const ref = { environmentId, threadId };
     const threadAtom = environmentThreadDetails.quietThreadAtom(ref);
     const historyAtom = environmentThreadDetails.historyAtom(ref);
@@ -256,7 +231,6 @@ const citedHistoryAtom = Atom.family(
         status: get(statusAtom),
         error: get(errorAtom),
         messageId,
-        ...(attachmentId === undefined ? {} : { attachmentId }),
       }),
     );
     return Atom.make((get): CitedHistory => {
@@ -297,16 +271,14 @@ const citedHistoryAtom = Atom.family(
 const NO_CITED_HISTORY_ATOM = Atom.make<CitedHistory>({ _tag: "loading" });
 
 export function useCitedHistory(request: AssistantCitationRequest | null): CitedHistory {
-  const source = request ? assistantCitationSource(request.citation) : null;
   return useAtomValue(
-    request === null || source === null
+    request === null
       ? NO_CITED_HISTORY_ATOM
       : citedHistoryAtom({
           key: request.key,
-          environmentId: source.environmentId,
-          threadId: source.threadId,
-          messageId: source.kind === "assistant-message" ? source.messageId : source.itemId,
-          ...(source.kind === "html-attachment" ? { attachmentId: source.attachmentId } : {}),
+          environmentId: request.citation.environmentId,
+          threadId: request.citation.threadId,
+          messageId: request.citation.messageId,
         }),
   );
 }

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
-import { EnvironmentId, MessageId, ThreadId, type AssistantCitation } from "@t3tools/contracts";
+import type { AssistantCitation } from "@t3tools/contracts/assistantCitations";
+import { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   assistantCitationsToPlainText,
   collectAssistantCitations,
   expandAssistantCitationsForProvider,
   formatAssistantCitationHref,
   parseAssistantCitationHref,
-  renderAssistantCitationsAsText,
   serializeAssistantCitation,
   withAssistantCitationComment,
 } from "./assistantCitations.ts";
@@ -44,35 +44,24 @@ function readProviderContext(expanded: string): unknown {
 }
 
 describe("assistant citation references", () => {
-  it("round-trips v2 message and HTML sources and explains attachment provenance to the model", () => {
-    const { version: _version, environmentId, threadId, messageId, ...quote } = citation;
-    const sources = [
-      { kind: "assistant-message", environmentId, threadId, messageId },
-      {
-        kind: "html-attachment",
-        environmentId,
-        threadId,
-        itemId: "html-render:item",
-        attachmentId: "attachment-html",
-        title: "Table and chart libraries",
-      },
-    ] as const;
-    for (const source of sources) {
-      const quoted = { version: 2, source, ...quote, comment: "Why this choice?" } as const;
-      const href = formatAssistantCitationHref(quoted);
-      expect(href).toMatch(/^t3-citation:\/\/v2\//);
-      expect(parseAssistantCitationHref(href)).toEqual(quoted);
-      const expanded = expandAssistantCitationsForProvider(serializeAssistantCitation(quoted));
-      expect(readProviderContext(expanded)).toEqual([
-        { id: "assistant-quote-1", citation: quoted },
-      ]);
-      expect(expanded).toContain("citation.source");
-      if (source.kind === "html-attachment") {
-        expect(renderAssistantCitationsAsText(serializeAssistantCitation(quoted))).toContain(
-          "From HTML preview: Table and chart libraries",
-        );
-      }
-    }
+  it.each([
+    ["kind=assistant-message", "message"],
+    ["kind=html-attachment&attachmentId=page&title=Chart+choices", "html-item"],
+  ])("reads a v2 link that an older fork build saved with %s", (sourceParams, sourceId) => {
+    const href = `t3-citation://v2/environment/thread/${sourceId}?text=quote&start=1&end=6&prefix=a&suffix=b&${sourceParams}`;
+    const [saved] = collectAssistantCitations(`See [Assistant quote](${href}) here`);
+    expect(saved?.citation).toEqual({
+      version: 1,
+      environmentId: "environment",
+      threadId: "thread",
+      messageId: sourceId,
+      text: "quote",
+      start: 1,
+      end: 6,
+      prefix: "a",
+      suffix: "b",
+    });
+    expect(saved?.source).toBe(`[Assistant quote](${href})`);
   });
 
   it("preserves legacy v1 link bytes without adding a comment", () => {
@@ -118,7 +107,6 @@ describe("assistant citation references", () => {
       expect(collectAssistantCitations(prompt)).toEqual([]);
       expect(assistantCitationsToPlainText(prompt)).toBe(prompt);
       expect(expandAssistantCitationsForProvider(prompt)).toBe(prompt);
-      expect(renderAssistantCitationsAsText(prompt)).toBe(prompt);
     },
   );
 

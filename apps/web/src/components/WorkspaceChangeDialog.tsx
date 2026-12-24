@@ -1,5 +1,6 @@
 import { useGT, T } from "gt-react";
-import { type ScopedProjectRef, WorktreeDirectoryName } from "@t3tools/contracts";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
+import { WorktreeDirectoryName } from "@t3tools/contracts/git";
 import * as Schema from "effect/Schema";
 import { useId, useState } from "react";
 

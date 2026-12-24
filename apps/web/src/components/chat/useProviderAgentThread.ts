@@ -7,7 +7,8 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId, ProviderAgentName } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderAgentName } from "@t3tools/contracts/providerAgent";
 import { newThreadId } from "~/lib/utils";
 
 import { buildThreadRouteParams } from "../../threadRoutes";

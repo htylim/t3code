@@ -1,7 +1,13 @@
+import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { useGT, useMessages } from "gt-react";
 import { useState } from "react";
 
-import { NOTIFICATION_MODE_LABELS, prepareThreadNotifications } from "../../threadNotifications";
+import {
+  hasDesktopNotifications,
+  hasNotificationSound,
+  NOTIFICATION_MODE_LABELS,
+  unlockNotificationAudio,
+} from "../../threadNotifications";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { SettingsRow } from "./settingsLayout";
 import { useSearchableSetting } from "./settingsSearch";
@@ -36,12 +42,29 @@ export function NotificationSettings() {
             )
               return;
             setPermissionMessage(null);
-            setRequesting(true);
-            const permissionError = await prepareThreadNotifications(value);
-            setRequesting(false);
-            if (permissionError !== null) {
-              setPermissionMessage(permissionError);
-              return;
+            if (hasNotificationSound(value)) unlockNotificationAudio();
+            if (hasDesktopNotifications(value)) {
+              if (typeof Notification === "undefined" || !window.isSecureContext) {
+                setPermissionMessage(
+                  gt`Notifications need a supported browser over HTTPS, or the desktop app. Sound only is still available.`,
+                );
+                return;
+              }
+              setRequesting(true);
+              const permission = await settlePromise(() => Notification.requestPermission());
+              setRequesting(false);
+              if (permission._tag === "Failure") {
+                setPermissionMessage(
+                  gt`Notifications are unavailable in this browser. Sound only is still available.`,
+                );
+                return;
+              }
+              if (permission.value !== "granted") {
+                setPermissionMessage(
+                  gt`Allow notifications in your browser or system settings, then choose this option again. Sound only is still available.`,
+                );
+                return;
+              }
             }
             updateSettings({ notificationMode: value });
           }}

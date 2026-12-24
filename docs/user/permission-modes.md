@@ -31,7 +31,7 @@ When an agent below **Full access** opens a PR using T3 Code's built-in pull req
 
 Providers enforce permissions differently, and some read-only actions proceed even in **Supervised**:
 
-- **Auto mode**: Supported by Codex, Claude, Grok Build, Antigravity (account-dependent; falls back to Supervised if unavailable), Muse Code, fx, and OpenCode 2. Providers without an equivalent fall back to asking.
+- **Auto mode**: Supported by Codex, Claude, Grok Build, Antigravity (account-dependent; falls back to Supervised if unavailable), Muse Code, fx, OpenCode 2, and GitHub Copilot. Providers without an equivalent fall back to asking.
 - **OpenCode**: OpenCode has no automatic review. On OpenCode 2, **Auto** works like OpenCode's own `--auto`: OpenCode's rules and your `opencode.json` decide what needs approval, and T3 Code approves each request without a prompt. `deny` rules still block the action, and requests that your organization's policy requires still ask you. This is more permissive than **Auto** on Claude or Codex. OpenCode 1.x has no **Auto** (falls back to Supervised).
 - **Claude**: In **Auto**, asks about actions its review leaves open (unavailable if disabled in Claude settings or by the model). In **Full access**, Claude's own settings can still require approval or block dangerous removals. While an approval is pending, typing a reply declines it with feedback directly to that agent or subagent.
 - **Codex**: In **Full access**, skips dangerous-command prompts, though managed network restrictions can still prompt unless commands were allowed for the session.
@@ -41,6 +41,7 @@ Providers enforce permissions differently, and some read-only actions proceed ev
 - **Muse Code**: No **Auto-accept edits** (falls back to Supervised).
 - **Kiro**: Only **Supervised** and **Full access** (other modes fall back to Supervised). In Supervised, Kiro also asks you to review turn file changes; see [Kiro](./providers-kiro.md#permission-modes).
 - **Antigravity**: May still send native approval prompts in **Full access**.
+- **GitHub Copilot**: In every mode, reads workspace files and runs commands it considers read-only without asking; see [GitHub Copilot](./providers-copilot.md#permission-modes).
 - **ACP Registry agents**: T3 Code answers their approval requests according to the selected mode; see [ACP Registry permissions](./providers-acp.md#permissions-and-terminals).
 
 See the [provider guides](./install.md#providers) for provider-specific setup and limits.

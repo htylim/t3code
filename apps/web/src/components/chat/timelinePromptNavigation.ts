@@ -1,6 +1,6 @@
-import type { TimelinePromptKeybindingCommand } from "@t3tools/contracts";
+import type { TimelinePromptKeybindingCommand } from "@t3tools/contracts/keybindings";
 
-export { isTimelinePromptKeybindingCommand } from "@t3tools/contracts";
+export { isTimelinePromptKeybindingCommand } from "@t3tools/contracts/keybindings";
 
 export const TIMELINE_PROMPT_VIEW_OFFSET = 24;
 

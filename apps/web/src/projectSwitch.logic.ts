@@ -1,4 +1,4 @@
-import type { KeybindingCommand } from "@t3tools/contracts";
+import type { KeybindingCommand } from "@t3tools/contracts/keybindings";
 
 import { shouldMountDefaultSidebar } from "./components/AppSidebarLayout.logic";
 import { requestSidebarProjectFilterScope } from "./sidebarProjectFilterBus";

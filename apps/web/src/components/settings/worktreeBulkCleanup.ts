@@ -1,4 +1,5 @@
-import type { ScopedProjectRef, WorktreeKeepWhen } from "@t3tools/contracts";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
+import type { WorktreeKeepWhen } from "@t3tools/contracts/settings";
 import { normalizeProjectPathForComparison } from "@t3tools/shared/path";
 
 export interface WorktreeCleanupTarget {

@@ -1,4 +1,4 @@
-import { msg } from "gt-react";
+import { msg, type M } from "gt-react";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import {
   resolveInboxThreadTimestamp,
@@ -9,7 +9,7 @@ import {
   resolveSettledThreadTimestamp,
   toSortableTimestamp,
 } from "@t3tools/client-runtime/state/thread-sort";
-import { formatRelativeElapsed } from "../timestampFormat";
+import { formatCompactRelativeElapsed } from "@t3tools/client-runtime/relative-time";
 
 const recencyBrand = Symbol("SidebarRecency");
 
@@ -100,10 +100,15 @@ export function presentThread(
 }
 
 /** Format the sorted row's clock without accepting another timestamp from the renderer. */
-export function formatSidebarRecency(recency: SidebarRecency, nowMs: number): string | null {
+export function formatSidebarRecency(
+  recency: SidebarRecency,
+  nowMs: number,
+  resolve: M,
+): string | null {
   const timestamp = recency.timestamp;
   if (timestamp === null) return null;
-  const { value } = formatRelativeElapsed(Math.abs(nowMs - timestamp));
-  if (value === "just now") return "now";
+  const elapsedMs = Math.abs(nowMs - timestamp);
+  const value = formatCompactRelativeElapsed(elapsedMs, resolve);
+  if (elapsedMs < 60_000) return value;
   return timestamp > nowMs ? `in ${value}` : value;
 }

@@ -1,6 +1,6 @@
 import type { WorktreeMeasurement } from "./useWorktreeCleanup";
 import { expect, it } from "vite-plus/test";
-import type { ForkWorktreeCleanupAge } from "@t3tools/contracts";
+import type { ForkWorktreeCleanupAge } from "@t3tools/contracts/forkWorktrees";
 
 import {
   managedWorktreeRows,

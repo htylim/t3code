@@ -1,4 +1,4 @@
-import { ProviderDriverKind, ProviderInstanceConfig } from "@t3tools/contracts";
+import { ProviderDriverKind, ProviderInstanceConfig } from "@t3tools/contracts/providerInstance";
 import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
 

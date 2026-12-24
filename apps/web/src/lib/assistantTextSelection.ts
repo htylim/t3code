@@ -1,5 +1,4 @@
-import { assistantCitationSource } from "@t3tools/shared/assistantCitations";
-import { type AssistantCitation } from "@t3tools/contracts";
+import type { AssistantCitation } from "@t3tools/contracts/assistantCitations";
 
 import { MARKDOWN_CHROME_SELECTOR, mathWrapperOf } from "@t3tools/shared/markdownClipboard";
 
@@ -15,35 +14,25 @@ import {
 } from "@t3tools/shared/assistantCitations";
 export type { AssistantTextSelector } from "@t3tools/shared/assistantCitations";
 
-type CitationAnchorElement = {
+export type AssistantCitationSourceAnchor = {
   source: HTMLElement;
+  range: Range;
   viewport: HTMLElement;
   /** Where Cite was clicked, relative to `source`. */
   clickedAt?: { x: number; y: number };
 };
-export type AssistantCitationSourceAnchor = CitationAnchorElement &
-  (
-    | { kind?: "message"; range: Range }
-    | {
-        kind: "html";
-        getBoundingClientRect: () => DOMRect;
-        highlight: (citation: AssistantCitation) => () => void;
-      }
-  );
 
 export function findAssistantCitationSourceAnchor(
   document: Document,
   citation: AssistantCitation,
 ): AssistantCitationSourceAnchor | null {
-  const identity = assistantCitationSource(citation);
-  if (identity.kind !== "assistant-message") return null;
   const source = [
     ...document.querySelectorAll<HTMLElement>("[data-assistant-citation-source]"),
   ].find(
     (element) =>
-      element.dataset.assistantCitationSource === identity.messageId &&
-      element.dataset.assistantCitationEnvironment === identity.environmentId &&
-      element.dataset.assistantCitationThread === identity.threadId,
+      element.dataset.assistantCitationSource === citation.messageId &&
+      element.dataset.assistantCitationEnvironment === citation.environmentId &&
+      element.dataset.assistantCitationThread === citation.threadId,
   );
   const viewport = source?.closest<HTMLElement>("[data-assistant-citation-viewport]");
   if (!source || !viewport) return null;

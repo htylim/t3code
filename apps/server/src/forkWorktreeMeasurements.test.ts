@@ -1,9 +1,9 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import {
-  GitCommandError,
-  type ForkWorktreeSizeInput,
-  type ForkWorktreeSizeResult,
-} from "@t3tools/contracts";
+import type {
+  ForkWorktreeSizeInput,
+  ForkWorktreeSizeResult,
+} from "@t3tools/contracts/forkWorktrees";
+import { GitCommandError } from "@t3tools/contracts/git";
 import { expect, it } from "@effect/vitest";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";

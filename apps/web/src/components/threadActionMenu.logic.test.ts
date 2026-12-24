@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import type { ContextMenuItem } from "@t3tools/contracts";
+import type { ContextMenuItem } from "@t3tools/contracts/ipc";
 
 import {
   buildSidebarThreadMenuItems,
@@ -119,20 +119,6 @@ describe("buildThreadActionMenuItems", () => {
   });
 });
 
-it("offers a local notification toggle only when the caller supplies its state", () => {
-  expect(ids(baseState)).not.toContain("notify-me");
-  for (const notifyMe of [false, true]) {
-    expect(
-      buildThreadActionMenuItems({ ...baseState, canOperate: false, notifyMe }).find(
-        (action) => action.id === "notify-me",
-      ),
-    ).toEqual({
-      id: "notify-me",
-      label: notifyMe ? "Stop notifying me" : "Notify me",
-      icon: notifyMe ? "bell-off" : "bell",
-    });
-  }
-});
 describe("buildSidebarThreadMenuItems", () => {
   it("keeps guest sharing, copying and triage open to read-only clients", () => {
     const items = buildSidebarThreadMenuItems({

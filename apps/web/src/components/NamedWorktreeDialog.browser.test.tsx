@@ -5,7 +5,8 @@ vi.mock("./ui/toast", () => ({
 }));
 import { act, render as renderScreen } from "../../test/render";
 import "../index.css";
-import { EnvironmentId, GitCommandError, ProjectId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { GitCommandError } from "@t3tools/contracts/git";
 import * as Cause from "effect/Cause";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";

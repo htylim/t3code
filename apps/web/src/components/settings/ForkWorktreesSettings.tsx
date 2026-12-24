@@ -1,12 +1,12 @@
 import { useMessages } from "gt-react";
 import { useGT, T } from "gt-react";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
 import {
   supportsForkWorktrees,
-  type OrchestrationV2ThreadShell,
-  type ScopedProjectRef,
   type ForkWorktreeCleanupStatusResult,
   type ForkWorktreeCleanupProgress,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/forkWorktrees";
+import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
 import {
   GitBranchIcon,
   InfoIcon,

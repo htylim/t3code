@@ -1,5 +1,6 @@
+import { mSource } from "gt-react";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import { RunId, ThreadId } from "@t3tools/contracts";
+import { RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { describe, expect, expectTypeOf, it } from "vite-plus/test";
 import { makeThreadFixture } from "../test-fixtures";
 import {
@@ -43,7 +44,7 @@ describe("sidebar thread presentation", () => {
     (scenario) => {
       const presentation = presentThread(conversation("clocks"), scenario);
       expect(
-        formatSidebarRecency(presentation.recency, Date.parse("2026-11-06T10:20:00.000Z")),
+        formatSidebarRecency(presentation.recency, Date.parse("2026-11-06T10:20:00.000Z"), mSource),
       ).toBe(scenario.expected);
       expectTypeOf<EnvironmentThreadShell>().not.toMatchTypeOf<SidebarRecency>();
     },
@@ -68,15 +69,13 @@ describe("sidebar thread presentation", () => {
     );
     const now = Date.parse("2026-11-06T10:20:00.000Z");
     expect(initial.map((presentation) => presentation.thread.id)).toEqual([second.id, first.id]);
-    expect(initial.map((presentation) => formatSidebarRecency(presentation.recency, now))).toEqual([
-      "2m",
-      "1m",
-    ]);
+    expect(
+      initial.map((presentation) => formatSidebarRecency(presentation.recency, now, mSource)),
+    ).toEqual(["2m", "1m"]);
     expect(updated.map((presentation) => presentation.thread.id)).toEqual([second.id, first.id]);
-    expect(updated.map((presentation) => formatSidebarRecency(presentation.recency, now))).toEqual([
-      "now",
-      "1m",
-    ]);
+    expect(
+      updated.map((presentation) => formatSidebarRecency(presentation.recency, now, mSource)),
+    ).toEqual(["now", "1m"]);
     expect(updated[1]).toBe(initial[1]);
     expect(updated[0]).not.toBe(initial[0]);
   });

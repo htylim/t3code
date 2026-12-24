@@ -1,10 +1,4 @@
-import {
-  EnvironmentId,
-  MessageId,
-  RunId,
-  ThreadId,
-  type AssistantCitation,
-} from "@t3tools/contracts";
+import { MessageId, RunId } from "@t3tools/contracts/baseSchemas";
 import { describe, expect, it } from "vite-plus/test";
 import type { TimelineEntry } from "../../session-logic";
 import {
@@ -225,53 +219,5 @@ describe("resolveCitationPhase", () => {
       _tag: "ready",
       rowId: "cited-row",
     });
-  });
-});
-
-describe("HTML citation navigation", () => {
-  it("waits for the cited preview to unfold and targets the exact attachment", () => {
-    const citation: AssistantCitation = {
-      version: 2,
-      source: {
-        kind: "html-attachment",
-        environmentId: EnvironmentId.make("source-env"),
-        threadId: ThreadId.make("source-thread"),
-        itemId: "html-tool",
-        attachmentId: "html-attachment",
-        title: "Report",
-      },
-      text: "Selected passage",
-      start: 0,
-      end: 16,
-      prefix: "",
-      suffix: "",
-    };
-    const entry: TimelineEntry = {
-      kind: "html-render",
-      id: "html-tool",
-      createdAt: "2026-01-01T00:00:00Z",
-      runId: null,
-      htmlRender: { attachmentId: "html-attachment", title: "Report", height: 300 },
-    };
-    const input = {
-      history: { _tag: "found" } as const,
-      messageId: "html-tool",
-      citation,
-      entries: [entry],
-      rows: [],
-    };
-    expect(resolveCitationPhase(input)).toEqual({ _tag: "expanding" });
-    expect(resolveCitationPhase({ ...input, rows: [entry] })).toEqual({
-      _tag: "ready",
-      rowId: "html-tool",
-    });
-    expect(
-      resolveCitationPhase({
-        ...input,
-        entries: [
-          { ...entry, htmlRender: { ...entry.htmlRender, attachmentId: "other-attachment" } },
-        ],
-      }),
-    ).toEqual({ _tag: "loading" });
   });
 });

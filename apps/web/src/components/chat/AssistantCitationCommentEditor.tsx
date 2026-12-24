@@ -1,5 +1,7 @@
-import { ASSISTANT_CITATION_MAX_COMMENT_LENGTH, type AssistantCitation } from "@t3tools/contracts";
-import { assistantCitationSource } from "@t3tools/shared/assistantCitations";
+import {
+  ASSISTANT_CITATION_MAX_COMMENT_LENGTH,
+  type AssistantCitation,
+} from "@t3tools/contracts/assistantCitations";
 import { T, useGT, Var } from "gt-react";
 import {
   use,
@@ -81,23 +83,20 @@ export function AssistantCitationCommentEditor({
     };
   }, []);
   const { environmentId, projectId } = use(ComposerContextActionsContext);
-  const citationSource = assistantCitationSource(citation);
   const updateComment = (text: string) => {
     setComment(text);
     onDraftChange?.(text);
   };
   const speech = useTextFieldSpeech({
-    environmentId: environmentId ?? citationSource.environmentId,
+    environmentId: environmentId ?? citation.environmentId,
     projectId,
     ownerKey:
       speechTarget?.ownerKey ??
       JSON.stringify([
         "citation",
         environmentId,
-        citationSource.threadId,
-        citationSource.kind === "assistant-message"
-          ? citationSource.messageId
-          : citationSource.attachmentId,
+        citation.threadId,
+        citation.messageId,
         citation.start,
         citation.end,
       ]),

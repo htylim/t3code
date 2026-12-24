@@ -1,11 +1,11 @@
-import { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts";
+import type { AssistantCitation } from "@t3tools/contracts/assistantCitations";
+import { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { useState } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { act, render } from "../../../test/render";
 import { AssistantSelectionToolbar } from "./AssistantSelectionToolbar";
 import type { AskInSideChatHandler } from "./SideChatCitationPopover";
-import type { HtmlCitationContext } from "./HtmlCitationActions";
 import "~/index.css";
 import type { SelectedTextThreadActionHandler } from "~/selectedTextThreadAction";
 
@@ -16,7 +16,7 @@ const threadRef = {
 
 it("cites assistant text and offers the destination for the current chat", async () => {
   const askSide = vi.fn<AskInSideChatHandler>(() => true);
-  const onCite = vi.fn<HtmlCitationContext["onCite"]>(() => true);
+  const onCite = vi.fn<(citation: AssistantCitation) => boolean>(() => true);
   const onAskAboutSelection = vi.fn<SelectedTextThreadActionHandler>().mockResolvedValue(undefined);
   /** Supplies the message identity that the actual timeline puts on rendered replies. */
   function MessagePreview({ sideChat = false }: { sideChat?: boolean }) {

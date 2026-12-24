@@ -1,4 +1,4 @@
-import type { ProviderAgentName } from "@t3tools/contracts";
+import type { ProviderAgentName } from "@t3tools/contracts/providerAgent";
 import * as Effect from "effect/Effect";
 import type * as FileSystem from "effect/FileSystem";
 import type * as Path from "effect/Path";

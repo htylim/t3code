@@ -4,12 +4,11 @@ import { useGT, T } from "gt-react";
 import { useEnvironment } from "../state/environments";
 import { useEnvironmentScope } from "../state/session";
 import { useAtomValue } from "@effect/atom-react";
-import type { OrchestrationV2ThreadShell, ScopedProjectRef } from "@t3tools/contracts";
-import {
-  AuthOrchestrationOperateScope,
-  GitCommandError,
-  supportsForkWorktrees,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
+import { supportsForkWorktrees } from "@t3tools/contracts/forkWorktrees";
+import { GitCommandError } from "@t3tools/contracts/git";
+import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
 import { getBrowseParentPath } from "@t3tools/client-runtime/state/projects";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import * as Schema from "effect/Schema";

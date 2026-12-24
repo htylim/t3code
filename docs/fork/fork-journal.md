@@ -82,16 +82,16 @@ Section template:
   latest-release feed URL with a redirect, and the desktop HTTP client does not follow redirects by
   default, so the fork update check must follow them.
 
-#### Analytics and relay tracing disabled
+#### Telemetry is off by default
 
-- What: The analytics service and the shared relay exporter are no-op implementations. Product
-  events, account identity, anonymous feedback delivery, and relay traces never leave server,
-  desktop, web, or mobile builds, even with credentials or enable variables. Feedback reports stay
-  local.
-- Why: Keep product usage and account data on the maintainer's machines.
-- Merge notes: Keep upstream's service contracts so callers merge cleanly. Mobile crash reports,
-  host activity publishing, and user-configured diagnostic exports keep their settings. Relay-export
-  tests enforce the hard-off policy.
+- What: Product telemetry is upstream's system, with one difference: an install with no saved choice
+  starts at **Off**, not **Minimal**. Settings and the telemetry environment variables can still turn
+  it on. Mobile connection traces depend on the phone's own switch.
+- Why: Keep product usage and account data on the maintainer's machines unless they choose to share.
+- Merge notes: The default is `DEFAULT_TELEMETRY_TIER` in the settings contract. Upstream tests that
+  save no tier expect Minimal; give them a tier. Relay tracing asks two separate questions: does the
+  environment allow it, and what did the user save. Callers that only ask the first must not apply
+  our Off default, or opting in from Settings never enables relay traces.
 
 #### Multiple desktop windows
 
@@ -252,15 +252,6 @@ Section template:
 - Merge notes: Upstream's collapsed sidebar wrapper is inert. Clear the inert state while the
   overlay is open, or no click inside it works.
 
-#### Per-thread notifications
-
-- What: With Settings → Notifications → Thread notifications set to **Off**, the thread menu offers
-  **Notify me** to turn on system notifications with sound for that thread only. Choices stay on
-  the device. Web and desktop only. While on, the entry reads **Stop notifying me**.
-- Why: Get alerts for the few threads that matter without notifications for every thread.
-- Merge notes: The label carries the state. Do not use a checkbox entry, because it indents the
-  text-only sidebar menu. The thread header menu shows a bell icon.
-
 #### Reveal in Finder from the thread menu
 
 - What: The sidebar thread menu offers **Reveal in Finder** (File Explorer or Files on other hosts)
@@ -361,23 +352,24 @@ Section template:
 - What: Ask in side chat first opens the same comment editor as Cite, then **Save** leaves the
   quote unsent in a new side chat and **Send** sends it. Ask in new thread creates a draft with
   the quote and a source reference. Inside a side chat, Ask in parent adds the quote to the
-  parent draft. All of them also support HTML selections.
+  parent draft. All of them also support HTML selections, where Ask in new thread carries the
+  quoted text without a link to its place in the page.
 - Why: Keep the source when asking about a passage.
 - Merge notes: Upstream owns Ask in side chat and its shortcuts, and opens a fresh side chat at
   once. Keep the comment step before it (`SideChatCitationPopover`); the 2026-12-12 merge lost it.
-  Upstream does not offer the action on HTML previews; `HtmlCitationActions` adds it.
-  Keep the other destinations separate.
+  Upstream owns the selection menu on messages and HTML renders. The fork adds its two
+  destinations through that menu's `selectionThreadActions` input and the comment step around it.
 
 #### HTML previews and citations
 
 - What: Headless HTML preview and published HTML assets share one sandbox policy. Previews, visual
-  replies, and saved HTML attachments get a page-local in-memory `localStorage`. Users can cite
-  passages in rendered HTML; v2 citations identify an assistant message or an HTML attachment, and
-  saved v1 links still read.
+  replies, and saved HTML attachments get a page-local in-memory `localStorage`. Citations in
+  rendered HTML are upstream's. The fork's earlier v2 citation links still read, as plain message
+  citations.
 - Why: Generated pages that read storage at startup rendered blank in the opaque-origin frame.
 - Merge notes: Inject at serve time; downloads keep the original bytes. The iframe keeps its opaque
-  origin. Provider input expands citations into quotes, comments, and source metadata without the
-  whole document.
+  origin. All inline HTML goes through the one fork serving path, which also adds upstream's
+  selection script; a second upstream path for the same files would never run.
 
 #### Thread links in HTML renders
 
@@ -533,3 +525,5 @@ Each line: date, upstream target and commit count, and what upstream took over f
 - 2026-12-19 - `f3124f282b` (1,431). Upstream adds previous and next turn shortcuts and owns
   timed wake labels. The fork keeps saved prompt shortcuts, first and last prompt navigation,
   and age labels for indefinite snoozes.
+- 2026-12-24 - `10f00c468b` (1,988). Upstream owns telemetry (the fork only defaults it to Off) and
+  citations in HTML renders. Per-thread **Notify me** is removed without a replacement.

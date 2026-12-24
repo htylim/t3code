@@ -3,11 +3,9 @@ import {
   ASSISTANT_CITATION_MAX_COMMENT_LENGTH,
   ASSISTANT_CITATION_MAX_ID_LENGTH,
   ASSISTANT_CITATION_MAX_TEXT_LENGTH,
-  EnvironmentId,
-  MessageId,
-  ThreadId,
   type AssistantCitation,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/assistantCitations";
+import { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -27,7 +25,7 @@ import {
   sideChatParentId,
 } from "./assistantCitationNavigation";
 
-const citation: Extract<AssistantCitation, { readonly version: 1 }> = {
+const citation: AssistantCitation = {
   version: 1,
   environmentId: EnvironmentId.make("environment-one"),
   threadId: ThreadId.make("thread-one"),
@@ -49,29 +47,6 @@ function createCitationRouter(initialEntry = "/environment-one/thread-one") {
 }
 
 describe("assistant citation navigation", () => {
-  it("returns to an HTML attachment's source thread and preserves its exact document identity", async () => {
-    const htmlCitation: AssistantCitation = {
-      version: 2,
-      source: {
-        kind: "html-attachment",
-        environmentId: EnvironmentId.make("source-environment"),
-        threadId: ThreadId.make("source-thread"),
-        itemId: "preview-two",
-        attachmentId: "html-two",
-        title: "Second preview",
-      },
-      text: "A selected passage",
-      start: 0,
-      end: 18,
-      prefix: "",
-      suffix: "",
-    };
-    const router = createCitationRouter();
-    await router.navigate(assistantCitationNavigation(htmlCitation, null));
-    expect(router.state.location.pathname).toBe("/source-environment/source-thread");
-    expect(assistantCitationFromLocation(router.state.location.href)).toEqual(htmlCitation);
-  });
-
   it("preserves encoded quote whitespace through router navigation and reload", async () => {
     const router = createCitationRouter();
     await router.navigate(assistantCitationNavigation(citation, null));

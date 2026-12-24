@@ -1,8 +1,5 @@
-import { useGT } from "gt-react";
-import { TriangleAlertIcon } from "lucide-react";
 import { msg, T, useMessages } from "gt-react";
 import { useSyncExternalStore } from "react";
-
 import { confirmDialogsFor } from "../confirmDialog";
 import { useOwnerWindow } from "../lib/ownerWindow";
 import {
@@ -16,7 +13,7 @@ import {
   AlertDialogTitle,
 } from "./ui/alert-dialog";
 import { Button } from "./ui/button";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "./ui/tooltip";
+import { ScrollArea } from "./ui/scroll-area";
 import type { MessageResolver } from "../i18n/messages";
 
 type ConfirmationCopy = {
@@ -61,7 +58,6 @@ export function resolveConfirmDialogCopy(
 }
 
 export function ConfirmDialogHost() {
-  const gt = useGT();
   const m = useMessages();
   const queue = confirmDialogsFor(useOwnerWindow());
   const state = useSyncExternalStore(queue.subscribe, queue.read, queue.read);
@@ -69,6 +65,8 @@ export function ConfirmDialogHost() {
   const copy = resolveConfirmDialogCopy(state.status === "idle" ? "" : state.message, m);
   const confirmVariant = state.status === "idle" ? "default" : state.variant;
   const focusConfirm = state.status !== "idle" && state.initialFocus === "confirm";
+  const details = state.status === "idle" ? null : state.details;
+  const confirmLabel = (state.status === "idle" ? undefined : state.confirmLabel) ?? <T>Confirm</T>;
   const onCancel = () => queue.respond(state, false);
   const onConfirm = () => queue.respond(state, true);
 
@@ -83,67 +81,28 @@ export function ConfirmDialogHost() {
       }}
     >
       <AlertDialogPopup>
-        <AlertDialogHeader>
+        <AlertDialogHeader className={details ? "shrink-0" : undefined}>
           <AlertDialogTitle>{copy.title}</AlertDialogTitle>
           {copy.description ? (
             <AlertDialogDescription className="whitespace-pre-line">
               {copy.description}
             </AlertDialogDescription>
           ) : null}
-          {state.status !== "idle" && state.worktrees ? (
-            <ul
-              aria-label={gt`Selected worktrees`}
-              className="max-h-72 overflow-y-auto divide-y divide-border rounded-md border border-border text-left"
-            >
-              {state.worktrees.map((worktree) => (
-                <li key={worktree.key} className="flex items-start gap-2 px-3 py-2">
-                  {worktree.warning ? (
-                    <TriangleAlertIcon
-                      aria-label={gt`Protected local changes`}
-                      className="mt-0.5 size-4 shrink-0 text-warning-foreground"
-                    />
-                  ) : (
-                    <span aria-hidden className="size-4 shrink-0" />
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium">{worktree.name}</p>
-                    {worktree.warning ? (
-                      <p className="text-xs text-warning-foreground">{worktree.warning}</p>
-                    ) : null}
-                    <Tooltip>
-                      <TooltipTrigger
-                        render={
-                          <p className="truncate text-xs text-muted-foreground" tabIndex={0} />
-                        }
-                      >
-                        {worktree.path}
-                      </TooltipTrigger>
-                      <TooltipPopup>{worktree.path}</TooltipPopup>
-                    </Tooltip>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {state.status !== "idle" && state.details ? (
-            <ul className="list-disc pl-5 text-sm text-muted-foreground">
-              {state.details.map((detail) => (
-                <li key={detail}>{detail}</li>
-              ))}
-            </ul>
-          ) : null}
         </AlertDialogHeader>
+        {details ? (
+          <ScrollArea scrollFade>
+            <div className="px-6 pb-4">{details}</div>
+          </ScrollArea>
+        ) : null}
         <AlertDialogFooter>
           <AlertDialogClose render={<Button variant="outline" />}>
             <T>Cancel</T>
           </AlertDialogClose>
           {focusConfirm && confirmVariant === "default" ? (
-            <AlertDialogAction onClick={onConfirm}>
-              {state.confirmLabel ?? <T>Confirm</T>}
-            </AlertDialogAction>
+            <AlertDialogAction onClick={onConfirm}>{confirmLabel}</AlertDialogAction>
           ) : (
             <Button variant={confirmVariant} onClick={onConfirm}>
-              {state.status !== "idle" ? (state.confirmLabel ?? <T>Confirm</T>) : <T>Confirm</T>}
+              {confirmLabel}
             </Button>
           )}
         </AlertDialogFooter>

@@ -1,4 +1,4 @@
-import { type ScopedProjectRef } from "@t3tools/contracts";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
 import { isTemporaryWorktreeBranch } from "@t3tools/shared/git";
 
 /** The name a user gives to a worktree they create from Edit workspace. */

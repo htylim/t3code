@@ -1,8 +1,8 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { AssistantCitation, ResponseContextRecord } from "@t3tools/contracts";
+import type { AssistantCitation } from "@t3tools/contracts/assistantCitations";
+import type { ResponseContextRecord } from "@t3tools/contracts/composerContext";
 import {
   assistantCitationLabel,
-  assistantCitationSource,
   serializeAssistantCitation,
 } from "@t3tools/shared/assistantCitations";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -41,8 +41,9 @@ import { textDirection } from "~/textDirection";
 
 function useCitationSourceLinkProps(citation: AssistantCitation) {
   const navigate = useNavigate();
-  const source = assistantCitationSource(citation);
-  const parentThreadId = useSideChatParentId(scopeThreadRef(source.environmentId, source.threadId));
+  const parentThreadId = useSideChatParentId(
+    scopeThreadRef(citation.environmentId, citation.threadId),
+  );
   return {
     ...assistantCitationRoute(citation, parentThreadId),
     "data-markdown-copy": serializeAssistantCitation(citation),
@@ -69,9 +70,7 @@ function saveOffset(popup: HTMLElement | null) {
 }
 
 /** Where the comment popup attaches; its in-view check must use the same rect. */
-function resolveCommentAnchorRect(anchor: AssistantCitationSourceAnchor) {
-  if (anchor.kind === "html") return anchor.getBoundingClientRect();
-  const { source, range, clickedAt } = anchor;
+function resolveCommentAnchorRect({ source, range, clickedAt }: AssistantCitationSourceAnchor) {
   const bounds = source.getBoundingClientRect();
   if (clickedAt) {
     return new DOMRect(bounds.left + clickedAt.x, bounds.top + clickedAt.y, 0, 0);
@@ -165,7 +164,6 @@ export function AssistantCitationEmbed({
   leading: boolean;
   trailing: boolean;
 }) {
-  const source = assistantCitationSource(citation);
   const gt = useGT();
   const wholeResponse = citation.prefix === "" && citation.suffix === "";
   const { comment, ...quoted } = citation;
@@ -175,7 +173,6 @@ export function AssistantCitationEmbed({
       copyMarkdown={serializeAssistantCitation(citation)}
       cardCopyMarkdown={serializeAssistantCitation(quoted)}
       label={gt`Go to quoted response: ${{ label: assistantCitationLabel(quoted) }}`}
-      title={source.kind === "html-attachment" ? source.title : undefined}
       comment={comment}
       leading={leading}
       trailing={trailing}
@@ -293,7 +290,7 @@ export function AssistantCitationChip({
       citation,
       onUnavailable: onSourceUnavailable,
     });
-    if (!sourceAnchor || sourceAnchor.kind === "html") return stopObserving;
+    if (!sourceAnchor) return stopObserving;
     // Base UI hides the popup once its anchor scrolls out of view, leaving focus in an unseen editor.
     const { viewport } = sourceAnchor;
     const checkInView = () => {
@@ -310,6 +307,8 @@ export function AssistantCitationChip({
   }, [citation, commentOpen, sourceAnchor, unavailableSourceAnchor, view]);
   const popupAnchor = activeSourceAnchor
     ? {
+        // Cite can sit in the margin outside the clipped text column. Use the column itself
+        // so only its ancestors clip the click point and timeline scrolls still move the popup.
         contextElement: activeSourceAnchor.clickedAt
           ? (activeSourceAnchor.source.closest("[data-timeline-root]") ?? activeSourceAnchor.source)
           : activeSourceAnchor.source,
@@ -317,7 +316,6 @@ export function AssistantCitationChip({
       }
     : undefined;
   const label = assistantCitationLabel(citation);
-
   const composerSourceLink = (
     <Link
       {...sourceLinkProps}

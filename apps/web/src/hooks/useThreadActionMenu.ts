@@ -1,7 +1,3 @@
-import { toggleThreadNotifications } from "../threadNotificationActions";
-import { useThreadNotificationStore } from "../threadNotificationStore";
-import { scopeProjectRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { requestThreadWorkspaceEdit } from "../components/ThreadWorkspaceMenu";
 import {
   joinableGroups,
   openThreadGroupDialog,
@@ -9,6 +5,7 @@ import {
   useSetThreadGroups,
 } from "../components/ThreadGroupDialog";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { requestCustomSnooze } from "../components/customSnoozeDialogStore";
 import { openGuestShareDialog } from "../components/chat/guestShareDialogState";
 import {
@@ -18,17 +15,12 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { canSnooze, effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
-import { INDEFINITE_SNOOZE_UNTIL } from "@t3tools/contracts/settings";
-import {
-  AuthOrchestrationOperateScope,
-  type ScopedThreadRef,
-  type ThreadId,
-  type ContextMenuSource,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ContextMenuSource } from "@t3tools/contracts/ipc";
 import { useRouter } from "@tanstack/react-router";
 import { type M, useMessages, msg } from "gt-react";
-
-import { isThreadWorkspaceBusy } from "../components/BranchToolbar.logic";
 import { pickSnoozePreset, resolveSnoozePresets } from "../components/Sidebar.snooze";
 import {
   buildThreadActionMenuItems,
@@ -38,9 +30,7 @@ import {
   type ThreadActionMenuId,
   type ThreadActionMenuState,
 } from "../components/threadActionMenu.logic";
-import { withPostponeThreadMenu } from "../components/Sidebar.postpone";
 import { titleRegenerationToast } from "../components/threadTitleRegenerationToast";
-
 import { stackedThreadToast, toastManager } from "../components/ui/toast";
 import { copyThreadReference } from "../lib/copyThreadReference";
 import { popOutThread } from "../threadPopoutActions";
@@ -72,8 +62,12 @@ import { buildPhysicalToLogicalProjectKeyMap } from "../sidebarProjectGrouping";
 import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
 import { useCopyToClipboard } from "./useCopyToClipboard";
 import { useNewThreadHandler } from "./useHandleNewThread";
-import { getClientSettings, useClientSettings } from "./useSettings";
+import { useClientSettings } from "./useSettings";
 import { canTurnThreadIntoProject, useThreadActions } from "./useThreadActions";
+import { requestThreadWorkspaceEdit } from "../components/ThreadWorkspaceMenu";
+import { INDEFINITE_SNOOZE_UNTIL } from "@t3tools/contracts/settings";
+import { isThreadWorkspaceBusy } from "../components/BranchToolbar.logic";
+import { withPostponeThreadMenu } from "../components/Sidebar.postpone";
 
 function failureToast(title: string, error: unknown, m: M) {
   toastManager.add(
@@ -163,12 +157,6 @@ export function useThreadActionMenu(input: {
     const wasPoppedOut = isThreadPoppedOut(threadRef);
     const items = buildThreadActionMenuItems(
       {
-        notifyMe:
-          getClientSettings().notificationMode === "off"
-            ? useThreadNotificationStore.getState().enabledThreadKeys[
-                scopedThreadKey(threadRef)
-              ] === true
-            : undefined,
         canEditWorkspace: !!worktreeProjectCwd && !isThreadWorkspaceBusy(thread),
         canOperate: readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope),
         canTriage: threadTriagePermitted(threadRef.environmentId),
@@ -222,10 +210,6 @@ export function useThreadActionMenu(input: {
           new Error(m(msg("This connection cannot change threads."))),
           m,
         );
-        return;
-      }
-      if (action === "notify-me") {
-        await toggleThreadNotifications(threadRef);
         return;
       }
       if (action === "postpone") {

@@ -9,7 +9,6 @@ import type { Construct, Extension, Tokenizer } from "micromark-util-types";
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified, type Processor } from "unified";
-
 import {
   codexArtifactTemplatePresentationLabel,
   resolveCodexArtifactTemplate,
@@ -327,6 +326,12 @@ function transformCodexDirectives(node: MarkdownAstNode, source: string, insideL
   }
 }
 
+export const hasCodexDirectiveMarker = (markdown: string) =>
+  markdown.includes(`:${CODEX_FILE_CITATION_NAME}`) ||
+  markdown.includes(CODEX_VISUALIZATION_PREFIX) ||
+  markdown.includes(`:${CODEX_FOLLOW_UP_NAME}`) ||
+  markdown.includes(`::${CODEX_ARTIFACT_TEMPLATE_NAME}`);
+
 // Remark consumes one leading BOM and excludes it from AST offsets, so the
 // transform slices a once-stripped source and matches shift back past the BOM.
 const bomLength = (markdown: string) => (markdown.startsWith("﻿") ? 1 : 0);
@@ -362,6 +367,7 @@ function attachCodexDirectives(this: Processor) {
   });
 
   return (tree: unknown, file: MarkdownFile) => {
+    if (typeof file.value === "string" && !hasCodexDirectiveMarker(file.value)) return;
     const source = String(file.value);
     transformCodexDirectives(tree as MarkdownAstNode, source.slice(bomLength(source)));
   };
@@ -423,16 +429,19 @@ function renderDirectiveMatches(
 ): string {
   const matches: DirectiveMatch[] = [];
   collectDirectiveMatches(parseCodexMarkdown(markdown, gfm), matches, bomLength(markdown));
-  let rendered = markdown;
-  for (const match of matches.sort((left, right) => right.start - left.start)) {
+  const chunks: string[] = [];
+  let cursor = 0;
+  for (const match of matches.sort((left, right) => left.start - right.start)) {
     const replacement = match.labelRange
       ? renderLabel(markdown.slice(...match.labelRange))
       : replacementFor(match);
     if (replacement !== undefined) {
-      rendered = rendered.slice(0, match.start) + replacement + rendered.slice(match.end);
+      chunks.push(markdown.slice(cursor, match.start), replacement);
+      cursor = match.end;
     }
   }
-  return rendered;
+  chunks.push(markdown.slice(cursor));
+  return chunks.join("");
 }
 
 /**
@@ -463,14 +472,7 @@ export function renderCodexInlineDirectivesAsMarkdown(
 }
 
 export function renderCodexDirectivesForCopy(markdown: string): string {
-  if (
-    !markdown.includes(`:${CODEX_FILE_CITATION_NAME}`) &&
-    !markdown.includes(CODEX_VISUALIZATION_PREFIX) &&
-    !markdown.includes(`:${CODEX_FOLLOW_UP_NAME}`) &&
-    !markdown.includes(`::${CODEX_ARTIFACT_TEMPLATE_NAME}`)
-  ) {
-    return markdown;
-  }
+  if (!hasCodexDirectiveMarker(markdown)) return markdown;
 
   return renderDirectiveMatches(markdown, (match) => {
     if (match.markdown !== undefined) return match.markdown;

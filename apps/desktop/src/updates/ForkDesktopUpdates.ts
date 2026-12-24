@@ -1,4 +1,4 @@
-import type { DesktopUpdateState } from "@t3tools/contracts";
+import type { DesktopUpdateState } from "@t3tools/contracts/ipc";
 import {
   FORK_UPDATE_FEED_URL,
   FORK_RELEASES_URL,

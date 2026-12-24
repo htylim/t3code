@@ -1,18 +1,20 @@
 import type { MessageResolver } from "../../i18n/messages";
 import { mSource, msg, useGT, useMessages } from "gt-react";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import { AuthSourceControlWriteScope } from "@t3tools/contracts/auth";
 import {
-  AuthSourceControlWriteScope,
   FORK_WORKTREE_MEASUREMENTS_BATCH_LIMIT,
   supportsForkWorktrees,
   supportsForkWorktreeMeasurements,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/forkWorktrees";
 import { normalizeProjectPathForComparison } from "@t3tools/shared/path";
-import { AsyncResult, Atom } from "effect/reactivity";
-import { useContext, useRef, useState } from "react";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
+import { createElement, useContext, useRef, useState } from "react";
 
 import { executeAtomQuery } from "@t3tools/client-runtime/state/runtime";
 import { requestConfirmDialog } from "../../confirmDialog";
+import { WorktreeConfirmationList } from "../WorktreeConfirmationDetails";
 import { formatBytes } from "../../lib/formatBytes";
 import { readEnvironment, useEnvironments } from "../../state/environments";
 import { readProjects, readThreadShells } from "../../state/entities";
@@ -316,14 +318,16 @@ export function useWorktreeCleanup(
             {
               variant: "destructive",
               confirmLabel: gt`Remove ${{ targetLabel }}`,
-              worktrees: inspections.map(({ target, protectedChanges, protectionReason }) => ({
-                key: worktreeCleanupKey(target),
-                name: target.name,
-                path: target.path,
-                warning: protectedChanges
-                  ? (protectionReason ?? "Local changes protected by your cleanup policy")
-                  : null,
-              })),
+              details: createElement(WorktreeConfirmationList, {
+                worktrees: inspections.map(({ target, protectedChanges, protectionReason }) => ({
+                  key: worktreeCleanupKey(target),
+                  name: target.name,
+                  path: target.path,
+                  warning: protectedChanges
+                    ? (protectionReason ?? "Local changes protected by your cleanup policy")
+                    : null,
+                })),
+              }),
             },
           )) ?? false
         );

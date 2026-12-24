@@ -1,4 +1,4 @@
-import type { ProviderInstanceConfig } from "@t3tools/contracts";
+import type { ProviderInstanceConfig } from "@t3tools/contracts/providerInstance";
 
 const INCLUDED_KEY = "forkUsageDashboardIncluded";
 

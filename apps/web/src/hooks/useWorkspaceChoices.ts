@@ -1,4 +1,5 @@
-import type { OrchestrationV2ThreadShell, ScopedProjectRef } from "@t3tools/contracts";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
+import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
 
 import { useArchivedThreadSnapshots } from "../lib/archivedThreadsState";
 import { isNamedWorktree } from "../namedWorktreeStore";

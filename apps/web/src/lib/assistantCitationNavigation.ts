@@ -1,14 +1,12 @@
 import { useAtomValue } from "@effect/atom-react";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { parseThreadKey, threadKey } from "@t3tools/client-runtime/state/entities";
-import { pipe } from "effect/Function";
-import { Atom } from "effect/reactivity";
-import type {
-  AssistantCitation,
-  OrchestrationV2ThreadShell,
-  ScopedThreadRef,
-  ThreadId,
-} from "@t3tools/contracts";
+import * as Function from "effect/Function";
+import * as Atom from "effect/reactivity/Atom";
+import type { AssistantCitation } from "@t3tools/contracts/assistantCitations";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
 import {
   useRouter,
   type AnyRouter,
@@ -16,9 +14,8 @@ import {
   type useNavigate,
 } from "@tanstack/react-router";
 import {
-  assistantCitationSource,
-  MAX_CITATION_HREF_LENGTH,
   formatAssistantCitationHref,
+  MAX_CITATION_HREF_LENGTH,
   parseAssistantCitationHref,
 } from "@t3tools/shared/assistantCitations";
 import * as Base64Url from "effect/encoding/Base64Url";
@@ -55,7 +52,7 @@ export function assistantCitationFromLocation(href: string) {
   const hash = href.slice(hashIndex + 1);
   if (!hash.startsWith(CITATION_HASH_PREFIX) || hash.length > MAX_CITATION_HASH_LENGTH) return null;
   try {
-    return pipe(
+    return Function.pipe(
       hash.slice(CITATION_HASH_PREFIX.length),
       Base64Url.decodeString,
       Result.getOrThrow,
@@ -124,16 +121,13 @@ export function assistantCitationRoute(
 ) {
   const tabOnParent =
     parentThreadId !== null &&
-    !isThreadPoppedOut(
-      scopeThreadRef(assistantCitationSource(citation).environmentId, parentThreadId),
-    );
+    !isThreadPoppedOut(scopeThreadRef(citation.environmentId, parentThreadId));
   return {
     to: "/$environmentId/$threadId" as const,
     params: {
-      environmentId: assistantCitationSource(citation).environmentId,
-      threadId: tabOnParent ? parentThreadId : assistantCitationSource(citation).threadId,
+      environmentId: citation.environmentId,
+      threadId: tabOnParent ? parentThreadId : citation.threadId,
     },
-
     hash: assistantCitationHash(citation),
     resetScroll: false,
   };
@@ -160,10 +154,7 @@ export function openAssistantCitation(
   citation: AssistantCitation,
   parentThreadId: ThreadId | null,
 ) {
-  const threadRef = scopeThreadRef(
-    assistantCitationSource(citation).environmentId,
-    assistantCitationSource(citation).threadId,
-  );
+  const threadRef = scopeThreadRef(citation.environmentId, citation.threadId);
   if (revealThreadPopout(threadRef)) {
     showThreadPopoutCitation(threadRef, { citation, activation: randomUUID() });
     return;
@@ -185,23 +176,21 @@ export function revealSideChatCitation(
 ) {
   const { location } = router.state;
   const citation = assistantCitationFromLocation(location.href);
-  const source = citation && assistantCitationSource(citation);
   if (
     citation === null ||
-    source === null ||
-    source.threadId !== sideChatThreadId ||
-    source.environmentId !== routeThreadRef.environmentId ||
-    (routeThreadRef.threadId !== parentThreadId && routeThreadRef.threadId !== source.threadId)
+    citation.threadId !== sideChatThreadId ||
+    citation.environmentId !== routeThreadRef.environmentId ||
+    (routeThreadRef.threadId !== parentThreadId && routeThreadRef.threadId !== citation.threadId)
   ) {
     return;
   }
-  const parentRef = scopeThreadRef(assistantCitationSource(citation).environmentId, parentThreadId);
+  const parentRef = scopeThreadRef(citation.environmentId, parentThreadId);
   if (isThreadPoppedOut(parentRef)) return;
-  useRightPanelStore.getState().openThread(parentRef, assistantCitationSource(citation).threadId);
+  useRightPanelStore.getState().openThread(parentRef, citation.threadId);
   if (routeThreadRef.threadId === parentThreadId) return;
   return router.navigate({
     to: "/$environmentId/$threadId",
-    params: { environmentId: source.environmentId, threadId: parentThreadId },
+    params: { environmentId: citation.environmentId, threadId: parentThreadId },
     hash: true,
     state: (state) => ({ ...state, assistantCitationActivation: activation }),
     replace: true,
@@ -215,10 +204,9 @@ export function useSideChatCitationReveal(
   activation: string,
 ) {
   const router = useRouter();
-  const source = citation && assistantCitationSource(citation);
   const sourceRef =
-    routeThreadRef && source?.environmentId === routeThreadRef.environmentId
-      ? scopeThreadRef(source.environmentId, source.threadId)
+    routeThreadRef && citation?.environmentId === routeThreadRef.environmentId
+      ? scopeThreadRef(citation.environmentId, citation.threadId)
       : null;
   const parentThreadId = useSideChatParentId(sourceRef);
   const environmentId = routeThreadRef?.environmentId;

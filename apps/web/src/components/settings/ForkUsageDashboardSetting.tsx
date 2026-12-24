@@ -1,5 +1,8 @@
 import { useGT } from "gt-react";
-import type { ProviderInstanceConfig, ProviderInstanceId } from "@t3tools/contracts";
+import type {
+  ProviderInstanceConfig,
+  ProviderInstanceId,
+} from "@t3tools/contracts/providerInstance";
 import {
   isForkUsageDashboardIncluded,
   supportsForkUsageDashboardToggle,

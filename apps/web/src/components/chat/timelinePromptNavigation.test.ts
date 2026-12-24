@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { TIMELINE_PROMPT_KEYBINDING_COMMANDS } from "@t3tools/contracts";
+import { TIMELINE_PROMPT_KEYBINDING_COMMANDS } from "@t3tools/contracts/keybindings";
 import { DEFAULT_KEYBINDINGS } from "@t3tools/shared/keybindings";
 
 import { resolveTimelinePromptNavigationIndex } from "./timelinePromptNavigation";

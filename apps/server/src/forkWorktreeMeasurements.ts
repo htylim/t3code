@@ -2,7 +2,7 @@ import type {
   ForkWorktreeMeasurement,
   ForkWorktreeMeasurementsInput,
   ForkWorktreeMeasurementsSnapshot,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/forkWorktrees";
 import { makeDrainableWorker } from "@t3tools/shared/DrainableWorker";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";

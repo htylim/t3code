@@ -6,8 +6,8 @@ import type { WorktreeRow } from "../BranchToolbar.logic";
 import type {
   ForkWorktreeActivityResult,
   ForkWorktreeCleanupAge,
-  VcsRef,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/forkWorktrees";
+import type { VcsRef } from "@t3tools/contracts/git";
 
 /** Exclude the project checkout, including its root when the project is a subdirectory. */
 export function managedWorktreeRows(

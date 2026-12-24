@@ -1,4 +1,4 @@
-import { FORK_AUTO_WORKSPACE_PROMPT_LIMIT } from "@t3tools/contracts";
+import { FORK_AUTO_WORKSPACE_PROMPT_LIMIT } from "@t3tools/contracts/forkAutoWorkspace";
 import * as Schema from "effect/Schema";
 import type { WorkspaceChoiceGenerationInput } from "./textGeneration.ts";
 

@@ -1,4 +1,6 @@
-import type { ContextMenuItem, KeybindingCommand, ThreadGroup } from "@t3tools/contracts";
+import type { ContextMenuItem } from "@t3tools/contracts/ipc";
+import type { KeybindingCommand } from "@t3tools/contracts/keybindings";
+import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 import type { SnoozePreset } from "@t3tools/client-runtime/state/thread-settled";
 import { mSource, msg } from "gt-react";
 
@@ -7,7 +9,6 @@ import type { MessageResolver } from "../i18n/messages";
 export type ThreadActionMenuId =
   | "filter-by-project"
   | "postpone"
-  | "notify-me"
   | "find"
   | "popout"
   | "new-thread-on-branch"
@@ -112,7 +113,6 @@ export interface ThreadActionMenuState {
   readonly canTriage?: boolean;
   readonly canFind?: boolean;
   readonly shortcutLabel?: (command: KeybindingCommand) => string | null;
-  readonly notifyMe?: boolean | undefined;
   /** Labs pop-out windows are on, or the thread has a window to return from. */
   readonly canPopout?: boolean;
   readonly isPoppedOut?: boolean;
@@ -176,7 +176,6 @@ export type SidebarThreadMenuState = Omit<
 export function threadActionRequiresOperate(action: string): boolean {
   return ![
     "filter-by-project",
-    "notify-me",
     "find",
     "organize",
     "hand-off",
@@ -389,13 +388,6 @@ export function buildSidebarThreadMenuItems(
   resolve: MessageResolver = mSource,
 ): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
   const status: ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> = [
-    ...(state.notifyMe !== undefined
-      ? [
-          state.notifyMe
-            ? { id: "notify-me" as const, label: resolve(msg("Stop notifying me")) }
-            : { id: "notify-me" as const, label: resolve(msg("Notify me")) },
-        ]
-      : []),
     ...(state.supports.pinning
       ? [
           state.isPinned
@@ -607,17 +599,6 @@ export function buildThreadActionMenuItems(
             label: resolve(msg`New thread on ${{ branch: state.branch }}`),
             icon: "message-square-plus",
           },
-        ]
-      : []),
-    ...(state.notifyMe !== undefined
-      ? [
-          state.notifyMe
-            ? {
-                id: "notify-me" as const,
-                label: resolve(msg("Stop notifying me")),
-                icon: "bell-off",
-              }
-            : { id: "notify-me" as const, label: resolve(msg("Notify me")), icon: "bell" },
         ]
       : []),
     ...(state.supports.pinning

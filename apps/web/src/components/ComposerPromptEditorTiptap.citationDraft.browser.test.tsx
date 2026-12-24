@@ -1,4 +1,4 @@
-import { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   serializeAssistantCitation,
   withAssistantCitationComment,
@@ -31,15 +31,15 @@ const promptBefore = `See ${serializeAssistantCitation(citation)} `;
 function Composer({
   question,
   editorRef,
-  initialPrompt = promptBefore,
   disabled = false,
   send = "clears",
+  initialPrompt = promptBefore,
 }: {
   question: boolean;
   editorRef: React.RefObject<ComposerPromptEditorHandle | null>;
-  initialPrompt?: string;
   disabled?: boolean;
   send?: "clears" | "blocked" | "refusedLater";
+  initialPrompt?: string;
 }) {
   const [prompt, setPrompt] = useState(initialPrompt);
   const [cursor, setCursor] = useState(0);
@@ -160,46 +160,6 @@ it("keeps the following word whole when typing after a citation saved mid-text",
       "data-prompt",
       `See ${serializeAssistantCitation(withAssistantCitationComment(citation, "note"))}x world`,
     );
-});
-
-it("edits an HTML citation comment at the composer after its fullscreen source closes", async () => {
-  const editorRef = createRef<ComposerPromptEditorHandle>();
-  const htmlCitation = {
-    version: 2 as const,
-    source: {
-      kind: "html-attachment" as const,
-      environmentId: citation.environmentId,
-      threadId: citation.threadId,
-      itemId: "html-row",
-      attachmentId: "html-page",
-      title: "Saved preview",
-    },
-    text: "hello",
-    start: 0,
-    end: 5,
-    prefix: "",
-    suffix: "",
-  };
-  const prompt = `${serializeAssistantCitation(htmlCitation)} `;
-  await using screen = await render(
-    <Composer question={false} editorRef={editorRef} initialPrompt={prompt} />,
-  );
-  await act(async () =>
-    editorRef.current?.requestCitationComment({
-      previousValue: "",
-      value: prompt,
-      citationStart: 0,
-      sourceAnchor: undefined,
-      insertedSpaces: { before: false, after: true },
-    }),
-  );
-  const comment = page.getByLabelText("Comment on selected text");
-  await expect.element(comment).toBeVisible();
-  await comment.click();
-  await userEvent.keyboard("Explain this{Enter}");
-  expect(screen.container.querySelector("output")?.dataset.prompt).toBe(
-    `${serializeAssistantCitation(withAssistantCitationComment(htmlCitation, "Explain this"))} `,
-  );
 });
 
 it("keeps the citation comment open and draft intact when undoing past the comment's own edits", async () => {
