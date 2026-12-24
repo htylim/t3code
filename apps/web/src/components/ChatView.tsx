@@ -89,6 +89,7 @@ import {
 import { useUsageLimitsPanel } from "./chat/useUsageLimitsPanel";
 import { useWorktreeSetup } from "./chat/useWorktreeSetup";
 import { useChatShortcuts } from "./chat/useChatShortcuts";
+import { useTabWorkspaceToggle } from "./chat/useTabWorkspaceToggle";
 import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
 import { canMoveThreadWorkspaceAtom } from "../state/threadWorkspace";
 import { MissingWorkspaceWarning } from "./chat/ThreadWorkspaceDialog";
@@ -119,6 +120,7 @@ import {
   ProviderInteractionMode,
   resolveIdleCompaction,
   RuntimeMode,
+  supportsForkAutoWorkspace,
   supportsForkProviderAgents,
 } from "@t3tools/contracts";
 import {
@@ -418,9 +420,11 @@ import {
 } from "./chat/PanelLayoutControls";
 import type { ExpandedImagePreview } from "./chat/ExpandedImagePreview";
 import { ThreadDetailsPanel } from "./chat/ThreadDetailsPanel";
+import { autoWorkspaceChoosingThreadKeyAtom } from "../state/forkAutoWorkspace";
 import { NoActiveThreadState } from "./NoActiveThreadState";
 import {
   offersWorkspaceModes,
+  resolveAutoWorkspaceLabel,
   resolveEffectiveEnvMode,
   resolveLocalCheckoutBranchMismatch,
   shouldShowComposerContextStrip,
@@ -2833,6 +2837,28 @@ export default function ChatView(props: ChatViewProps) {
     isGitRepo,
     tracksGitRepositories: worktreeRepositoryChoices.tracksGitRepositories,
   });
+  const forkOfferAutoWorkspace = useClientSettings((settings) => settings.forkOfferAutoWorkspace);
+  // Auto composes as a new worktree; the send asks a model whether the first prompt needs one.
+  const offersAutoWorkspace =
+    isLocalDraftThread &&
+    workspaceModesOffered &&
+    multipleModelSelections === null &&
+    !workspaceLocked &&
+    forkOfferAutoWorkspace &&
+    supportsForkAutoWorkspace(serverConfig?.environment.capabilities);
+  const autoWorkspace =
+    offersAutoWorkspace &&
+    sendEnvMode === "worktree" &&
+    activeWorktreePath === null &&
+    (draftThread?.autoWorkspace === true ||
+      (activeProjectSettings.settings.forkAutoWorkspace && !draftThread?.workspaceExplicit));
+  const isChoosingAutoWorkspace =
+    useAtomValue(autoWorkspaceChoosingThreadKeyAtom) === routeThreadKey;
+  const autoWorkspaceLabel = !autoWorkspace
+    ? undefined
+    : isChoosingAutoWorkspace
+      ? gt`Choosing workspace…`
+      : resolveAutoWorkspaceLabel(messages);
   // Only a new thread's draft holds a choice; anything else leaves it to the server's default.
   const worktreeRepositories = resolveWorktreeRepositorySelection({
     choices: worktreeRepositoryChoices.choices,
@@ -3388,6 +3414,10 @@ export default function ChatView(props: ChatViewProps) {
     if (activeRightPanelSurface) closeRightPanelSurface(activeRightPanelSurface);
   });
 
+  useTabWorkspaceToggle({
+    enabled: activeThreadId !== null && !backgroundThread && !embedded,
+    branchToolbarRef,
+  });
   const findStepRef = useChatShortcuts({
     enabled: activeThreadId !== null && !backgroundThread,
     embedded,
@@ -3747,6 +3777,7 @@ export default function ChatView(props: ChatViewProps) {
     getModelDisabledReason,
     handleRuntimeModeChangeStable,
     onEnvModeChangeStable,
+    onAutoWorkspaceStable,
     onProviderModelSelectStable,
     onStartFromOriginChange,
     openProviderSetupStable,
@@ -3810,6 +3841,8 @@ export default function ChatView(props: ChatViewProps) {
     phase,
     runtimeMode,
     sendEnvMode,
+    autoWorkspace,
+    currentCheckoutBranch: gitStatusQuery.data?.refName ?? null,
     worktreeRepositories,
     startFromOrigin,
     localCheckoutBranchMismatch,
@@ -4840,6 +4873,10 @@ export default function ChatView(props: ChatViewProps) {
                                   startFromOrigin={startFromOrigin}
                                   onStartFromOriginChange={onStartFromOriginChange}
                                   envMode={envMode}
+                                  autoWorkspaceLabel={autoWorkspaceLabel}
+                                  onAutoWorkspace={
+                                    offersAutoWorkspace ? onAutoWorkspaceStable : undefined
+                                  }
                                   {...(canOverrideServerThreadEnvMode
                                     ? {
                                         activeThreadBranchOverride: activeThreadBranch,
@@ -4977,6 +5014,8 @@ export default function ChatView(props: ChatViewProps) {
                     : {})}
                   onEnvModeChange={onEnvModeChangeStable}
                   envMode={envMode}
+                  autoWorkspaceLabel={autoWorkspaceLabel}
+                  onAutoWorkspace={offersAutoWorkspace ? onAutoWorkspaceStable : undefined}
                   {...(canOverrideServerThreadEnvMode
                     ? {
                         activeThreadBranchOverride: activeThreadBranch,

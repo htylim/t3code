@@ -518,6 +518,8 @@ export const ClientSettingsSchema = Schema.Struct({
   ),
   // Fork: loose Snoozed threads show as full cards and grouped ones as two-line rows.
   forkFullSnoozedCards: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  // Fork: the workspace pickers offer Auto. Off, a saved Auto default starts as New worktree.
+  forkOfferAutoWorkspace: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   // Fork: the Working, Snoozed and Settled shelves show as tabs docked above the sidebar footer.
   forkSidebarShelfDock: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   forkUiChanges: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
@@ -1270,6 +1272,7 @@ export const PROJECT_SCOPED_SERVER_SETTING_KEYS = [
   "defaultModelSelection",
   "defaultRuntimeMode",
   "defaultThreadEnvMode",
+  "forkAutoWorkspace",
   "newWorktreesStartFromOrigin",
   "worktreeSubmodules",
   "defaultAutoPull",
@@ -1310,6 +1313,7 @@ export const ProjectSettingsOverrides = Schema.Struct({
   defaultModelSelection: Schema.optionalKey(Schema.NullOr(ModelSelection)),
   defaultRuntimeMode: Schema.optionalKey(RuntimeMode),
   defaultThreadEnvMode: Schema.optionalKey(ThreadEnvMode),
+  forkAutoWorkspace: Schema.optionalKey(Schema.Boolean),
   newWorktreesStartFromOrigin: Schema.optionalKey(Schema.Boolean),
   worktreeSubmodules: ForwardCompatibleOptional(WorktreeSubmodules),
   defaultAutoPull: Schema.optionalKey(Schema.Boolean),
@@ -1693,6 +1697,11 @@ export const ServerSettings = Schema.Struct({
   environmentName: EnvironmentName.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
   /** Null inherits t3.json, then local; omit it on the wire for older clients requiring a literal. */
   defaultThreadEnvMode: OmittedWhenNull(ThreadEnvMode),
+  /**
+   * Fork: a new thread that would start in a worktree asks a model whether its first prompt
+   * needs one. A separate key, because other clients must keep reading a mode they know.
+   */
+  forkAutoWorkspace: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   newWorktreesStartFromOrigin: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(true)),
   ),
@@ -2439,6 +2448,7 @@ export const ServerSettingsPatch = Schema.Struct({
   environmentIcon: Schema.optionalKey(Schema.NullOr(EnvironmentMachineKind)),
   environmentName: Schema.optionalKey(EnvironmentName),
   defaultThreadEnvMode: Schema.optionalKey(Schema.NullOr(ThreadEnvMode)),
+  forkAutoWorkspace: Schema.optionalKey(Schema.Boolean),
   newWorktreesStartFromOrigin: Schema.optionalKey(Schema.Boolean),
   worktreeSubmodules: Schema.optionalKey(Schema.NullOr(WorktreeSubmodules)),
   addProjectBaseDirectory: Schema.optionalKey(TrimmedString),

@@ -3,6 +3,7 @@ import {
   type EnvironmentMachineKind,
   type VcsRef,
   type ProjectId,
+  type ServerSettings,
   type WorktreeSubmodules,
   type OrchestrationV2ThreadShell,
 } from "@t3tools/contracts";
@@ -121,6 +122,36 @@ export function resolveContextStripLabelsCompact(input: {
 
 export function resolveEnvModeLabel(mode: EnvMode, resolve: MessageResolver = mSource): string {
   return mode === "worktree" ? resolve(msg("New worktree")) : resolve(msg("Current checkout"));
+}
+
+/** The workspace picker's value for Auto, beside the two modes a thread can start in. */
+export const AUTO_WORKSPACE_VALUE = "auto";
+
+export function resolveAutoWorkspaceLabel(resolve: MessageResolver = mSource): string {
+  return resolve(msg({ context: "workspace option: a model picks from the prompt" })`Auto`);
+}
+
+/**
+ * The Workspace option that stands for these settings. Auto only applies over New worktree.
+ * With `offersAutoWorkspace` false, a saved Auto reads as the mode under it.
+ */
+export function resolveDefaultWorkspaceChoice(
+  settings: Pick<ServerSettings, "defaultThreadEnvMode" | "forkAutoWorkspace">,
+  offersAutoWorkspace: boolean,
+) {
+  const savedAsAuto = settings.forkAutoWorkspace && settings.defaultThreadEnvMode === "worktree";
+  return savedAsAuto && offersAutoWorkspace ? AUTO_WORKSPACE_VALUE : settings.defaultThreadEnvMode;
+}
+
+/** The toggle shortcut's order: Current checkout, New worktree, then Auto where it is offered. */
+export function resolveNextWorkspaceChoice(input: {
+  envMode: EnvMode;
+  autoWorkspace: boolean;
+  offersAutoWorkspace: boolean;
+}): EnvMode | typeof AUTO_WORKSPACE_VALUE {
+  if (input.autoWorkspace) return "local";
+  if (input.envMode === "local") return "worktree";
+  return input.offersAutoWorkspace ? AUTO_WORKSPACE_VALUE : "local";
 }
 
 export const WORKTREE_SUBMODULES_LABELS: Record<WorktreeSubmodules, string> = {

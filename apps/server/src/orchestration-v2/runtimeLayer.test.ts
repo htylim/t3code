@@ -9,6 +9,7 @@ import * as ProjectCloneTracker from "../project/ProjectCloneTracker.ts";
 import * as WorktreeSetupTracker from "../project/WorktreeSetupTracker.ts";
 import * as ProviderInstallationGate from "../provider/ProviderInstallationGate.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
+import * as ForkAutoWorkspace from "../forkAutoWorkspace.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
 import * as SecretResolver from "../secrets/SecretResolver.ts";
 import * as SourceControlBuiltInDrivers from "../sourceControl/builtInDrivers.ts";
@@ -565,6 +566,44 @@ it.effect(
       yield* TestClock.adjust("21 seconds");
       yield* Fiber.join(pending);
       assert.isNull((yield* threads.getThreadShell(run.threadId))?.group ?? null);
+    }).pipe(Effect.provide(layerTest)),
+);
+
+it.effect(
+  "Auto workspace leaves the current checkout only when the model asks for a worktree",
+  () =>
+    Effect.gen(function* () {
+      yield* groupFixture;
+      const generation = yield* TextGeneration.TextGeneration;
+      const decideWith = (
+        generateWorkspaceChoice: TextGeneration.TextGeneration["Service"]["generateWorkspaceChoice"],
+      ) =>
+        ForkAutoWorkspace.make.pipe(
+          Effect.provideService(TextGeneration.TextGeneration, {
+            ...generation,
+            generateWorkspaceChoice,
+          }),
+          Effect.map((autoWorkspace) =>
+            autoWorkspace.decide({
+              projectId: ProjectId.make("auto-groups"),
+              firstPrompt: "Review PR #42",
+            }),
+          ),
+        );
+      const reads = yield* decideWith(() => Effect.succeed({ needsWorktree: false }));
+      assert.deepEqual(yield* reads, { envMode: "local" });
+      const works = yield* decideWith(() => Effect.succeed({ needsWorktree: true }));
+      assert.deepEqual(yield* works, { envMode: "worktree" });
+      const failed = yield* decideWith(() =>
+        Effect.fail(
+          new TextGenerationError({ operation: "generateWorkspaceChoice", detail: "offline" }),
+        ),
+      );
+      assert.deepEqual(yield* failed, { envMode: "worktree" });
+      const blocked = yield* decideWith(() => Effect.never);
+      const pending = yield* blocked.pipe(Effect.forkChild);
+      yield* TestClock.adjust("21 seconds");
+      assert.deepEqual(yield* Fiber.join(pending), { envMode: "worktree" });
     }).pipe(Effect.provide(layerTest)),
 );
 

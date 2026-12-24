@@ -14,7 +14,14 @@ import { ComposerContextLabel } from "./ComposerContextLabel";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import { type M, msg, T, useGT, useMessages } from "gt-react";
-import { FolderGit2Icon, FolderGitIcon, FolderIcon, PlusIcon, ScaleIcon } from "lucide-react";
+import {
+  FolderGit2Icon,
+  FolderGitIcon,
+  FolderIcon,
+  PlusIcon,
+  ScaleIcon,
+  FolderCogIcon,
+} from "lucide-react";
 import {
   Fragment,
   type Ref,
@@ -50,9 +57,12 @@ import {
   type EnvMode,
   type EnvironmentOption,
   type PreviousWorktreeSeed,
+  AUTO_WORKSPACE_VALUE,
+  resolveAutoWorkspaceLabel,
   resolveContextStripLabelsCompact,
   resolveCurrentWorkspaceLabel,
   resolveEnvModeLabel,
+  resolveNextWorkspaceChoice,
   resolveLockedWorkspaceLabel,
   resolvePreviousWorktreeLabel,
   resolvePreviousWorktreeSeed,
@@ -67,7 +77,6 @@ import { openAddProjectToMachine } from "./AddProjectToMachineDialog";
 import { type AddProjectTarget, useAddProjectTargets } from "../hooks/useAddProjectTargets";
 import { BranchToolbarEnvModeSelector } from "./BranchToolbarEnvModeSelector";
 import { PreviousWorktreeItemContent } from "./PreviousWorktreeItemContent";
-import { WorktreeNameControl } from "./WorktreeNameControl";
 import { WorktreeRepositoriesControl } from "./WorktreeRepositoriesControl";
 import { useWorktreeBaseBranch } from "../worktreeRepositoryChoiceStore";
 import { ThreadDetailsControl } from "./chat/ThreadDetailsControl";
@@ -158,6 +167,10 @@ interface BranchToolbarProps {
   draftId?: DraftId;
   onEnvModeChange: (mode: EnvMode) => void;
   envMode: EnvMode;
+  /** Set while the workspace is Auto, which composes as a new worktree until the send decides. */
+  autoWorkspaceLabel?: string | undefined;
+  /** Picks Auto. Absent where Auto is not offered. */
+  onAutoWorkspace?: (() => void) | undefined;
   activeThreadBranchOverride?: string | null;
   onActiveThreadBranchOverrideChange?: (branch: string | null) => void;
   startFromOrigin: boolean;
@@ -228,6 +241,8 @@ interface RunContextSelectorProps {
   effectiveEnvMode: EnvMode;
   activeWorktreePath: string | null;
   onEnvModeChange: (mode: EnvMode) => void;
+  autoWorkspaceLabel: string | undefined;
+  onAutoWorkspace: (() => void) | undefined;
   previousWorktreeLabel: string | null;
   previousWorktreeBranch: string | null;
   onUsePreviousWorktree: () => void;
@@ -253,6 +268,8 @@ const RunContextSelector = memo(function RunContextSelector({
   effectiveEnvMode: requestedEnvMode,
   activeWorktreePath,
   onEnvModeChange,
+  autoWorkspaceLabel,
+  onAutoWorkspace,
   previousWorktreeLabel,
   previousWorktreeBranch,
   onUsePreviousWorktree,
@@ -276,19 +293,24 @@ const RunContextSelector = memo(function RunContextSelector({
   // A folder no worktree can come from runs threads in place, whatever mode was requested.
   const forceNewWorktree = offersWorkspaceModes && requestedForceNewWorktree;
   const effectiveEnvMode = offersWorkspaceModes ? requestedEnvMode : "local";
+  const autoLabel =
+    offersWorkspaceModes && !forceNewWorktree && !envModeLocked ? autoWorkspaceLabel : undefined;
   const WorkspaceIcon =
-    effectiveEnvMode === "worktree"
-      ? FolderGit2Icon
-      : activeWorktreePath && offersWorkspaceModes
-        ? FolderGitIcon
-        : FolderIcon;
+    autoLabel !== undefined
+      ? FolderCogIcon
+      : effectiveEnvMode === "worktree"
+        ? FolderGit2Icon
+        : activeWorktreePath && offersWorkspaceModes
+          ? FolderGitIcon
+          : FolderIcon;
   const workspaceLabel = forceNewWorktree
     ? resolveEnvModeLabel("worktree", m)
     : envModeLocked
       ? resolveLockedWorkspaceLabel(activeWorktreePath, effectiveEnvMode, m)
-      : effectiveEnvMode === "worktree"
-        ? resolveEnvModeLabel("worktree", m)
-        : resolveCurrentWorkspaceLabel(activeWorktreePath, m);
+      : (autoLabel ??
+        (effectiveEnvMode === "worktree"
+          ? resolveEnvModeLabel("worktree", m)
+          : resolveCurrentWorkspaceLabel(activeWorktreePath, m)));
   const isPanel = mode !== "toolbar";
   const showMachineMenu = mode !== "workspace" && (showEnvironmentPicker || addTargets.length > 0);
   const showWorkspaceMenu =
@@ -529,15 +551,27 @@ const RunContextSelector = memo(function RunContextSelector({
               <T>Workspace</T>
             </MenuGroupLabel>
             <MenuRadioGroup
-              value={effectiveEnvMode}
+              value={autoLabel === undefined ? effectiveEnvMode : AUTO_WORKSPACE_VALUE}
               onValueChange={(value) => {
                 if (value === "previous-worktree") {
                   onUsePreviousWorktree();
                   return;
                 }
+                if (value === AUTO_WORKSPACE_VALUE) {
+                  onAutoWorkspace?.();
+                  return;
+                }
                 onEnvModeChange(value as EnvMode);
               }}
             >
+              {onAutoWorkspace && !forceNewWorktree ? (
+                <MenuRadioItem disabled={envModeLocked} value={AUTO_WORKSPACE_VALUE} closeOnClick>
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <FolderCogIcon className="size-3" />
+                    <span className="min-w-0 truncate">{resolveAutoWorkspaceLabel(m)}</span>
+                  </span>
+                </MenuRadioItem>
+              ) : null}
               <MenuRadioItem
                 disabled={envModeLocked || forceNewWorktree}
                 value="local"
@@ -749,6 +783,8 @@ export const BranchToolbar = memo(function BranchToolbar({
   draftId,
   onEnvModeChange,
   envMode,
+  autoWorkspaceLabel,
+  onAutoWorkspace,
   activeThreadBranchOverride,
   onActiveThreadBranchOverrideChange,
   startFromOrigin,
@@ -796,6 +832,7 @@ export const BranchToolbar = memo(function BranchToolbar({
     });
   };
 
+  const canToggleWorkspaceMode = showGitControls && !envModeLocked && !forceNewWorktree;
   useImperativeHandle(
     ref,
     () => ({
@@ -806,16 +843,23 @@ export const BranchToolbar = memo(function BranchToolbar({
         onComposerFocusRequest?.();
       },
       toggleWorkspaceMode: () => {
-        if (!showGitControls || envModeLocked || forceNewWorktree) return false;
-        onEnvModeChange(effectiveEnvMode === "worktree" ? "local" : "worktree");
+        if (!canToggleWorkspaceMode) return false;
+        const nextWorkspace = resolveNextWorkspaceChoice({
+          envMode: effectiveEnvMode,
+          autoWorkspace: autoWorkspaceLabel !== undefined,
+          offersAutoWorkspace: onAutoWorkspace !== undefined,
+        });
+        if (nextWorkspace === AUTO_WORKSPACE_VALUE) onAutoWorkspace?.();
+        else onEnvModeChange(nextWorkspace);
         return true;
       },
     }),
     [
+      autoWorkspaceLabel,
+      canToggleWorkspaceMode,
       canUsePreviousWorktree,
       effectiveEnvMode,
-      envModeLocked,
-      forceNewWorktree,
+      onAutoWorkspace,
       onComposerFocusRequest,
       onEnvModeChange,
       onUsePreviousWorktree,
@@ -847,9 +891,10 @@ export const BranchToolbar = memo(function BranchToolbar({
 
   const startsNewWorktree =
     showGitControls && effectiveEnvMode === "worktree" && activeWorktreePath === null;
-  const offersWorktreeName = startsNewWorktree && !envModeLocked && !forceNewWorktree;
+  // Auto may never create the worktree, so the strip does not ask for its repositories.
+  const composesNewWorktree = startsNewWorktree && autoWorkspaceLabel === undefined;
   const offersRepositoryChoice =
-    startsNewWorktree &&
+    composesNewWorktree &&
     !isServerThread &&
     !envModeLocked &&
     (activeProject.trackedFolders?.length ?? 0) > 0;
@@ -870,6 +915,8 @@ export const BranchToolbar = memo(function BranchToolbar({
     effectiveEnvMode,
     activeWorktreePath,
     onEnvModeChange,
+    autoWorkspaceLabel,
+    onAutoWorkspace,
     previousWorktreeLabel,
     previousWorktreeBranch: previousWorktreeSeed?.branch ?? null,
     onUsePreviousWorktree,
@@ -939,7 +986,7 @@ export const BranchToolbar = memo(function BranchToolbar({
           className={cn(
             "min-h-7 min-w-10 items-center gap-1 sm:min-h-6",
             showGitControls ? "hidden @xl/composer-surface:flex" : "flex",
-            offersWorktreeName ? "flex-initial" : "flex-1",
+            "flex-1",
           )}
         >
           {showEnvironmentIndicator && availableEnvironments && (
@@ -969,6 +1016,8 @@ export const BranchToolbar = memo(function BranchToolbar({
               effectiveEnvMode={effectiveEnvMode}
               activeWorktreePath={activeWorktreePath}
               onEnvModeChange={onEnvModeChange}
+              autoWorkspaceLabel={autoWorkspaceLabel}
+              onAutoWorkspace={onAutoWorkspace}
               previousWorktreeLabel={previousWorktreeLabel}
               previousWorktreeBranch={previousWorktreeSeed?.branch ?? null}
               onUsePreviousWorktree={onUsePreviousWorktree}
@@ -977,20 +1026,6 @@ export const BranchToolbar = memo(function BranchToolbar({
         </div>
       ) : null}
 
-      {/* The name sits beside the workspace picker and takes the free space after it. */}
-      <div
-        className={cn(
-          "contents",
-          offersWorktreeName && "min-w-0 flex-1 items-center @xl/composer-surface:flex",
-        )}
-      >
-        <WorktreeNameControl
-          projectRef={activeProjectRef}
-          threadId={threadId}
-          activeWorktreePath={activeWorktreePath}
-          startsNewWorktree={offersWorktreeName}
-        />
-      </div>
       {offersRepositoryChoice ? (
         <WorktreeRepositoriesControl
           project={activeProject}

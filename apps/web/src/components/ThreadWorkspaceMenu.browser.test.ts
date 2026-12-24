@@ -65,7 +65,6 @@ vi.mock("./WorkspaceChangeDialog", () => ({
 
 import { ThreadWorkspaceMenu } from "./ThreadWorkspaceMenu";
 import type { WorkspaceChangeDialogProps } from "./WorkspaceChangeDialog";
-import { useNamedWorktreeStore } from "../namedWorktreeStore";
 
 const threadRef = {
   environmentId: EnvironmentId.make("remote"),
@@ -100,7 +99,6 @@ async function createTestSurface() {
       AsyncResult.success({ worktree: { path: "/trees/billing-fix", refName: "billing-fix" } }),
     );
   state.update.mockReset().mockResolvedValue(AsyncResult.success(undefined));
-  useNamedWorktreeStore.setState({ selections: {} });
 
   async function openPicker(): Promise<WorkspaceChangeDialogProps> {
     await act(async () => {

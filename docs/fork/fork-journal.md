@@ -286,16 +286,39 @@ Section template:
 
 #### Named worktrees and checkout changes
 
-- What: When a draft starts in a new worktree, a name control beside upstream's workspace picker
-  takes an optional name. The name sets the directory and common branch before setup. An empty name
-  keeps automatic naming. Rename in the Worktree Manager changes the directory for every thread
-  in that checkout. The Git branch keeps its name. Edit workspace moves one idle thread to an
-  existing checkout or a new named worktree.
+- What: Rename in the Worktree Manager changes the directory for every thread in that checkout.
+  The Git branch keeps its name. Edit workspace moves one idle thread to an existing checkout or a
+  new named worktree. A new thread cannot name its worktree: the composer's name control was
+  removed, so the server names the directory and branch.
 - Why: Reuse a checkout and keep its directory recognizable without moving other threads.
-- Merge notes: Use upstream's workspace picker; the fork adds only the name control to its strip.
-  Keep explicit names through launch and reject collisions without adding suffixes. Preserve task folder leases, relative paths and rollback of Git registrations and saved paths.
+- Merge notes: Use upstream's workspace picker and strip as they are. In Edit workspace, keep
+  explicit names through launch and reject collisions without adding suffixes. Preserve task folder leases, relative paths and rollback of Git registrations and saved paths.
   Update the branch and path together after the server checks that the thread is idle. In the
   sidebar row menu, Edit workspace sits directly above upstream's Organize submenu, not inside it.
+
+#### Auto workspace
+
+- What: **Auto** is a third choice beside Current checkout and New worktree, in the workspace
+  picker of a new thread and in Settings → Threads → Workspace (global and per project). On send,
+  the title model decides whether the first prompt asks for work in the project. A prompt that
+  only wants an answer, such as a PR review, an article summary, a plain question or a greeting,
+  starts in the current checkout. Every other prompt starts in a new worktree, as do a doubtful
+  prompt, a model failure and a 20-second timeout. Web and desktop only; mobile, the CLI and MCP
+  start an Auto project in a new worktree. Settings → Fork → **Auto workspace**
+  (`forkOfferAutoWorkspace`, device-local, off by default) offers the choice. Off, the pickers and
+  the workspace toggle have only the two upstream modes, and a saved Auto default starts as New
+  worktree.
+- Why: With New worktree as the default, read-only prompts created worktrees nobody needed.
+- Merge notes: Do not widen `ThreadEnvMode`. Auto is the separate setting `forkAutoWorkspace` on
+  top of `defaultThreadEnvMode: "worktree"`, so upstream clients and the shared desktop settings
+  file keep a valid mode. A draft stays a worktree draft while Auto and records an explicit pick
+  in its own `autoWorkspace` field. The decision is the RPC `fork.autoWorkspace.decide`, behind
+  `capabilities.fork.autoWorkspace`. It asks through its own Text Generation operation,
+  `generateWorkspaceChoice`, with its own prompt in `workspaceChoicePrompt.ts`. Do not fold it
+  into the thread group classifier: that prompt answers "none" to anything it is unsure of, which
+  sent a greeting to a worktree. A new upstream provider needs the operation too. The send path
+  asks right before it plans the turn and changes only local values, so a failed send restores an
+  Auto draft. Run `evals/auto-workspace` after changing the prompt.
 
 #### Worktree management and cleanup
 
@@ -321,8 +344,11 @@ Section template:
   (Continue Workspace)** (no default shortcut), and **Chat: Start Side Chat** (Mod+T, command ID
   `chat.newSide`). These appear in Settings → Keybindings and the command palette.
   **Composer: Toggle Workspace** (no default shortcut, command ID `composer.toggleWorkspace`)
-  switches a new thread between Current checkout and New worktree. It appears only in
-  Settings → Keybindings, like the other composer control shortcuts.
+  switches a new thread between Current checkout, New worktree and Auto. It appears only in
+  Settings → Keybindings, like the other composer control shortcuts. Tab in the composer of a new
+  thread runs the same toggle (web and desktop), in place of moving focus. It is a fixed gesture,
+  not a keybinding, so it runs after the composer's own Tab handling, such as an open command
+  menu. Tab is untouched where the workspace cannot change, such as a thread with messages.
 - Why: Common thread actions without the mouse.
 - Merge notes: Cmd+W closes terminals and right-panel tabs first (upstream behavior), then settles.
   Prompt navigation moves by prompt index through the minimap's selection, not by scroll pixels.

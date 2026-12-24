@@ -1,4 +1,3 @@
-import { namedWorktreeKey, useNamedWorktreeStore } from "../../namedWorktreeStore";
 import * as Equal from "effect/Equal";
 import { type M, useMessages, msg } from "gt-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
@@ -33,6 +32,7 @@ import {
   type ComposerContextRecord,
   DEFAULT_MODEL,
   type EnvironmentId,
+  FORK_AUTO_WORKSPACE_PROMPT_LIMIT,
   isProviderAgentName,
   type ModelSelection,
   type PreviewAnnotationPayload,
@@ -117,6 +117,10 @@ import { environmentServerConfigsAtom, serverEnvironment } from "../../state/ser
 import { useAtomCommand } from "../../state/use-atom-command";
 import { startComposerTurn, threadEnvironment } from "../../state/threads";
 import { vcsEnvironment } from "../../state/vcs";
+import {
+  autoWorkspaceChoosingThreadKeyAtom,
+  decideAutoWorkspace,
+} from "../../state/forkAutoWorkspace";
 import { runMobileComposerTransition } from "./draftHeroTransition";
 import { useClientSettingsHydrated } from "../../hooks/useSettings";
 import { useStableCallback } from "../../hooks/useStableCallback";
@@ -261,6 +265,10 @@ interface ComposerSendInput {
   readonly phase: SessionPhase;
   readonly runtimeMode: RuntimeMode;
   readonly sendEnvMode: DraftThreadEnvMode;
+  /** The draft's workspace is Auto: a model reads the first prompt and may skip the worktree. */
+  readonly autoWorkspace: boolean;
+  /** The branch the project folder has checked out, for a thread Auto keeps in that checkout. */
+  readonly currentCheckoutBranch: string | null;
   /** Tracked repositories a new worktree takes; undefined leaves the choice to the server. */
   readonly worktreeRepositories: ReadonlyArray<{ readonly path: string }> | undefined;
   readonly startFromOrigin: boolean;
@@ -371,6 +379,8 @@ export function useComposerSend(input: ComposerSendInput) {
     phase,
     runtimeMode,
     sendEnvMode,
+    autoWorkspace,
+    currentCheckoutBranch,
     worktreeRepositories,
     startFromOrigin,
     localCheckoutBranchMismatch,
@@ -445,6 +455,7 @@ export function useComposerSend(input: ComposerSendInput) {
   const refreshLocalStatus = useAtomCommand(vcsEnvironment.refreshLocalStatusForPicker, {
     reportFailure: false,
   });
+  const decideWorkspace = useAtomCommand(decideAutoWorkspace, { reportFailure: false });
   const setComposerDraftPrompt = useComposerDraftStore((store) => store.setPrompt);
   const clearComposerDraftContent = useComposerDraftStore((store) => store.clearComposerContent);
   const sendToMultipleModels = useMultipleModelSend({
@@ -1120,10 +1131,6 @@ export function useComposerSend(input: ComposerSendInput) {
       return;
     }
     const threadIdForSend = activeThread.id;
-    const namedWorktreeSelection =
-      useNamedWorktreeStore.getState().selections[
-        namedWorktreeKey(scopeProjectRef(environmentId, activeProject.id), threadIdForSend)
-      ];
     const sendSnapshot = snapshotComposerSend({
       prompt: promptForSend,
       images: composerImages,
@@ -1184,6 +1191,58 @@ export function useComposerSend(input: ComposerSendInput) {
         return;
       }
     }
+    // Auto: a model reads the first prompt and may keep the thread in the current checkout.
+    // The answer takes seconds, so the draft is compared across it like any other wait.
+    let decidedSendEnvMode = sendEnvMode;
+    let branchForSend = activeThreadBranch;
+    if (
+      autoWorkspace &&
+      isLocalDraftThread &&
+      multipleModelSelections === null &&
+      sendEnvMode === "worktree" &&
+      !activeThread.worktreePath
+    ) {
+      const draftBeforeDecision = useComposerDraftStore
+        .getState()
+        .getComposerDraft(composerDraftTarget);
+      sendInFlightRef.current = true;
+      const showsWait = isCurrentRouteThread();
+      if (showsWait) {
+        beginLocalDispatch({ submissionIntent });
+        appAtomRegistry.set(autoWorkspaceChoosingThreadKeyAtom, routeThreadKey);
+      }
+      const decision = await decideWorkspace({
+        environmentId,
+        input: {
+          projectId: activeProject.id,
+          firstPrompt: messageTextForSend.slice(0, FORK_AUTO_WORKSPACE_PROMPT_LIMIT),
+        },
+      }).finally(() => {
+        sendInFlightRef.current = false;
+        if (!showsWait) return;
+        if (appAtomRegistry.get(autoWorkspaceChoosingThreadKeyAtom) === routeThreadKey) {
+          appAtomRegistry.set(autoWorkspaceChoosingThreadKeyAtom, null);
+        }
+        if (isCurrentRouteThread()) resetLocalDispatch();
+      });
+      if (
+        composerDraftContentChanged(
+          draftBeforeDecision,
+          useComposerDraftStore.getState().getComposerDraft(composerDraftTarget),
+        )
+      ) {
+        setThreadError(
+          threadIdForSend,
+          m(msg("Draft changed while preparing this message. Review it and send again.")),
+        );
+        return;
+      }
+      // No answer leaves the worktree the draft was composed for.
+      if (decision._tag === "Success" && decision.value.envMode === "local") {
+        decidedSendEnvMode = "local";
+        branchForSend = currentCheckoutBranch;
+      }
+    }
     const plainProjectBaseBranch = readWorktreeBaseBranch(activeProject);
     const {
       missingWorktreeBaseBranch,
@@ -1196,9 +1255,9 @@ export function useComposerSend(input: ComposerSendInput) {
       sendQueuesBehindSetup,
       isServerThread,
       activeMessageCount,
-      sendEnvMode,
+      sendEnvMode: decidedSendEnvMode,
       worktreePath: activeThread.worktreePath,
-      activeThreadBranch,
+      activeThreadBranch: branchForSend,
       projectIsGitRepo,
       plainProjectBaseBranch,
       isScratchProject: activeProjectIsScratch,
@@ -1741,7 +1800,7 @@ export function useComposerSend(input: ComposerSendInput) {
                       modelSelection: threadCreateModelSelection,
                       runtimeMode,
                       interactionMode: DEFAULT_INTERACTION_MODE,
-                      branch: activeThreadBranch,
+                      branch: branchForSend,
                       worktreePath: activeThread.worktreePath,
                       createdAt: activeThread.createdAt,
                       ...(sendGroup ? { group: sendGroup } : {}),
@@ -1756,9 +1815,6 @@ export function useComposerSend(input: ComposerSendInput) {
               ...(prepareWorktree
                 ? {
                     prepareWorktree: {
-                      ...(namedWorktreeSelection?.name
-                        ? { directoryName: namedWorktreeSelection.name }
-                        : {}),
                       projectCwd: activeProject.workspaceRoot,
                       ...(baseBranchForWorktree === undefined
                         ? plainProjectBaseBranch && { plainProjectBaseBranch }
@@ -1816,14 +1872,15 @@ export function useComposerSend(input: ComposerSendInput) {
       if (backgroundThreadRef) {
         try {
           backgroundDraftOpened = Boolean(
-            await handleNewThread(
-              scopeProjectRef(activeProject.environmentId, activeProject.id),
-              resolveBackgroundDraftWorkspaceOptions({
+            await handleNewThread(scopeProjectRef(activeProject.environmentId, activeProject.id), {
+              ...resolveBackgroundDraftWorkspaceOptions({
                 envMode: sendEnvMode,
                 branch: activeThreadBranch,
                 startFromOrigin,
               }),
-            ),
+              // The next draft keeps the workspace this one was composed with, not the answer.
+              ...(autoWorkspace ? { autoWorkspace: true } : {}),
+            }),
           );
         } catch (error) {
           clearBackgroundDraftSubmissionByRef(backgroundThreadRef);

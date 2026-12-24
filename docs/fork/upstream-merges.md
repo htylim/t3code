@@ -90,8 +90,8 @@ Use these established intents when assessing overlaps:
 - Use upstream Claude session cron tracking and retain the guard against accidental restarts.
 - Usage exclusions omit a provider account from Cost and Tokens. Provider/model filters do not
   replace this. Compose account selection with upstream aggregation and cache invalidation.
-- Keep worktree naming, directory rename, Edit workspace and Worktree Manager. Use upstream's
-  workspace picker with the fork's name control beside it.
+- Keep directory rename, Edit workspace and Worktree Manager. Use upstream's workspace picker as it
+  is: a new thread no longer names its worktree.
   Preserve the branch on rename. Use upstream thread groups and layout. Do not restore workspace
   cards, colored pills, automatic color classification, or scoped percent references.
 - Postpone uses Snooze → Indefinitely. Show age for an indefinite snooze and wake time for a

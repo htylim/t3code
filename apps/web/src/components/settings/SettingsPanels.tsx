@@ -524,6 +524,9 @@ export function useSettingsRestore(onRestored?: () => void) {
     DEFAULT_UNIFIED_SETTINGS.environmentIdentificationMode
       ? [gt`Environment identification`]
       : []),
+    ...(settings.forkOfferAutoWorkspace !== DEFAULT_UNIFIED_SETTINGS.forkOfferAutoWorkspace
+      ? [gt`Auto workspace`]
+      : []),
     ...(settings.forkUseH3Wordmark !== DEFAULT_UNIFIED_SETTINGS.forkUseH3Wordmark
       ? [gt`Fork wordmark`]
       : []),
@@ -756,6 +759,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       screenReaderAnnouncements: DEFAULT_UNIFIED_SETTINGS.screenReaderAnnouncements,
       screenReaderWindowTitle: DEFAULT_UNIFIED_SETTINGS.screenReaderWindowTitle,
       environmentIdentificationMode: DEFAULT_UNIFIED_SETTINGS.environmentIdentificationMode,
+      forkOfferAutoWorkspace: DEFAULT_UNIFIED_SETTINGS.forkOfferAutoWorkspace,
       forkUseH3Wordmark: DEFAULT_UNIFIED_SETTINGS.forkUseH3Wordmark,
       forkWorkingThreadsLeaveGroup: DEFAULT_UNIFIED_SETTINGS.forkWorkingThreadsLeaveGroup,
       glassOpacity: DEFAULT_UNIFIED_SETTINGS.glassOpacity,
@@ -778,6 +782,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       automaticGitFetchInterval: DEFAULT_UNIFIED_SETTINGS.automaticGitFetchInterval,
       providerHealthRefreshInterval: DEFAULT_UNIFIED_SETTINGS.providerHealthRefreshInterval,
       defaultThreadEnvMode: DEFAULT_UNIFIED_SETTINGS.defaultThreadEnvMode,
+      forkAutoWorkspace: DEFAULT_UNIFIED_SETTINGS.forkAutoWorkspace,
       newWorktreesStartFromOrigin: DEFAULT_UNIFIED_SETTINGS.newWorktreesStartFromOrigin,
       addProjectBaseDirectory: DEFAULT_UNIFIED_SETTINGS.addProjectBaseDirectory,
       ghqCloneLayout: DEFAULT_UNIFIED_SETTINGS.ghqCloneLayout,

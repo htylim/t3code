@@ -252,6 +252,19 @@ export function useComposerSelection(input: ComposerSelectionInput) {
     if (options?.focusComposer !== false) scheduleComposerFocus();
   };
   const onProviderModelSelectStable = useStableCallback(onProviderModelSelect);
+  /** Records the workspace the user picked for a new thread's draft. */
+  const setDraftWorkspace = (mode: DraftThreadEnvMode, autoWorkspace: boolean) => {
+    setDraftThreadContext(composerDraftTarget, {
+      envMode: mode,
+      workspaceExplicit: true,
+      autoWorkspace,
+      startFromOrigin: resolveNewDraftStartFromOrigin({
+        envMode: mode,
+        newWorktreesStartFromOrigin: activeProjectSettings.settings.newWorktreesStartFromOrigin,
+      }),
+      ...(mode === "worktree" && draftThread?.worktreePath ? { worktreePath: null } : {}),
+    });
+  };
   const onEnvModeChange = (mode: DraftThreadEnvMode, options?: { focusComposer?: boolean }) => {
     if (multipleModelSelections !== null) return;
     cancelHeldComposerSend(composerTargetKey(composerDraftTarget));
@@ -260,20 +273,18 @@ export function useComposerSelection(input: ComposerSelectionInput) {
       if (options?.focusComposer !== false) scheduleComposerFocus();
       return;
     }
-    if (isLocalDraftThread) {
-      setDraftThreadContext(composerDraftTarget, {
-        envMode: mode,
-        workspaceExplicit: true,
-        startFromOrigin: resolveNewDraftStartFromOrigin({
-          envMode: mode,
-          newWorktreesStartFromOrigin: activeProjectSettings.settings.newWorktreesStartFromOrigin,
-        }),
-        ...(mode === "worktree" && draftThread?.worktreePath ? { worktreePath: null } : {}),
-      });
-    }
+    if (isLocalDraftThread) setDraftWorkspace(mode, false);
     if (options?.focusComposer !== false) scheduleComposerFocus();
   };
   const onEnvModeChangeStable = useStableCallback(onEnvModeChange);
+  /** Auto composes like a new worktree, so the base branch is ready if the send needs one. */
+  const onAutoWorkspace = () => {
+    if (multipleModelSelections !== null || !isLocalDraftThread) return;
+    cancelHeldComposerSend(composerTargetKey(composerDraftTarget));
+    setDraftWorkspace("worktree", true);
+    scheduleComposerFocus();
+  };
+  const onAutoWorkspaceStable = useStableCallback(onAutoWorkspace);
 
   // Reads only the id: the shell changes on every streamed event, and a new handler
   // re-renders the branch toolbar and thread details panel with it.
@@ -299,6 +310,7 @@ export function useComposerSelection(input: ComposerSelectionInput) {
     getModelDisabledReason,
     handleRuntimeModeChangeStable,
     onEnvModeChangeStable,
+    onAutoWorkspaceStable,
     onProviderModelSelectStable,
     onStartFromOriginChange,
     openProviderSetupStable,

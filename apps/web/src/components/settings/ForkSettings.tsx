@@ -19,6 +19,7 @@ export function ForkSettings() {
   const searchableSetting = useSearchableSetting();
   const forkUiChanges = useClientSettings((settings) => settings.forkUiChanges);
   const forkFullSnoozedCards = useClientSettings((settings) => settings.forkFullSnoozedCards);
+  const forkOfferAutoWorkspace = useClientSettings((settings) => settings.forkOfferAutoWorkspace);
   const forkSidebarShelfDock = useClientSettings((settings) => settings.forkSidebarShelfDock);
   const forkUseH3Wordmark = useClientSettings((settings) => settings.forkUseH3Wordmark);
   const forkWorkingThreadsLeaveGroup = useClientSettings(
@@ -151,6 +152,33 @@ export function ForkSettings() {
               checked={forkWorkingThreadsLeaveGroup}
               onCheckedChange={(checked) =>
                 persistClientSettingsPatch({ forkWorkingThreadsLeaveGroup: checked })
+              }
+            />
+          }
+        />
+      </SettingsSection>
+      <SettingsSection id="fork-new-threads" title={gt`New threads`}>
+        <SettingsRow
+          {...searchableSetting("fork-auto-workspace")}
+          description={gt`Offer Auto as a workspace for new threads, in the workspace picker and in Settings → Threads → Workspace. With Auto, the first message decides between the current checkout and a new worktree. Saved on this device.`}
+          resetAction={
+            forkOfferAutoWorkspace !== DEFAULT_CLIENT_SETTINGS.forkOfferAutoWorkspace ? (
+              <SettingResetButton
+                ariaLabel={gt`Auto workspace`}
+                onClick={() =>
+                  persistClientSettingsPatch({
+                    forkOfferAutoWorkspace: DEFAULT_CLIENT_SETTINGS.forkOfferAutoWorkspace,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <Switch
+              aria-label={gt`Auto workspace`}
+              checked={forkOfferAutoWorkspace}
+              onCheckedChange={(checked) =>
+                persistClientSettingsPatch({ forkOfferAutoWorkspace: checked })
               }
             />
           }

@@ -487,6 +487,7 @@ const PersistedDraftThreadState = Schema.Struct({
   envMode: DraftThreadEnvModeSchema,
   startFromOrigin: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   workspaceExplicit: Schema.optionalKey(Schema.Boolean),
+  autoWorkspace: Schema.optionalKey(Schema.Boolean),
   checkoutPullRequest: Schema.optionalKey(
     Schema.Struct({ url: Schema.String, branch: Schema.String }),
   ),
@@ -600,6 +601,11 @@ export interface DraftSessionState {
   startFromOrigin: boolean;
   /** The user chose the workspace; without it a draft moving machine takes the new project's default. */
   workspaceExplicit?: true;
+  /**
+   * The user picked Auto: `envMode` stays `worktree` while composing, and the send asks a model
+   * whether the first prompt needs that worktree. A draft that follows an Auto default has no flag.
+   */
+  autoWorkspace?: true;
   /** Linked to the thread when the draft is sent on this branch. */
   checkoutPullRequest?: DraftCheckoutPullRequest;
   /**
@@ -687,6 +693,7 @@ interface ComposerDraftStoreState {
       envMode?: DraftThreadEnvMode;
       startFromOrigin?: boolean;
       workspaceExplicit?: boolean;
+      autoWorkspace?: boolean;
       runtimeMode?: RuntimeMode;
       interactionMode?: ProviderInteractionMode;
       environmentSelection?: "auto" | "manual";
@@ -708,6 +715,7 @@ interface ComposerDraftStoreState {
       envMode?: DraftThreadEnvMode;
       startFromOrigin?: boolean;
       workspaceExplicit?: boolean;
+      autoWorkspace?: boolean;
       runtimeMode?: RuntimeMode;
       interactionMode?: ProviderInteractionMode;
       environmentSelection?: "auto" | "manual";
@@ -726,6 +734,7 @@ interface ComposerDraftStoreState {
       envMode?: DraftThreadEnvMode;
       startFromOrigin?: boolean;
       workspaceExplicit?: boolean;
+      autoWorkspace?: boolean;
       runtimeMode?: RuntimeMode;
       interactionMode?: ProviderInteractionMode;
       environmentSelection?: "auto" | "manual";
@@ -1629,6 +1638,21 @@ function normalizePersistedTerminalContextDraft(
   };
 }
 
+/**
+ * Whether a draft holds the Auto pick after a context write. An undefined request keeps the
+ * existing pick. Auto only means something for a draft that would start a new worktree, so a
+ * write that leaves that state drops the pick.
+ */
+function resolveDraftAutoWorkspace(
+  requestedAutoWorkspace: boolean | undefined,
+  existingAutoWorkspace: true | undefined,
+  nextEnvMode: DraftThreadEnvMode,
+  nextWorktreePath: string | null,
+): boolean {
+  const wantsAutoWorkspace = requestedAutoWorkspace ?? existingAutoWorkspace === true;
+  return wantsAutoWorkspace && nextEnvMode === "worktree" && nextWorktreePath === null;
+}
+
 function normalizeDraftThreadEnvMode(
   value: unknown,
   fallbackWorktreePath: string | null,
@@ -1839,6 +1863,7 @@ function createDraftThreadState(
     envMode?: DraftThreadEnvMode;
     startFromOrigin?: boolean;
     workspaceExplicit?: boolean;
+    autoWorkspace?: boolean;
     runtimeMode?: RuntimeMode;
     interactionMode?: ProviderInteractionMode;
     environmentSelection?: "auto" | "manual";
@@ -1879,6 +1904,8 @@ function createDraftThreadState(
     projectChanged,
   );
   const group = options?.group === undefined ? existingThread?.group : options.group;
+  const nextEnvMode: DraftThreadEnvMode =
+    options?.envMode ?? (nextWorktreePath ? "worktree" : (existingThread?.envMode ?? "local"));
   return {
     threadId,
     environmentId: projectRef.environmentId,
@@ -1901,11 +1928,18 @@ function createDraftThreadState(
     branch: nextBranch,
     worktreePath: nextWorktreePath,
     ...(sourceThreadRef === undefined ? {} : { sourceThreadRef }),
-    envMode:
-      options?.envMode ?? (nextWorktreePath ? "worktree" : (existingThread?.envMode ?? "local")),
+    envMode: nextEnvMode,
     startFromOrigin: nextStartFromOrigin,
     ...((options?.workspaceExplicit ?? existingThread?.workspaceExplicit)
       ? { workspaceExplicit: true as const }
+      : {}),
+    ...(resolveDraftAutoWorkspace(
+      options?.autoWorkspace,
+      existingThread?.autoWorkspace,
+      nextEnvMode,
+      nextWorktreePath,
+    )
+      ? { autoWorkspace: true as const }
       : {}),
     ...(checkoutPullRequest ? { checkoutPullRequest } : {}),
     ...(!projectChanged && existingThread?.worktreeRepositories !== undefined
@@ -1974,6 +2008,7 @@ function draftThreadsEqual(left: DraftThreadState | undefined, right: DraftThrea
     left.envMode === right.envMode &&
     left.startFromOrigin === right.startFromOrigin &&
     left.workspaceExplicit === right.workspaceExplicit &&
+    left.autoWorkspace === right.autoWorkspace &&
     checkoutPullRequestsEqual(left.checkoutPullRequest, right.checkoutPullRequest) &&
     worktreeRepositoriesEqual(left.worktreeRepositories, right.worktreeRepositories) &&
     sameThreadGroup(left.group, right.group) &&
@@ -2156,6 +2191,7 @@ function normalizePersistedDraftThreads(
         envMode: normalizeDraftThreadEnvMode(candidateDraftThread.envMode, normalizedWorktreePath),
         startFromOrigin,
         ...(candidateDraftThread.workspaceExplicit === true ? { workspaceExplicit: true } : {}),
+        ...(candidateDraftThread.autoWorkspace === true ? { autoWorkspace: true } : {}),
         ...(candidateDraftThread.environmentSelection === "manual" ||
         candidateDraftThread.environmentSelection === "auto"
           ? { environmentSelection: candidateDraftThread.environmentSelection }
@@ -3020,6 +3056,7 @@ function toHydratedDraftThreadState(
     envMode: persistedDraftThread.envMode,
     startFromOrigin: persistedDraftThread.startFromOrigin,
     ...(persistedDraftThread.workspaceExplicit ? { workspaceExplicit: true } : {}),
+    ...(persistedDraftThread.autoWorkspace ? { autoWorkspace: true } : {}),
     ...(persistedDraftThread.environmentSelection
       ? { environmentSelection: persistedDraftThread.environmentSelection }
       : {}),
@@ -3293,6 +3330,8 @@ const composerDraftStore = create<ComposerDraftStoreState>()(
               options.startFromOrigin === undefined
                 ? existing.startFromOrigin
                 : options.startFromOrigin;
+            const nextEnvMode: DraftThreadEnvMode =
+              options.envMode ?? (nextWorktreePath ? "worktree" : (existing.envMode ?? "local"));
             const environmentSelection =
               options.environmentSelection ??
               (options.branch != null || options.worktreePath != null
@@ -3333,11 +3372,18 @@ const composerDraftStore = create<ComposerDraftStoreState>()(
                 options.sourceThreadRef !== undefined
                   ? options.sourceThreadRef
                   : (existing.sourceThreadRef ?? null),
-              envMode:
-                options.envMode ?? (nextWorktreePath ? "worktree" : (existing.envMode ?? "local")),
+              envMode: nextEnvMode,
               startFromOrigin: nextStartFromOrigin,
               ...((options.workspaceExplicit ?? existing.workspaceExplicit)
                 ? { workspaceExplicit: true as const }
+                : {}),
+              ...(resolveDraftAutoWorkspace(
+                options.autoWorkspace,
+                existing.autoWorkspace,
+                nextEnvMode,
+                nextWorktreePath,
+              )
+                ? { autoWorkspace: true as const }
                 : {}),
               ...(checkoutPullRequest ? { checkoutPullRequest } : {}),
               ...(worktreeRepositories ? { worktreeRepositories } : {}),
@@ -3359,6 +3405,7 @@ const composerDraftStore = create<ComposerDraftStoreState>()(
               nextDraftThread.envMode === existing.envMode &&
               nextDraftThread.startFromOrigin === existing.startFromOrigin &&
               nextDraftThread.workspaceExplicit === existing.workspaceExplicit &&
+              nextDraftThread.autoWorkspace === existing.autoWorkspace &&
               checkoutPullRequestsEqual(
                 nextDraftThread.checkoutPullRequest,
                 existing.checkoutPullRequest,

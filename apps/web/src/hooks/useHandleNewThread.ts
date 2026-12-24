@@ -79,6 +79,7 @@ interface NewThreadWorkspaceOptions {
   envMode?: DraftThreadEnvMode;
   startFromOrigin?: boolean;
   workspaceExplicit?: boolean;
+  autoWorkspace?: boolean;
 }
 
 function pickExplicitWorkspaceOptions(options: NewThreadWorkspaceOptions | undefined) {
@@ -90,6 +91,7 @@ function pickExplicitWorkspaceOptions(options: NewThreadWorkspaceOptions | undef
     ...(options?.envMode !== undefined || options?.startFromOrigin !== undefined
       ? { workspaceExplicit: true }
       : {}),
+    ...(options?.autoWorkspace !== undefined ? { autoWorkspace: options.autoWorkspace } : {}),
   };
 }
 
@@ -113,6 +115,8 @@ export function createNewThreadHandler(router: AnyRouter) {
       worktreePath?: string | null;
       envMode?: DraftThreadEnvMode;
       startFromOrigin?: boolean;
+      /** The draft's workspace is Auto. Only meaningful with a `worktree` mode. */
+      autoWorkspace?: boolean;
       continueWorkspace?: boolean;
       replace?: boolean;
       /** Composer text for the draft, set before it shows. A draft with user text keeps it. */
@@ -340,6 +344,7 @@ export function createNewThreadHandler(router: AnyRouter) {
             envMode: defaultEnvMode.envMode,
             startFromOrigin: startFromOriginFor(defaultEnvMode.envMode),
             workspaceExplicit: false,
+            autoWorkspace: false,
           };
         }
         if (workspaceContext) {
@@ -450,6 +455,7 @@ export function createNewThreadHandler(router: AnyRouter) {
         ...(options?.envMode !== undefined || options?.startFromOrigin !== undefined
           ? { workspaceExplicit: true }
           : {}),
+        ...(options?.autoWorkspace ? { autoWorkspace: true } : {}),
         runtimeMode: defaultRuntimeMode,
         ...(carryInteractionMode ? { interactionMode: carryInteractionMode } : {}),
         ...(group ? { group } : {}),

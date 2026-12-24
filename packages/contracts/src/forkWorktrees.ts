@@ -18,6 +18,8 @@ export const ForkCapabilities = Schema.Struct({
   ),
   /** The server stores and honors `providerAgentName`; an older one would drop it silently. */
   providerAgents: Schema.optionalKey(Schema.Boolean),
+  /** The server answers `fork.autoWorkspace.decide`. */
+  autoWorkspace: Schema.optionalKey(Schema.Boolean),
 });
 export type ForkCapabilities = typeof ForkCapabilities.Type;
 

@@ -9,11 +9,19 @@ Use the composer to send prompts, attach files, reference threads or pull reques
 
 ## Choose a workspace
 
-Choose **New worktree** to create a separate checkout when you send the first message. On web and
-desktop, use the name control beside the workspace picker to name both the folder and the Git
-branch. Leave the name empty for automatic naming. For a multi-repository project, the name applies
-to the shared folder and the common branch in every selected repository. Use a valid Git branch name
-without path separators. The same cleanup rules apply to named and automatic worktrees.
+Choose **New worktree** to create a separate checkout when you send the first message. T3 Code
+names its folder and its Git branch.
+
+On web and desktop, turn on **Settings → Fork → Auto workspace**, then choose **Auto** to let
+your first message decide. A message that asks for work
+in the project, such as a fix or a new feature, starts in a new worktree. A
+message that only wants an answer, such as a pull request review, an article summary or a plain
+question, starts in the current checkout. The text generation model makes the choice when you send,
+so the first message takes a few seconds longer. To make Auto the default, choose it in
+Settings → Threads → Workspace.
+
+On web and desktop, press Tab in the composer of a new thread to step through the workspace
+choices. Tab does not move focus there; Shift+Tab still does.
 
 The workspace picker locks once the thread has messages or an active session, or a saved thread has
 an assigned worktree. To change an idle thread's checkout, choose **Edit workspace** in the thread menu. In the dialog, choose

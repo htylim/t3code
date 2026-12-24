@@ -7,6 +7,7 @@ import { formatGeneratedBranchName, sanitizeFeatureBranchName } from "@t3tools/s
 import { extractJsonObject } from "@t3tools/shared/schemaJson";
 
 import { buildThreadGroupPrompt } from "./threadGroupPrompt.ts";
+import { buildWorkspaceChoicePrompt } from "./workspaceChoicePrompt.ts";
 import type { ProviderTextGeneration } from "./textGeneration.ts";
 import {
   buildBranchNamePrompt,
@@ -255,6 +256,13 @@ export function fromRunner(
         cwd: input.cwd,
         modelSelection: input.modelSelection,
         ...buildThreadGroupPrompt(input),
+      }),
+    generateWorkspaceChoice: (input) =>
+      run({
+        operation: "generateWorkspaceChoice",
+        cwd: input.cwd,
+        modelSelection: input.modelSelection,
+        ...buildWorkspaceChoicePrompt(input),
       }),
     generateThreadTitle,
     generateReviewGuide,

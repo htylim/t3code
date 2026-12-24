@@ -74,6 +74,18 @@ export interface ThreadGroupGenerationInput {
   readonly projectId?: ProjectId;
 }
 
+/** The fork's Auto workspace question: does this first message need a new worktree? */
+export interface WorkspaceChoiceGenerationInput {
+  readonly cwd: string;
+  readonly message: string;
+  readonly modelSelection: ModelSelection;
+  readonly projectId?: ProjectId;
+}
+
+export interface WorkspaceChoiceGenerationResult {
+  readonly needsWorktree: boolean;
+}
+
 export interface ThreadTitleGenerationInput {
   linkedContext?: string | undefined;
   cwd: string;
@@ -151,6 +163,10 @@ export interface ProviderTextGeneration {
   readonly generateThreadGroup: (
     input: ThreadGroupGenerationInput,
   ) => Effect.Effect<{ readonly rule: string }, TextGenerationError>;
+
+  readonly generateWorkspaceChoice: (
+    input: WorkspaceChoiceGenerationInput,
+  ) => Effect.Effect<WorkspaceChoiceGenerationResult, TextGenerationError>;
 
   readonly generateThreadTitle: (
     input: ThreadTitleGenerationInput,

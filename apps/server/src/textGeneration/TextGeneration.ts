@@ -46,6 +46,7 @@ type TextGenerationOp =
   | "generatePrContent"
   | "generateBranchName"
   | "generateThreadGroup"
+  | "generateWorkspaceChoice"
   | "generateThreadTitle"
   | "generateReviewGuide"
   | "generateTranscriptionPostProcessing";
@@ -224,6 +225,14 @@ export const make = Effect.gen(function* () {
         input.modelSelection,
         input.projectId,
         (service, modelSelection) => service.generateThreadGroup({ ...input, modelSelection }),
+      );
+    }),
+    generateWorkspaceChoice: Effect.fn("TextGeneration.generateWorkspaceChoice")(function (input) {
+      return generate(
+        "generateWorkspaceChoice",
+        input.modelSelection,
+        input.projectId,
+        (service, modelSelection) => service.generateWorkspaceChoice({ ...input, modelSelection }),
       );
     }),
     generateThreadTitle: Effect.fn("TextGeneration.generateThreadTitle")(function (input) {

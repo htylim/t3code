@@ -1,10 +1,12 @@
 import { ComposerSelectControl } from "./chat/ComposerControl";
 import { ComposerContextLabel } from "./ComposerContextLabel";
-import { FolderGit2Icon, FolderGitIcon, FolderIcon } from "lucide-react";
+import { FolderGit2Icon, FolderGitIcon, FolderIcon, FolderCogIcon } from "lucide-react";
 import { memo, type MouseEvent as ReactMouseEvent } from "react";
 import { T, useGT, useMessages } from "gt-react";
 
 import {
+  AUTO_WORKSPACE_VALUE,
+  resolveAutoWorkspaceLabel,
   resolveCurrentWorkspaceLabel,
   resolveEnvModeLabel,
   resolveLockedWorkspaceLabel,
@@ -33,6 +35,10 @@ interface BranchToolbarEnvModeSelectorProps {
   effectiveEnvMode: EnvMode;
   activeWorktreePath: string | null;
   onEnvModeChange: (mode: EnvMode) => void;
+  /** Set while the workspace is Auto; it is the trigger's text. */
+  autoWorkspaceLabel?: string | undefined;
+  /** Picks Auto. Absent where Auto is not offered. */
+  onAutoWorkspace?: (() => void) | undefined;
   previousWorktreeLabel?: string | null;
   previousWorktreeBranch?: string | null;
   onUsePreviousWorktree?: () => void;
@@ -44,6 +50,8 @@ export const BranchToolbarEnvModeSelector = memo(function BranchToolbarEnvModeSe
   effectiveEnvMode,
   activeWorktreePath,
   onEnvModeChange,
+  autoWorkspaceLabel,
+  onAutoWorkspace,
   previousWorktreeLabel,
   previousWorktreeBranch = null,
   onUsePreviousWorktree,
@@ -57,6 +65,9 @@ export const BranchToolbarEnvModeSelector = memo(function BranchToolbarEnvModeSe
   );
   const showPreviousWorktree = Boolean(previousWorktreeLabel && onUsePreviousWorktree);
   const envModeItems = [
+    ...(onAutoWorkspace
+      ? [{ value: AUTO_WORKSPACE_VALUE, label: autoWorkspaceLabel ?? resolveAutoWorkspaceLabel(m) }]
+      : []),
     {
       value: "local",
       label: resolveCurrentWorkspaceLabel(activeWorktreePath, m),
@@ -110,10 +121,14 @@ export const BranchToolbarEnvModeSelector = memo(function BranchToolbarEnvModeSe
   return (
     <Select
       modal={false}
-      value={effectiveEnvMode}
+      value={autoWorkspaceLabel === undefined ? effectiveEnvMode : AUTO_WORKSPACE_VALUE}
       onValueChange={(value: string | null) => {
         if (value === PREVIOUS_WORKTREE_SELECT_VALUE) {
           onUsePreviousWorktree?.();
+          return;
+        }
+        if (value === AUTO_WORKSPACE_VALUE) {
+          onAutoWorkspace?.();
           return;
         }
         onEnvModeChange(value as EnvMode);
@@ -133,14 +148,18 @@ export const BranchToolbarEnvModeSelector = memo(function BranchToolbarEnvModeSe
         }
         label={
           <>
-            {effectiveEnvMode === "worktree"
-              ? resolveEnvModeLabel("worktree", m)
-              : resolveCurrentWorkspaceLabel(activeWorktreePath, m)}
+            {autoWorkspaceLabel !== undefined
+              ? gt`Auto: your prompt decides between the current checkout and a new worktree`
+              : effectiveEnvMode === "worktree"
+                ? resolveEnvModeLabel("worktree", m)
+                : resolveCurrentWorkspaceLabel(activeWorktreePath, m)}
             {shortcutLabel ? ` · ${shortcutLabel}` : null}
           </>
         }
       >
-        {effectiveEnvMode === "worktree" ? (
+        {autoWorkspaceLabel !== undefined ? (
+          <FolderCogIcon className="size-3" />
+        ) : effectiveEnvMode === "worktree" ? (
           <FolderGit2Icon className="size-3" />
         ) : activeWorktreePath ? (
           <FolderGitIcon className="size-3" />
@@ -160,6 +179,14 @@ export const BranchToolbarEnvModeSelector = memo(function BranchToolbarEnvModeSe
           <SelectGroupLabel>
             <T>Workspace</T>
           </SelectGroupLabel>
+          {onAutoWorkspace ? (
+            <SelectItem value={AUTO_WORKSPACE_VALUE}>
+              <span className="inline-flex items-center gap-1.5">
+                <FolderCogIcon className="size-3" />
+                {resolveAutoWorkspaceLabel(m)}
+              </span>
+            </SelectItem>
+          ) : null}
           <SelectItem value="local">
             <span className="inline-flex items-center gap-1.5">
               {activeWorktreePath ? (

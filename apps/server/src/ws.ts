@@ -254,6 +254,7 @@ import * as ServerSettings from "./serverSettings.ts";
 import { invalidateSettingsSecrets } from "./sourceControl/sourceControlHostSecrets.ts";
 import * as DatabaseStorage from "./persistence/DatabaseStorage.ts";
 import * as StorageCleanup from "./storageCleanup.ts";
+import * as ForkAutoWorkspace from "./forkAutoWorkspace.ts";
 import * as ForkWorktreeManagement from "./forkWorktreeManagement.ts";
 import * as ForkWorktreeMeasurements from "./forkWorktreeMeasurements.ts";
 import * as TerminalManager from "./terminal/Manager.ts";
@@ -3446,6 +3447,7 @@ const layerWsRpc = (
         const config = yield* ServerConfig.ServerConfig;
         const storageCleanup = yield* StorageCleanup.StorageCleanup;
         const worktreeManagement = yield* ForkWorktreeManagement.make;
+        const autoWorkspace = yield* ForkAutoWorkspace.make;
         const worktreeMeasurements = yield* ForkWorktreeMeasurements.ForkWorktreeMeasurements;
         const databaseStorage = yield* DatabaseStorage.DatabaseStorage;
         const serverSettings = yield* ServerSettings.ServerSettingsService;
@@ -4929,6 +4931,7 @@ const layerWsRpc = (
               Effect.tap(() => refreshStatusForCwd(input.cwd)),
             ),
           [WS_METHODS.forkWorktreeRename]: (input) => worktreeManagement.rename(input),
+          [WS_METHODS.forkAutoWorkspaceDecide]: (input) => autoWorkspace.decide(input),
           [WS_METHODS.vcsRemoveWorktree]: (input) =>
             storageCleanup.trackWorktreeRemoval(
               input.path,

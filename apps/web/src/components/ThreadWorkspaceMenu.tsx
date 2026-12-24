@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 import { create } from "zustand";
 
 import { useComposerDraftStore } from "../composerDraftStore";
-import { useNamedWorktreeStore, type NamedWorktreeSelection } from "../namedWorktreeStore";
+import type { NamedWorktreeSelection } from "../namedWorktreeStore";
 import { readThreadShell, useProject, useQuietThreadShell } from "../state/entities";
 import { readEnvironmentScope, useEnvironmentScope } from "../state/session";
 import { threadEnvironment } from "../state/threads";
@@ -135,7 +135,6 @@ export function ThreadWorkspaceMenu({
     } else {
       throw new Error("The thread is no longer available.");
     }
-    useNamedWorktreeStore.getState().select(projectRef, threadRef.threadId, null);
   }
 
   /** Keep modal dismissal from interrupting a workspace mutation. */

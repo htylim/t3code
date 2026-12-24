@@ -17,7 +17,13 @@ import type { MessageResolver } from "../../i18n/messages";
 import { cn } from "../../lib/utils";
 import type { EnvironmentPresentation } from "../../state/environments";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
-import { resolveEnvModeLabel, WORKTREE_SUBMODULES_LABELS } from "../BranchToolbar.logic";
+import {
+  AUTO_WORKSPACE_VALUE,
+  resolveAutoWorkspaceLabel,
+  resolveDefaultWorkspaceChoice,
+  resolveEnvModeLabel,
+  WORKTREE_SUBMODULES_LABELS,
+} from "../BranchToolbar.logic";
 import { PULL_REQUEST_MERGE_METHOD_LABELS } from "../pullRequest/pullRequestDetail.logic";
 import { Button, InlineButton } from "../ui/button";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
@@ -98,6 +104,9 @@ function formatValue(
       : String(value);
   }
   if (typeof value === "string") {
+    if (key === "defaultThreadEnvMode" && value === AUTO_WORKSPACE_VALUE) {
+      return resolveAutoWorkspaceLabel(resolve);
+    }
     if (key === "defaultThreadEnvMode" && (value === "local" || value === "worktree")) {
       return resolveEnvModeLabel(value, resolve);
     }
@@ -154,6 +163,8 @@ function formatValue(
 }
 
 function settingValueForLayer(settings: ServerSettings, key: keyof ServerSettings): unknown {
+  // The Workspace row shows the fork's Auto flag and the mode under it as one value.
+  if (key === "defaultThreadEnvMode") return resolveDefaultWorkspaceChoice(settings, true);
   return key === "idleCompaction" || key === "compactIdleThreads"
     ? globalIdleCompaction(settings)
     : settings[key];
@@ -181,14 +192,14 @@ export function settingInheritanceLayers(
   const pick = (value: unknown): unknown => pickSettingField(value, field);
   const environmentValue = pick(settingValueForLayer(environmentSettings, key));
   const defaultValue = pick(settingValueForLayer(DEFAULT_SERVER_SETTINGS, key));
+  const targetValue =
+    key === "defaultThreadEnvMode"
+      ? settingValueForLayer(target.settings, key)
+      : target.settings[key];
   const keySource = isProjectScopedSettingKey(key) ? target.sources[key] : "environment";
   const source =
     keySource === "project" &&
-    !overrideChangesField(
-      target.settings[key],
-      settingValueForLayer(environmentSettings, key),
-      field,
-    )
+    !overrideChangesField(targetValue, settingValueForLayer(environmentSettings, key), field)
       ? "environment"
       : keySource;
   const environmentSet = !Equal.equals(environmentValue, defaultValue);
@@ -200,7 +211,7 @@ export function settingInheritanceLayers(
       label: resolve(msg("Project")),
       value:
         source === "project"
-          ? formatValue(key, pick(target.settings[key]), resolve)
+          ? formatValue(key, pick(targetValue), resolve)
           : resolve(msg("Inherits")),
       effective: source === "project",
       set: source === "project",
@@ -219,7 +230,7 @@ export function settingInheritanceLayers(
       label: "t3.json",
       value:
         source === "t3.json"
-          ? formatValue(key, pick(target.settings[key]), resolve)
+          ? formatValue(key, pick(targetValue), resolve)
           : resolve(msg("Inherits")),
       effective: source === "t3.json",
       set: source === "t3.json",

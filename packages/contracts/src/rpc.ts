@@ -16,6 +16,10 @@ import {
   ForkWorktreeListResult,
 } from "./forkWorktrees.ts";
 import {
+  ForkAutoWorkspaceDecideInput,
+  ForkAutoWorkspaceDecideResult,
+} from "./forkAutoWorkspace.ts";
+import {
   OrchestrationV2SearchThreadError,
   OrchestrationV2SearchThreadInput,
   OrchestrationV2SearchThreadResult,
@@ -626,6 +630,7 @@ export const WS_METHODS = {
   forkWorktreeCleanupProgress: "fork.worktrees.subscribeCleanupProgress",
   vcsCreateWorktree: "vcs.createWorktree",
   forkWorktreeRename: "fork.worktrees.rename",
+  forkAutoWorkspaceDecide: "fork.autoWorkspace.decide",
   vcsRemoveWorktree: "vcs.removeWorktree",
   vcsCreateRef: "vcs.createRef",
   vcsSwitchRef: "vcs.switchRef",
@@ -2208,6 +2213,12 @@ const WsForkWorktreeRenameRpc = Rpc.make(WS_METHODS.forkWorktreeRename, {
   error: Schema.Union([GitCommandError, EnvironmentAuthorizationError]),
 });
 
+const WsForkAutoWorkspaceDecideRpc = Rpc.make(WS_METHODS.forkAutoWorkspaceDecide, {
+  payload: ForkAutoWorkspaceDecideInput,
+  success: ForkAutoWorkspaceDecideResult,
+  error: EnvironmentAuthorizationError,
+});
+
 const WsVcsRemoveWorktreeRpc = Rpc.make(WS_METHODS.vcsRemoveWorktree, {
   payload: VcsRemoveWorktreeInput,
   error: Schema.Union([GitCommandError, EnvironmentAuthorizationError]),
@@ -3069,6 +3080,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsForkWorktreeCleanupProgressRpc,
   WsVcsCreateWorktreeRpc,
   WsForkWorktreeRenameRpc,
+  WsForkAutoWorkspaceDecideRpc,
   WsVcsRemoveWorktreeRpc,
   WsVcsCreateRefRpc,
   WsVcsSwitchRefRpc,

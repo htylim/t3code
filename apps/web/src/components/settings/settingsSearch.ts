@@ -516,6 +516,13 @@ const SETTINGS_SEARCH_ITEMS = [
     forkOnly: true,
   },
   {
+    id: "fork-auto-workspace",
+    title: msg("Auto workspace"),
+    to: "/settings/fork",
+    searchTerms: ["new thread worktree current checkout picker automatic first message"],
+    forkOnly: true,
+  },
+  {
     id: "fork-working-threads-leave-group",
     title: msg("Working threads leave their group"),
     to: "/settings/fork",

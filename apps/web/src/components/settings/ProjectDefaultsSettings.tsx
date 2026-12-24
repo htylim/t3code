@@ -21,7 +21,13 @@ import {
 } from "../../state/environments";
 import { firstManagedDenial } from "../../state/managedPolicy";
 import { EMPTY_SERVER_PROVIDERS } from "../../state/server";
-import { resolveEnvModeLabel, WORKTREE_SUBMODULES_LABELS } from "../BranchToolbar.logic";
+import {
+  AUTO_WORKSPACE_VALUE,
+  resolveAutoWorkspaceLabel,
+  resolveDefaultWorkspaceChoice,
+  resolveEnvModeLabel,
+  WORKTREE_SUBMODULES_LABELS,
+} from "../BranchToolbar.logic";
 import { ProviderModelPicker } from "../chat/ProviderModelPicker";
 import { runtimeModeConfig, runtimeModeOptions } from "../chat/runtimeModeConfig";
 import { PULL_REQUEST_MERGE_METHOD_LABELS } from "../pullRequest/pullRequestDetail.logic";
@@ -49,6 +55,9 @@ import {
 } from "./useScopedSettings";
 
 const WORKTREE_SUBMODULES_OPTIONS = ["recursive", "top-level", "none"] as const;
+/** One Workspace control edits both: the mode, and the fork's Auto flag on top of it. */
+const WORKSPACE_SETTING_KEYS = ["defaultThreadEnvMode", "forkAutoWorkspace"] as const;
+
 function isWorktreeSubmodules(value: string | null): value is WorktreeSubmodules {
   return value !== null && (WORKTREE_SUBMODULES_OPTIONS as readonly string[]).includes(value);
 }
@@ -111,7 +120,8 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
   );
   const mixedPermissions = useScopedSettingsMixed(["defaultRuntimeMode"]);
   const PermissionIcon = runtimeModeConfig[settings.defaultRuntimeMode].icon;
-  const mixedWorkspace = useScopedSettingsMixed(["defaultThreadEnvMode"]);
+  const mixedWorkspace = useScopedSettingsMixed(WORKSPACE_SETTING_KEYS);
+  const offersAutoWorkspace = clientSettings.forkOfferAutoWorkspace;
   const mixedAutoPull = useScopedSettingsMixed(["defaultAutoPull"]);
   const mixedAgentCredits = useScopedSettingsMixed(["removeAgentCreditsOnMerge"]);
   const mixedMergeMethod = useScopedSettingsMixed(["pullRequestMergeMethod"]);
@@ -234,7 +244,7 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
   const workspaceRow = (
     <SettingsRow
       serverScoped
-      settingKeys={["defaultThreadEnvMode"]}
+      settingKeys={WORKSPACE_SETTING_KEYS}
       mixed={mixedWorkspace}
       id={searchableSetting("new-threads").id}
       title={gt`Workspace`}
@@ -244,33 +254,47 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
           : gt`Where new threads start. Projects and their t3.json can override it.`
       }
       resetAction={
-        !isProjectScope && settings.defaultThreadEnvMode !== null ? (
+        !isProjectScope &&
+        (settings.defaultThreadEnvMode !== null ||
+          (settings.forkAutoWorkspace && offersAutoWorkspace)) ? (
           <SettingResetButton
             ariaLabel={gt`Reset default workspace to default`}
-            onClick={() => updateSettings({ defaultThreadEnvMode: null })}
+            onClick={() => updateSettings({ defaultThreadEnvMode: null, forkAutoWorkspace: false })}
           />
         ) : null
       }
       control={
         <Select
-          value={mixedWorkspace ? null : (effective?.defaultThreadEnvMode ?? null)}
+          value={
+            mixedWorkspace || effective === null
+              ? null
+              : resolveDefaultWorkspaceChoice(effective, offersAutoWorkspace)
+          }
           onValueChange={(value) => {
+            // Auto keeps New worktree underneath: it is what a client without Auto falls back to.
+            if (value === AUTO_WORKSPACE_VALUE)
+              updateSettings({ defaultThreadEnvMode: "worktree", forkAutoWorkspace: true });
             if (value === "local" || value === "worktree")
-              updateSettings({ defaultThreadEnvMode: value });
+              updateSettings({ defaultThreadEnvMode: value, forkAutoWorkspace: false });
           }}
         >
           <SelectTrigger size="sm" aria-label={gt`Default workspace`}>
             <SelectValue>
               {(value: string | null) =>
-                value === "local" || value === "worktree"
-                  ? resolveEnvModeLabel(value, m)
-                  : unavailable
-                    ? gt({ context: "setting value cannot be read" })`Unavailable`
-                    : gt({ context: "values differ across targets" })`Mixed`
+                value === AUTO_WORKSPACE_VALUE
+                  ? resolveAutoWorkspaceLabel(m)
+                  : value === "local" || value === "worktree"
+                    ? resolveEnvModeLabel(value, m)
+                    : unavailable
+                      ? gt({ context: "setting value cannot be read" })`Unavailable`
+                      : gt({ context: "values differ across targets" })`Mixed`
               }
             </SelectValue>
           </SelectTrigger>
           <SelectPopup align="end" alignItemWithTrigger={false}>
+            {offersAutoWorkspace ? (
+              <SelectItem value={AUTO_WORKSPACE_VALUE}>{resolveAutoWorkspaceLabel(m)}</SelectItem>
+            ) : null}
             <SelectItem value="local">{resolveEnvModeLabel("local", m)}</SelectItem>
             <SelectItem value="worktree">{resolveEnvModeLabel("worktree", m)}</SelectItem>
           </SelectPopup>

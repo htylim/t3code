@@ -234,6 +234,7 @@ export const make = Effect.gen(function* () {
           cleanupDetails: true,
         },
         providerAgents: true,
+        autoWorkspace: true,
       },
       repositoryIdentity: true,
       connectionProbe: true,

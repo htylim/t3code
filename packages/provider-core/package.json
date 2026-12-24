@@ -202,6 +202,10 @@
     "./server/usageLimits": {
       "types": "./src/server/usageLimits.ts",
       "import": "./src/server/usageLimits.ts"
+    },
+    "./server/workspaceChoicePrompt": {
+      "types": "./src/server/workspaceChoicePrompt.ts",
+      "import": "./src/server/workspaceChoicePrompt.ts"
     }
   },
   "scripts": {

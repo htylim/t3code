@@ -163,7 +163,6 @@ import { NamedWorktreeDialogHost, requestNamedWorktreeEdit } from "./NamedWorktr
 import { dismissContextMenu } from "../contextMenuFallback";
 import { ConfirmDialogHost } from "./ConfirmDialogHost";
 import { ThreadWorkspaceMenuHost, requestThreadWorkspaceEdit } from "./ThreadWorkspaceMenu";
-import { useNamedWorktreeStore } from "../namedWorktreeStore";
 const projectRef = {
   environmentId: EnvironmentId.make("remote"),
   projectId: ProjectId.make("project"),
@@ -208,7 +207,6 @@ async function createTestSurface() {
   state.live = [{ id: "live", projectId: "project", worktreePath, status: "completed" }];
   state.archived = [{ id: "archived", projectId: "project", worktreePath, status: "completed" }];
   state.draftStore.setDraftThreadContext.mockClear();
-  useNamedWorktreeStore.setState({ selections: {} });
   const container = document.createElement("div");
   const screen = await renderScreen(null, { container });
 
