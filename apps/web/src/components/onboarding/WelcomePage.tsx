@@ -113,7 +113,7 @@ import {
 import { getProviderSummary } from "@t3tools/client-runtime/provider-status";
 import { AddProviderInstanceDialog } from "../settings/AddProviderInstanceDialog";
 import { useDesktopCliCommand } from "../settings/CliCommandSettingsRow";
-import { useTelemetryLockedOffMessage } from "../settings/TelemetrySettings";
+import { useTelemetryOffMessage } from "../settings/TelemetrySettings";
 import { TerminalViewport } from "../ThreadTerminalDrawer";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import {
@@ -448,9 +448,9 @@ function WelcomeHeadline({
 
 function TelemetryNotice({ environmentId }: { readonly environmentId: EnvironmentId }) {
   const messages = useMessages();
-  const lockedOff = useTelemetryLockedOffMessage();
+  const offHere = useTelemetryOffMessage();
   const telemetryOff =
-    managedTelemetryOffMessage(useManagedPolicy(environmentId), messages) ?? lockedOff;
+    managedTelemetryOffMessage(useManagedPolicy(environmentId), messages) ?? offHere;
   return (
     <p className="mt-auto pt-12 text-2xs leading-relaxed text-muted-foreground/70">
       {telemetryOff === undefined ? (

@@ -86,7 +86,7 @@ Section template:
 
 - What: Product telemetry is upstream's system, with one difference: an install with no saved choice
   starts at **Off**, not **Minimal**. Settings and the telemetry environment variables can still turn
-  it on. Mobile connection traces depend on the phone's own switch.
+  it on. The welcome page says telemetry is off instead of that T3 Code collects data. Mobile connection traces depend on the phone's own switch.
 - Why: Keep product usage and account data on the maintainer's machines unless they choose to share.
 - Merge notes: The default is `DEFAULT_TELEMETRY_TIER` in the settings contract. Upstream tests that
   save no tier expect Minimal; give them a tier. Relay tracing asks two separate questions: does the
