@@ -3,6 +3,7 @@ import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 
 import { AutomaticThreadGroupSettings } from "./AutomaticThreadGroupSettings";
 import { FORK_SETTINGS_AVAILABLE } from "./forkSettingsAvailability";
+import { ForkUsageAccountsSettings } from "./ForkUsageAccountsSettings";
 import { useClientSettings, persistClientSettingsPatch } from "../../hooks/useSettings";
 import { Switch } from "../ui/switch";
 import { useSearchableSetting } from "./settingsSearch";
@@ -160,7 +161,7 @@ export function ForkSettings() {
       <SettingsSection id="fork-new-threads" title={gt`New threads`}>
         <SettingsRow
           {...searchableSetting("fork-auto-workspace")}
-          description={gt`Offer Auto as a workspace for new threads, in the workspace picker and in Settings → Threads → Workspace. With Auto, the first message decides between the current checkout and a new worktree. Saved on this device.`}
+          description={gt`Offer Auto as a workspace for new threads, in the workspace picker and in Settings → Threads → Workspace. With Auto, the first message decides between the current checkout and a new worktree. Not offered where Labs → Fast worktree checkout prepares worktrees while you type. Saved on this device.`}
           resetAction={
             forkOfferAutoWorkspace !== DEFAULT_CLIENT_SETTINGS.forkOfferAutoWorkspace ? (
               <SettingResetButton
@@ -185,6 +186,7 @@ export function ForkSettings() {
         />
       </SettingsSection>
       <AutomaticThreadGroupSettings />
+      <ForkUsageAccountsSettings />
     </SettingsPageContainer>
   );
 }

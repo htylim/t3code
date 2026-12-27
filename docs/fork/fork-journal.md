@@ -302,7 +302,8 @@ Section template:
   start an Auto project in a new worktree. Settings → Fork → **Auto workspace**
   (`forkOfferAutoWorkspace`, device-local, off by default) offers the choice. Off, the pickers and
   the workspace toggle have only the two upstream modes, and a saved Auto default starts as New
-  worktree.
+  worktree. The same happens on a server that prepares worktrees while the user types (Labs →
+  Fast worktree checkout, on Windows and Linux).
 - Why: With New worktree as the default, read-only prompts created worktrees nobody needed.
 - Merge notes: Do not widen `ThreadEnvMode`. Auto is the separate setting `forkAutoWorkspace` on
   top of `defaultThreadEnvMode: "worktree"`, so upstream clients and the shared desktop settings
@@ -311,7 +312,11 @@ Section template:
   `capabilities.fork.autoWorkspace`. It asks through its own Text Generation operation,
   `generateWorkspaceChoice`, with its own prompt in `workspaceChoicePrompt.ts`. Do not fold it
   into the thread group classifier: that prompt answers "none" to anything it is unsure of, which
-  sent a greeting to a worktree. A new upstream provider needs the operation too. The send path
+  sent a greeting to a worktree. Upstream's prepared worktree starts before Auto could decide
+  against one, so `supportsForkAutoWorkspace` turns Auto off when the server has both
+  `fastWorktreeCheckout` and the `createWorktreeAhead` capability. Macs never send that
+  capability; if upstream adds it there, Auto turns off on Macs too. A new upstream provider needs
+  the operation too. The send path
   asks right before it plans the turn and changes only local values, so a failed send restores an
   Auto draft. Run `evals/auto-workspace` after changing the prompt.
 
@@ -424,11 +429,13 @@ Section template:
 
 #### Account usage exclusion
 
-- What: Claude and Codex provider settings can exclude one account's history from Cost and Tokens.
-  Limits and the ability to run agents do not change. The preference is
+- What: Settings → Fork → **Accounts in Usage** can exclude one Claude or Codex account's history
+  from Cost and Tokens, per server. Limits and the ability to run agents do not change. The preference is
   `forkUsageDashboardIncluded: false` in the provider instance config in `settings.json`.
 - Why: Keep a work account out of personal cost totals.
-- Merge notes: Filter raw instance config before upstream's schema decoding. This composes with
+- Merge notes: The switch is on the Fork page so that upstream can redesign its provider settings.
+  Every save there must keep unknown keys in the provider config, or the choice is lost. Filter
+  raw instance config before upstream's schema decoding. This composes with
   upstream's usage access: only enabled, allowed accounts are read. The implicit default-home scan
   must not bring back an excluded account's history, but an included account that shares the
   directory still counts.
@@ -531,3 +538,6 @@ Each line: date, upstream target and commit count, and what upstream took over f
   and age labels for indefinite snoozes.
 - 2026-12-24 - `10f00c468b` (1,988). Upstream owns telemetry (the fork only defaults it to Off) and
   citations in HTML renders. Per-thread **Notify me** is removed without a replacement.
+- 2026-12-27 - `54edf6af83` (257, stable v0.1.18). Upstream redesigned the provider settings, so
+  account usage exclusion moved to the Fork page. Auto workspace is off where upstream prepares
+  worktrees while the user types.

@@ -40,6 +40,7 @@ import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as BackgroundPolicy from "./background/BackgroundPolicy.ts";
 import * as HostPowerMonitor from "./background/HostPowerMonitor.ts";
 import * as KeepAwake from "./background/KeepAwake.ts";
+import * as HostTimeZone from "./scheduling/HostTimeZone.ts";
 import * as ServerConfig from "./config.ts";
 import * as ServerHttp from "./http.ts";
 import { withRootRequestSpans, withUntracedRequests } from "./http.ts";
@@ -261,6 +262,7 @@ import * as MuseUsageHome from "@t3tools/provider-muse/server/MuseUsageHome";
 import * as CursorAccountReader from "@t3tools/provider-cursor/server/CursorAccountReader";
 import * as CursorUsageAccounts from "@t3tools/provider-cursor/server/CursorUsageAccounts";
 import * as UsageService from "./usage/UsageService.ts";
+import * as WrappedService from "./wrapped/WrappedService.ts";
 import * as CodexUsageHistory from "./usage/CodexUsageHistory.ts";
 import * as RuntimeLayer from "./orchestration-v2/runtimeLayer.ts";
 import * as ThreadViewers from "./orchestration-v2/ThreadViewers.ts";
@@ -803,11 +805,19 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   AgentAwarenessRelay.layer,
   ProviderHostPathWatcher.layer.pipe(Layer.provide(layerDesktopTelemetryReceiver)),
   HeldHooksWaker.layer,
+  HostTimeZone.layer,
   layerThreadSettlementWorker,
   layerIdleCompactionWorker,
   ForkWorktreeMeasurements.layer.pipe(
     Layer.provideMerge(StorageCleanup.layer),
-    Layer.provide(Layer.merge(ProjectionStoreV2.layer, ThreadCommandExecutor.layer)),
+    Layer.provide(
+      Layer.mergeAll(
+        ProjectionStoreV2.layer,
+        ThreadCommandExecutor.layer,
+        RuntimeLayer.layerEventSink,
+        IdAllocator.layer,
+      ),
+    ),
   ),
   DatabaseStorage.layer.pipe(
     Layer.provide(ProjectionMaintenance.layer),
@@ -886,7 +896,12 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   Layer.provideMerge(RuntimeLayer.layerEventInfrastructure),
   // Settlement registers queued settle scripts in PendingSettleScripts; storage cleanup reads them.
   Layer.provideMerge(
-    Layer.mergeAll(ProjectStore.layer, ThreadSearch.layer, PendingSettleScripts.layer),
+    Layer.mergeAll(
+      ProjectStore.layer,
+      ThreadSearch.layer,
+      PendingSettleScripts.layer,
+      WrappedService.layer,
+    ),
   ),
   Layer.provideMerge(SecretCheck.layer),
   Layer.provideMerge(SecretResolver.layer),
@@ -1280,10 +1295,10 @@ export const layerApplication = Layer.unwrap(
             const localOrigin = `http://${loopbackUrlHostForAddress(address)}:${address.port}`;
             const endpointRuntime = yield* CloudManagedEndpointRuntime.CloudManagedEndpointRuntime;
             const runManagedTunnelRecovery = yield* makeManagedTunnelRecovery({
-              recover: (config, { onRelayRequest }) =>
+              recover: (config, context) =>
                 cloudLink.recoverManagedTunnel(localOrigin, config, {
                   retryRuntimeFailures: true,
-                  onRelayRequest,
+                  ...context,
                 }),
               isRetryable: (error) =>
                 CloudLink.shouldRetryCloudLink(error) &&

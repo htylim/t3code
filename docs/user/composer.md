@@ -18,7 +18,8 @@ in the project, such as a fix or a new feature, starts in a new worktree. A
 message that only wants an answer, such as a pull request review, an article summary or a plain
 question, starts in the current checkout. The text generation model makes the choice when you send,
 so the first message takes a few seconds longer. To make Auto the default, choose it in
-Settings → Threads → Workspace.
+Settings → Threads → Workspace. Auto is not offered on Windows and Linux while
+**Settings → Labs → Fast worktree checkout** is on, because the worktree is then prepared as you type.
 
 On web and desktop, press Tab in the composer of a new thread to step through the workspace
 choices. Tab does not move focus there; Shift+Tab still does.

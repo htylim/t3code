@@ -1,3 +1,4 @@
+import { preparesWorktreesWhileTyping } from "@t3tools/contracts/forkAutoWorkspace";
 import { managedRuntimeModeDenial } from "@t3tools/client-runtime/contract-labels";
 import type { WorktreeSubmodules } from "@t3tools/contracts/environment";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
@@ -119,7 +120,11 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
   const mixedPermissions = useScopedSettingsMixed(["defaultRuntimeMode"]);
   const PermissionIcon = runtimeModeConfig[settings.defaultRuntimeMode].icon;
   const mixedWorkspace = useScopedSettingsMixed(WORKSPACE_SETTING_KEYS);
-  const offersAutoWorkspace = clientSettings.forkOfferAutoWorkspace;
+  const offersAutoWorkspace =
+    clientSettings.forkOfferAutoWorkspace &&
+    !connectedEnvironments.some((environment) =>
+      preparesWorktreesWhileTyping(environment.serverConfig),
+    );
   const mixedAutoPull = useScopedSettingsMixed(["defaultAutoPull"]);
   const mixedAgentCredits = useScopedSettingsMixed(["removeAgentCreditsOnMerge"]);
   const mixedMergeMethod = useScopedSettingsMixed(["pullRequestMergeMethod"]);

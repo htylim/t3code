@@ -4,6 +4,7 @@ import {
   threadGroupPinnable,
   threadGroupPullRequestCount,
   threadGroups,
+  type ThreadGroupDestination,
 } from "@t3tools/client-runtime/state/thread-groups";
 import {
   canSnooze,
@@ -53,7 +54,6 @@ import {
   resolveThreadLastVisitedAt,
   type SidebarSection,
   type SidebarShelfTrayEdge,
-  type ThreadGroupDestination,
 } from "../Sidebar.logic";
 import {
   SIDEBAR_GROUP_DRAG_OFFSET,

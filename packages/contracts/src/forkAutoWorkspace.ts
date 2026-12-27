@@ -16,9 +16,36 @@ export type ForkAutoWorkspaceDecideInput = typeof ForkAutoWorkspaceDecideInput.T
 export const ForkAutoWorkspaceDecideResult = Schema.Struct({ envMode: ThreadEnvMode });
 export type ForkAutoWorkspaceDecideResult = typeof ForkAutoWorkspaceDecideResult.Type;
 
+/** The parts of a server's config that decide whether Auto can apply to its new threads. */
+export interface ForkAutoWorkspaceServerConfig {
+  readonly environment: {
+    readonly capabilities: {
+      readonly fork?: ForkCapabilities | undefined;
+      readonly createWorktreeAhead?: boolean | undefined;
+    };
+  };
+  readonly settings: { readonly fastWorktreeCheckout: boolean };
+}
+
+/**
+ * Whether this server starts a worktree as the user types the first message. That happens before
+ * Auto could decide against a worktree, so Auto is not offered there.
+ */
+export function preparesWorktreesWhileTyping(
+  config: ForkAutoWorkspaceServerConfig | null | undefined,
+): boolean {
+  return (
+    config?.settings.fastWorktreeCheckout === true &&
+    config.environment.capabilities.createWorktreeAhead === true
+  );
+}
+
 /** Clients offer the Auto workspace only to a server that can make the choice. */
 export function supportsForkAutoWorkspace(
-  capabilities: { readonly fork?: ForkCapabilities | undefined } | null | undefined,
+  config: ForkAutoWorkspaceServerConfig | null | undefined,
 ): boolean {
-  return capabilities?.fork?.autoWorkspace === true;
+  return (
+    config?.environment.capabilities.fork?.autoWorkspace === true &&
+    !preparesWorktreesWhileTyping(config)
+  );
 }

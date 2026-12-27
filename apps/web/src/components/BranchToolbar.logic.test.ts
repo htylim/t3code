@@ -1,4 +1,5 @@
 import { EnvironmentId, RunId } from "@t3tools/contracts/baseSchemas";
+import { supportsForkAutoWorkspace } from "@t3tools/contracts/forkAutoWorkspace";
 import type { VcsRef } from "@t3tools/contracts/git";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { describe, expect, it } from "vite-plus/test";
@@ -19,6 +20,18 @@ import {
   shouldIncludeBranchPickerItem,
   isBranchHoldCurrent,
 } from "./BranchToolbar.logic";
+
+it("offers Auto workspace only where no worktree is prepared while the user types", () => {
+  const offered = (fastWorktreeCheckout: boolean, createWorktreeAhead?: boolean) =>
+    supportsForkAutoWorkspace({
+      environment: { capabilities: { fork: { autoWorkspace: true }, createWorktreeAhead } },
+      settings: { fastWorktreeCheckout },
+    });
+  expect(offered(false, true)).toBe(true);
+  expect(offered(true, true)).toBe(false);
+  // A Mac clones a cached checkout on send instead, so the setting does not clash there.
+  expect(offered(true)).toBe(true);
+});
 
 describe("resolveDraftEnvModeAfterBranchChange", () => {
   it("switches to local mode when returning from an existing worktree to the main worktree", () => {
