@@ -251,6 +251,10 @@ Section template:
 - Why: Reach thread navigation without giving up horizontal space.
 - Merge notes: Upstream's collapsed sidebar wrapper is inert. Clear the inert state while the
   overlay is open, or no click inside it works.
+  Keep the overlay above all chat content, including the prompt navigator and the terminal drawer,
+  and below dialogs. Set this on the sidebar, not on the navigator: upstream restructures the
+  navigator often, and the 2026-12-19 merge lost a fix made there. `sidebar.browser.test.tsx`
+  checks what is painted on top.
 
 #### Reveal in Finder from the thread menu
 

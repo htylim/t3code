@@ -440,7 +440,7 @@ function Sidebar({
               ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
               : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l",
             className,
-            peekOpen && "z-40 shadow-xl",
+            peekOpen && "z-46 shadow-xl",
           )}
           data-slot="sidebar-container"
           {...props}
@@ -458,7 +458,7 @@ function Sidebar({
         </div>
       </div>
       {offcanvasCollapsed && side === "left" && resolvedResizable?.collapseOnResize && (
-        <SidebarRestoreHandle options={resolvedResizable} />
+        <SidebarRestoreHandle options={resolvedResizable} peekOpen={peekOpen} />
       )}
     </SidebarInstanceContext>
   );
@@ -513,7 +513,14 @@ function commitSidebarWidth(
   options.onResize?.(width);
 }
 
-function SidebarRestoreHandle({ options }: { options: SidebarResolvedResizableOptions }) {
+/** Restores the collapsed sidebar on click or drag. While peeking, it stays above the overlay. */
+function SidebarRestoreHandle({
+  options,
+  peekOpen,
+}: {
+  options: SidebarResolvedResizableOptions;
+  peekOpen: boolean;
+}) {
   const { setOpen } = useSidebar();
   const gt = useGT();
   const [near, setNear] = React.useState(false);
@@ -566,7 +573,10 @@ function SidebarRestoreHandle({ options }: { options: SidebarResolvedResizableOp
   const { ref: handleRef, ...drag } = resize;
   return (
     <div
-      className="fixed top-1/2 left-[8px] z-41 h-16 w-[16px] -translate-y-1/2 [-webkit-app-region:no-drag]"
+      className={cn(
+        "fixed top-1/2 left-[8px] h-16 w-[16px] -translate-y-1/2 [-webkit-app-region:no-drag]",
+        peekOpen ? "z-46" : "z-41",
+      )}
       data-slot="sidebar-restore-edge"
       onPointerEnter={(event) => {
         if (event.pointerType === "mouse") setNear(true);
