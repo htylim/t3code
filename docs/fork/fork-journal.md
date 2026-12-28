@@ -472,6 +472,17 @@ Section template:
   control requests do not show it. The check accepts only the exact folder. If upstream adds
   provider agents, keep the trust refusal.
 
+#### Model names keep their space in the picker
+
+- What: In a web and desktop model picker row, the backend label (such as "ShipHero LiteLLM") gives
+  up its space before the model name is cut. Upstream shrinks both together. The mobile apps never
+  put the backend on the name's line, so they do not need this.
+- Why: Models from an OpenCode gateway have long names, such as `gemini/gemini-4-neon`, and the row
+  cut both texts until neither was readable.
+- Merge notes: The whole change is the backend label's flex classes in `ModelListRow.tsx`. Do not
+  replace them with a large shrink factor: the name still loses a fraction of a pixel, and the
+  browser cuts it. Drop the change if upstream gives the model name priority.
+
 #### OpenCode 2 Auto mode
 
 - What: OpenCode 2 threads offer **Auto** with the behavior of OpenCode's own `--auto`. T3 sends no
